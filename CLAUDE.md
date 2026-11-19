@@ -64,7 +64,13 @@ Angular 22 (`@angular/build`, bez webpacka), Tailwind 4 jako jedyny system styl�
 
 **Realm `orlik`** — `docker/keycloak/import/orlik-realm.json` (źródło prawdy konfiguracji Keycloaka; zmiany w konsoli przenosić do pliku). Importowany przy starcie **tylko, gdy realmu jeszcze nie ma** — po zmianie pliku: usunąć realm w konsoli i zrestartować Keycloaka (`docker compose restart keycloak`) albo `docker compose down -v`. Placeholdery `${VAR:domyślna}` z `.env` (adres frontendu, Google / Facebook). Klient `orlik-web` (publiczny, PKCE S256), token z `aud = orlik-api`. Użytkownicy testowi (tylko dev, `orlik-users-0.json`): `anna` / `anna`, `jan` / `jan`.
 
-Uzupełnić w kolejnych krokach Fazy 1: build i testy backendu (`./mvnw verify`), frontend (`npm` — start, test, lint, e2e).
+**Backend** (katalog `backend/`, Maven Wrapper — globalny Maven niepotrzebny):
+
+- `./mvnw verify` — build i wszystkie testy (Testcontainers potrzebuje działającego Dockera; Postgres z testów jest osobny, nie ten z `docker compose`),
+- `./mvnw spring-boot:run` — aplikacja na `http://localhost:8081` (wymaga `docker compose up -d`); hasło bazy czyta z `.env` w katalogu repozytorium (`spring.config.import`),
+- migracje: `src/main/resources/db/changelog/changes/NNNN-opis.sql` (formatted SQL, jeden plik na zmianę; master tylko `includeAll`) — nigdy nie zmieniać pliku już zastosowanego, tylko dodać nowy.
+
+Uzupełnić w kolejnych krokach Fazy 1: frontend (`npm` — start, test, lint, e2e).
 
 ## Wersje infrastruktury
 

@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: orlik-manager
+  config:
+    # Local development: database password etc. from the repository's .env (run from backend/ or the repo root)
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${APP_DB_NAME:orlik}
+    username: ${APP_DB_USER:orlik}
+    password: ${APP_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${ORLIK_ISSUER_URI:http://localhost:${KEYCLOAK_PORT:8080}/realms/orlik}
+          audiences: orlik-api
+
+server:
+  port: 8081

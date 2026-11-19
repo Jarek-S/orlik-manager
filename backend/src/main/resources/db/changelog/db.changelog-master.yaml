@@ -1,0 +1,6 @@
+# Master changelog: only includes. Changesets are SQL files (--liquibase formatted sql) in changes/,
+# applied in file name order — name them NNNN-description.sql.
+databaseChangeLog:
+  - includeAll:
+      path: db/changelog/changes/
+      errorIfMissingOrEmpty: true
