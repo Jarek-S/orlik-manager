@@ -26,5 +26,20 @@ spring:
           issuer-uri: ${ORLIK_ISSUER_URI:http://localhost:${KEYCLOAK_PORT:8080}/realms/orlik}
           audiences: orlik-api
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # Public endpoint: only {"status":"UP"}, no component details
+      show-details: never
+      show-components: never
+
 server:
   port: 8081
+
+orlik:
+  # First platform operators: Keycloak sub or verified e-mail, comma separated (.env: ORLIK_OPERATORS)
+  operators: ${ORLIK_OPERATORS:}
