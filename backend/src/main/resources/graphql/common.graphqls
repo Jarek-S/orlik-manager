@@ -1,0 +1,4 @@
+# Shared scalars (graphql-java-extended-scalars, wired in common.GraphQlScalars)
+
+"RFC 4122 UUID, e.g. 0193a0b4-7c3e-7d2a-9f1e-3b5c6d7e8f90."
+scalar UUID

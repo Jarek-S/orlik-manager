@@ -1,0 +1,16 @@
+# Module account: the signed-in user. Other modules add their root fields with `extend type Query`.
+
+type Query {
+    "The signed-in user's platform account (created on the first request)."
+    me: Account!
+}
+
+"A platform account: identity only — names and other personal data are in group profiles."
+type Account {
+    id: UUID!
+    "From the identity provider; empty when the provider gave none."
+    email: String
+    emailVerified: Boolean!
+    "Platform operator (service tasks across all groups)."
+    operator: Boolean!
+}

@@ -28,6 +28,8 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 public final class TestTokens {
 
     public static final String AUDIENCE = "orlik-api";
+    /** The client the token was issued to (claim {@code azp}), as for the web application. */
+    public static final String CLIENT = "orlik-web";
 
     private static final String KEY_ID = "test-key";
     private static final RSAKey SIGNING_KEY = rsaKey(KEY_ID);
@@ -63,6 +65,7 @@ public final class TestTokens {
                 .issuer(TestIssuer.issuerUri())
                 .audience(List.of(AUDIENCE))
                 .subject(sub)
+                .claim("azp", CLIENT)
                 .issuedAt(now)
                 .expiresAt(now.plus(Duration.ofMinutes(5)))
                 .claim("auth_time", now.getEpochSecond())

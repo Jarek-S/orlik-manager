@@ -15,7 +15,7 @@ import pl.net.orlik.TestTokens;
 @IntegrationTest
 class SecurityTests {
 
-    /** No endpoint behind it yet: 404 means the request got past authentication. */
+    /** An unknown path: 404 means the request got past authentication, 401 that it did not. */
     private static final String PROTECTED_PATH = "/no-such-endpoint";
 
     @Autowired
@@ -59,6 +59,22 @@ class SecurityTests {
     void tokenForAnotherAudienceIsRejected() {
         String token = TestTokens.token("security-user", "security@example.com",
                 claims -> claims.audience(java.util.List.of("account")));
+        assertThat(mvc.get().uri(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void tokenIssuedToAnotherClientIsRejected() {
+        String token = TestTokens.token("security-user", "security@example.com",
+                claims -> claims.claim("azp", "other-client"));
+        assertThat(mvc.get().uri(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void tokenWithoutClientIsRejected() {
+        String token = TestTokens.token("security-user", "security@example.com",
+                claims -> claims.claims(all -> all.remove("azp")));
         assertThat(mvc.get().uri(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, bearer(token)))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
     }

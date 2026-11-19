@@ -6,9 +6,9 @@ import java.time.Instant;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.graphql.test.tester.HttpGraphQlTester;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import pl.net.orlik.IntegrationTest;
 import pl.net.orlik.TestTokens;
 
@@ -17,7 +17,7 @@ import pl.net.orlik.TestTokens;
 class AccountSignInTests {
 
     @Autowired
-    MockMvcTester mvc;
+    HttpGraphQlTester graphQl;
 
     @Autowired
     JdbcClient jdbc;
@@ -72,9 +72,9 @@ class AccountSignInTests {
     }
 
     private void request(String token) {
-        // No endpoint yet — the account is created during authentication, before the 404
-        assertThat(mvc.get().uri("/no-such-endpoint").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
-                .hasStatus(404);
+        graphQl.mutate().header(HttpHeaders.AUTHORIZATION, "Bearer " + token).build()
+                .documentName("me").execute()
+                .path("me.id").hasValue();
     }
 
     private int countAccounts(String sub) {

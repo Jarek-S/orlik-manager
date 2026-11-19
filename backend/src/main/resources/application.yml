@@ -41,5 +41,10 @@ server:
   port: 8081
 
 orlik:
+  security:
+    # Keycloak clients whose tokens are accepted (claim azp); later also coachpad-mobile
+    allowed-clients: orlik-web
+    # Browser origins allowed to call the API (CORS): the frontend's address (.env: ORLIK_WEB_URL)
+    allowed-origins: ${ORLIK_WEB_URL:http://localhost:4200}
   # First platform operators: Keycloak sub or verified e-mail, comma separated (.env: ORLIK_OPERATORS)
   operators: ${ORLIK_OPERATORS:}

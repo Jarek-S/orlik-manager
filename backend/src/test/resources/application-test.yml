@@ -1,4 +1,6 @@
 # Tests: spring.security.oauth2.resourceserver.jwt.issuer-uri points to TestIssuer (a fake Keycloak realm with
 # discovery and JWKS), so tokens from TestTokens go through the production validation: signature, iss, aud, exp.
 orlik:
+  security:
+    allowed-origins: https://web.test
   operators: operator-sub, boss@example.com
