@@ -8,6 +8,7 @@
       "firstName": "Anna",
       "lastName": "Test",
       "enabled": true,
+      "realmRoles": ["default-roles-orlik"],
       "credentials": [{ "type": "password", "value": "anna", "temporary": false }]
     },
     {
@@ -17,6 +18,7 @@
       "firstName": "Jan",
       "lastName": "Test",
       "enabled": true,
+      "realmRoles": ["default-roles-orlik"],
       "credentials": [{ "type": "password", "value": "jan", "temporary": false }]
     }
   ]
