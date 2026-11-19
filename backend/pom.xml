@@ -24,6 +24,7 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <graphql-java-extended-scalars.version>24.0</graphql-java-extended-scalars.version>
         <testcontainers-keycloak.version>4.4.0</testcontainers-keycloak.version>
+        <archunit.version>1.5.1</archunit.version>
     </properties>
 
     <dependencyManagement>
@@ -140,6 +141,12 @@
         <dependency>
             <groupId>org.springframework.modulith</groupId>
             <artifactId>spring-modulith-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
