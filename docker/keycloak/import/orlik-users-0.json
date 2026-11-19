@@ -1,0 +1,23 @@
+{
+  "realm": "orlik",
+  "users": [
+    {
+      "username": "anna",
+      "email": "anna@example.com",
+      "emailVerified": true,
+      "firstName": "Anna",
+      "lastName": "Test",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "anna", "temporary": false }]
+    },
+    {
+      "username": "jan",
+      "email": "jan@example.com",
+      "emailVerified": true,
+      "firstName": "Jan",
+      "lastName": "Test",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "jan", "temporary": false }]
+    }
+  ]
+}

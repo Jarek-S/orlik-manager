@@ -1,0 +1,71 @@
+# Orlik Manager — zasady projektu
+
+Platforma do zarządzania grupami grającymi w piłkę (mecze, zgłoszenia, składy, metryki, automatyczny dobór składów). Domena `orlik.net.pl`, pakiet `pl.net.orlik`, `artifactId` `orlik-manager`.
+
+## Dokumentacja — źródło prawdy
+
+Przed zmianą czytaj odpowiedni dokument; decyzje podjęte w rozmowie dopisuj do niego (z datą).
+
+| Plik | Co |
+|---|---|
+| `docs/koncepcja.md` | czym jest platforma, reguły biznesowe, otwarte pytania |
+| `docs/model-danych.md` | logiczny model danych, konwencje bazy, integracja z notatnikiem (sekcja 10) |
+| `docs/technologia.md` | wybory technologiczne, wersje, moduły, konwencje kodu, testy, wdrożenie |
+| `docs/plan-prac.md` | plan w fazach — **odhaczaj** ukończone pozycje (`- [x]`); 🔶 = decyzja użytkownika, nie podejmuj jej sam |
+| `docs/demo.md` | publiczna strona `/demo` i zestaw 20 fikcyjnych zawodników |
+
+Integracja z notatnikiem CoachPad: najpierw `~/AndroidStudioProjects/CoachPad/docs/dla-platformy.md`. Repozytoriów CoachPada nie zmieniaj bez pytania.
+
+## Język
+
+- Rozmowa i dokumentacja w `docs/` — po polsku.
+- Kod, identyfikatory, komentarze, nazwy tabel i kolumn, komunikaty commitów — po angielsku.
+- Teksty w interfejsie — przez Transloco (PL / EN / DE), nigdy na sztywno w szablonie.
+
+## Sposób pracy
+
+- Małe kroki: po każdym kroku projekt się buduje, a testy przechodzą.
+- **Commit tylko na wyraźne polecenie** („commituj”) — po kroku podsumuj zmiany i zaproponuj komunikat (jedno zdanie po angielsku), potem czekaj. Bez stopki `Co-Authored-By`.
+- Nie zmieniaj `.idea/` ani konfiguracji IDE.
+- Sekrety (hasła, klucze Google / Facebooka) tylko w `.env` / lokalnie — nigdy w repozytorium; w repozytorium `.env.example`.
+- Nowe narzędzia tłumacz przez analogię do Javy / Mavena / Angulara.
+
+## Backend — konwencje
+
+- Java 25, Spring Boot 4.1.x, Spring MVC + wątki wirtualne (bez WebFlux), jeden moduł Maven.
+- **Moduły Spring Modulith według funkcji** (`account`, `group`, `invitation`, `catalog`, `skill`, `pitch`, `match`, `selection`, `rating`, `stats`, `integration.notebook`, `common`) — lista i kierunek zależności w `technologia.md`, sekcja 6. Główny pakiet modułu = jego publiczne API; `internal` (encje, repozytoria, mappery), `graphql` (kontrolery, rekordy wejścia / wyjścia). **Żaden moduł rdzenia nie zależy od `integration`.** Reakcje między modułami — zdarzenia aplikacyjne. Test `ApplicationModules.of(OrlikManagerApplication.class).verify()` musi przechodzić.
+- **Bez Lomboka.** DTO, typy wejściowe GraphQL i obiekty wartości — rekordy. Encje JPA: adnotacje na polach, `protected` konstruktor bez argumentów + publiczny z wymaganymi polami, gettery tylko tam, gdzie potrzebne, **metody domenowe zamiast setterów**, `equals` / `hashCode` po `id` albo wcale.
+- Klucze UUID v7 (`@UuidGenerator(style = VERSION_7)`). **`Clock` jako bean** — nigdy `Instant.now()` / `LocalDate.now()` bez zegara.
+- Schemat tylko przez **Liquibase (changelogi SQL)**; Hibernate `ddl-auto=validate`. Wyliczenia jako `varchar` + `CHECK`, czasy `timestamptz`, wartości metryk `numeric(7,4)`, pola audytowe i `version` w encjach edytowanych przez ludzi; nic z historią nie jest kasowane fizycznie.
+- **GraphQL schema-first:** plik `.graphqls` w każdym module. Ścisły kontrakt: jawne typy wejściowe, MapStruct z `unmappedTargetPolicy = ERROR`, nieznane pola / wersje formatu odrzucane. Błędy domenowe → błędy GraphQL z **kodem** (jeden `DataFetcherExceptionResolver`).
+- **Keycloak tylko dostawcą tożsamości:** z JWT bierzemy `sub`, `email`, `email_verified`. Role (owner / admin / zawodnik, selektor, operator) są w bazie platformy; reguły dostępu w jednym komponencie (`GroupAccess`).
+
+## Frontend — konwencje
+
+Angular 22 (`@angular/build`, bez webpacka), Tailwind 4 jako jedyny system stylów, Spartan UI + Angular CDK, Apollo + graphql-codegen (typy ze schematu), sygnały zamiast NgRx, `angular-auth-oidc-client` (nie `keycloak-angular`), Transloco, Vitest, Playwright, angular-eslint + Prettier. Styl ze wspólnych zasobów CoachPada (nocny stadion, szklane panele, granat, akcent `#7FC0FF`).
+
+## Testy
+
+- Jednostkowe (czysty JUnit) dla logiki domenowej i algorytmu doboru.
+- Modułowe: `@ApplicationModuleTest` + Testcontainers Postgres (kontenery współdzielone).
+- API: `HttpGraphQlTester` ze sztucznym JWT — sprawdzaj też uprawnienia (admin, selektor, obcy).
+- Kilka testów z prawdziwym Keycloakiem (Testcontainers).
+
+## Polecenia
+
+**Środowisko lokalne** (PostgreSQL + Keycloak):
+
+- pierwszy raz: `cp .env.example .env` i ustawić hasła,
+- `docker compose up -d` / `docker compose down` (dane zostają w wolumenie `postgres-data`; `down -v` je kasuje — skrypt `docker/postgres/init-databases.sh` tworzy bazy i użytkowników tylko przy pustym wolumenie),
+- kontenery `orlik-postgres`, `orlik-keycloak`,
+- PostgreSQL: `localhost:5432` (baza `orlik`, użytkownik `orlik`; baza `keycloak` tylko dla użytkownika `keycloak`),
+- Keycloak: `http://localhost:8080`, konsola `/admin`,
+- backend lokalnie na porcie **8081** (8080 zajmuje Keycloak).
+
+**Realm `orlik`** — `docker/keycloak/import/orlik-realm.json` (źródło prawdy konfiguracji Keycloaka; zmiany w konsoli przenosić do pliku). Importowany przy starcie **tylko, gdy realmu jeszcze nie ma** — po zmianie pliku: usunąć realm w konsoli i zrestartować Keycloaka (`docker compose restart keycloak`) albo `docker compose down -v`. Placeholdery `${VAR:domyślna}` z `.env` (adres frontendu, Google / Facebook). Klient `orlik-web` (publiczny, PKCE S256), token z `aud = orlik-api`. Użytkownicy testowi (tylko dev, `orlik-users-0.json`): `anna` / `anna`, `jan` / `jan`.
+
+Uzupełnić w kolejnych krokach Fazy 1: build i testy backendu (`./mvnw verify`), frontend (`npm` — start, test, lint, e2e).
+
+## Wersje infrastruktury
+
+PostgreSQL `postgres:18.7-alpine`, Keycloak `quay.io/keycloak/keycloak:26.8.2` — obrazy zawsze przypięte do wersji poprawkowej, nigdy `latest`.
