@@ -1,4 +1,7 @@
 # GraphQL config for the IDE (IntelliJ GraphQL plugin): validates and completes the test documents
-# (HttpGraphQlTester.documentName → src/test/resources/graphql-test/<name>.graphql) against the backend schema.
-schema: src/main/resources/graphql/*.graphqls
+# (HttpGraphQlTester.documentName → src/test/resources/graphql-test/<name>.graphql) against the backend schema
+# (plus the test-only schema files in src/test/resources/graphql).
+schema:
+  - src/main/resources/graphql/*.graphqls
+  - src/test/resources/graphql/*.graphqls
 documents: src/test/resources/graphql-test/**/*.graphql

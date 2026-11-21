@@ -1,0 +1,3 @@
+query failWith($failure: TestFailure!) {
+    failWith(failure: $failure)
+}

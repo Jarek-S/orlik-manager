@@ -1,0 +1,13 @@
+# Test only: a field that fails the way it is told to, so tests can check what clients get for each error.
+
+extend type Query {
+    failWith(failure: TestFailure!): Boolean
+}
+
+enum TestFailure {
+    DOMAIN
+    DOMAIN_WITH_PARAMETERS
+    ACCESS_DENIED
+    CONCURRENT_MODIFICATION
+    UNEXPECTED
+}

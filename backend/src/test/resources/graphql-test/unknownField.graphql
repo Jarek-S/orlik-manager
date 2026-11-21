@@ -1,0 +1,7 @@
+# Invalid on purpose: the field does not exist in the schema
+query unknownField {
+    me {
+        id
+        password
+    }
+}
