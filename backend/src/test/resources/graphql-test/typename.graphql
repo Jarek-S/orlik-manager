@@ -1,0 +1,7 @@
+# Apollo adds __typename to every selection; it must work with introspection off
+query typename {
+    me {
+        __typename
+        id
+    }
+}

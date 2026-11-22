@@ -17,6 +17,12 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  graphql:
+    schema:
+      introspection:
+        # Off unless switched on (.env: ORLIK_GRAPHQL_INTROSPECTION=true): the schema is in the repository,
+        # code generation and the IDE read the .graphqls files. __typename keeps working.
+        enabled: ${ORLIK_GRAPHQL_INTROSPECTION:false}
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
   security:
@@ -41,6 +47,10 @@ server:
   port: 8081
 
 orlik:
+  graphql:
+    # Checked before a query runs; raise when real queries of the frontend or the notebook need more
+    max-depth: 10
+    max-complexity: 200
   security:
     # Keycloak clients whose tokens are accepted (claim azp); later also coachpad-mobile
     allowed-clients: orlik-web

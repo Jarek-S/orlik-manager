@@ -1,0 +1,7 @@
+query introspection {
+    __schema {
+        types {
+            name
+        }
+    }
+}

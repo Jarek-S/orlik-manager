@@ -1,0 +1,246 @@
+# 40 aliases x 5 fields = 200 + ... > orlik.graphql.max-complexity (each alias counts separately)
+query complexityOverLimit {
+    me01: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me02: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me03: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me04: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me05: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me06: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me07: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me08: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me09: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me10: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me11: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me12: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me13: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me14: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me15: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me16: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me17: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me18: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me19: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me20: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me21: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me22: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me23: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me24: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me25: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me26: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me27: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me28: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me29: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me30: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me31: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me32: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me33: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me34: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me35: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me36: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me37: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me38: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me39: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me40: me {
+        id
+        email
+        emailVerified
+        operator
+    }
+    me41: me {
+        id
+    }
+}

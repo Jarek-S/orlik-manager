@@ -4,6 +4,7 @@ import graphql.ErrorClassification;
 import graphql.ErrorType;
 import graphql.GraphQLError;
 import graphql.GraphqlErrorBuilder;
+import graphql.introspection.IntrospectionDisabledError;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,8 @@ import reactor.core.publisher.Mono;
 
 /**
  * One contract for clients: every error in a response has {@code extensions.code}. Errors raised by graphql-java
- * itself, before any data fetcher runs (syntax, unknown field, wrong argument type), get {@code INVALID_REQUEST};
+ * itself, before any data fetcher runs (syntax, unknown field, wrong argument type, introspection switched off), get
+ * {@code INVALID_REQUEST};
  * errors from {@link DomainErrorResolver} already have their code.
  */
 @Component
@@ -44,7 +46,7 @@ class ErrorCodeInterceptor implements WebGraphQlInterceptor {
         if (error.getExtensions() != null) {
             extensions.putAll(error.getExtensions());
         }
-        CommonErrorCode code = isRequestError(error.getErrorType())
+        CommonErrorCode code = isRequestError(error)
                 ? CommonErrorCode.INVALID_REQUEST : CommonErrorCode.INTERNAL_ERROR;
         extensions.put(GraphQlErrors.CODE, code.name());
         return GraphqlErrorBuilder.newError()
@@ -56,8 +58,10 @@ class ErrorCodeInterceptor implements WebGraphQlInterceptor {
                 .build();
     }
 
-    private static boolean isRequestError(ErrorClassification type) {
+    private static boolean isRequestError(GraphQLError error) {
+        ErrorClassification type = error.getErrorType();
         return type == ErrorType.InvalidSyntax || type == ErrorType.ValidationError
-                || type == ErrorType.OperationNotSupported;
+                || type == ErrorType.OperationNotSupported
+                || error instanceof IntrospectionDisabledError;
     }
 }

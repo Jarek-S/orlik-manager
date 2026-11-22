@@ -1,0 +1,10 @@
+# Test only: a type that nests without end, to check the query depth limit.
+
+extend type Query {
+    testNode: TestNode!
+}
+
+type TestNode {
+    level: Int!
+    child: TestNode!
+}

@@ -1,0 +1,24 @@
+# Depth 11 > orlik.graphql.max-depth
+query depthOverLimit {
+    testNode {
+        child {
+            child {
+                child {
+                    child {
+                        child {
+                            child {
+                                child {
+                                    child {
+                                        child {
+                                            level
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

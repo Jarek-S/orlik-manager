@@ -7,6 +7,8 @@ public enum CommonErrorCode implements ErrorCode {
     INVALID_REQUEST(ErrorCategory.INVALID),
     /** Input values break a rule (length, range, format). */
     INVALID_INPUT(ErrorCategory.INVALID),
+    /** The query is nested too deeply or asks for too many fields ({@code orlik.graphql.*}). */
+    QUERY_TOO_COMPLEX(ErrorCategory.INVALID),
     NOT_FOUND(ErrorCategory.NOT_FOUND),
     ACCESS_DENIED(ErrorCategory.FORBIDDEN),
     /** Optimistic locking: the object was changed by someone else since it was read. */
