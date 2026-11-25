@@ -70,7 +70,15 @@ Angular 22 (`@angular/build`, bez webpacka), Tailwind 4 jako jedyny system styl�
 - `./mvnw spring-boot:run` — aplikacja na `http://localhost:8081` (wymaga `docker compose up -d`); hasło bazy czyta z `.env` w katalogu repozytorium (`spring.config.import`),
 - migracje: `src/main/resources/db/changelog/changes/NNNN-opis.sql` (formatted SQL, jeden plik na zmianę; master tylko `includeAll`) — nigdy nie zmieniać pliku już zastosowanego, tylko dodać nowy.
 
-Uzupełnić w kolejnych krokach Fazy 1: frontend (`npm` — start, test, lint, e2e).
+**Frontend** (katalog `frontend/`, Node z `.nvmrc` — `nvm use`):
+
+- `npm ci` — instalacja zależności z `package-lock.json` (jak `mvn dependency:resolve` z przypiętymi wersjami),
+- `npm start` — serwer deweloperski na `http://localhost:4200`,
+- `npm test` — testy Vitest (`npm test -- --watch=false` jednorazowo), `npm run build` — build produkcyjny do `dist/`,
+- `npm run format` / `npm run format:check` — Prettier,
+- komponenty Spartana: `npm i --no-save @spartan-ng/cli@1.10.0 && npx ng g @spartan-ng/cli:ui <nazwa>` (generator nie jest zależnością projektu).
+
+Uzupełnić w kolejnych krokach Fazy 1: lint, e2e.
 
 ## Wersje infrastruktury
 
