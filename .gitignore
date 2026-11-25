@@ -1,6 +1,9 @@
 # Local secrets
 .env
 
+# Claude Code: personal settings (e.g. path to the private docs repository)
+.claude/settings.local.json
+
 # IDE
 .idea/
 *.iml

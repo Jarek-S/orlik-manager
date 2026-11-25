@@ -4,18 +4,18 @@ Platforma do zarządzania grupami grającymi w piłkę (mecze, zgłoszenia, skł
 
 ## Dokumentacja — źródło prawdy
 
-Przed zmianą czytaj odpowiedni dokument; decyzje podjęte w rozmowie dopisuj do niego (z datą).
+Dokumentacja jest w **osobnym repozytorium** `../orlik-manager-docs` (obok tego, pliki w jego głównym katalogu; od 2026-11-25, wcześniej `docs/`). Przed zmianą czytaj odpowiedni dokument; decyzje podjęte w rozmowie dopisuj do niego (z datą). Commit dokumentacji robimy w tamtym repozytorium — osobno, na to samo polecenie „commituj”.
 
 | Plik | Co |
 |---|---|
-| `docs/koncepcja.md` | czym jest platforma, reguły biznesowe, otwarte pytania |
-| `docs/model-danych.md` | logiczny model danych, konwencje bazy, integracja z notatnikiem (sekcja 10) |
-| `docs/technologia.md` | wybory technologiczne, wersje, moduły, konwencje kodu, testy, wdrożenie |
-| `docs/plan-prac.md` | plan w fazach — **odhaczaj** ukończone pozycje (`- [x]`); 🔶 = decyzja użytkownika, nie podejmuj jej sam |
-| `docs/demo.md` | publiczna strona `/demo` i zestaw 20 fikcyjnych zawodników |
-| `docs/zapisy-gosci.md` | specyfikacja zapisów gości na mecze (2026-11-24) |
-| `docs/dostawcy-tozsamosci.md` | specyfikacja logowania gości i użytkowników przez Google / Facebooka (2026-11-24) |
-| `docs/szybka-lista.md` | specyfikacja trybu „szybka lista” bez konta (2026-11-24) |
+| `koncepcja.md` | czym jest platforma, reguły biznesowe, otwarte pytania |
+| `model-danych.md` | logiczny model danych, konwencje bazy, integracja z notatnikiem (sekcja 10) |
+| `technologia.md` | wybory technologiczne, wersje, moduły, konwencje kodu, testy, wdrożenie |
+| `plan-prac.md` | plan w fazach — **odhaczaj** ukończone pozycje (`- [x]`); 🔶 = decyzja użytkownika, nie podejmuj jej sam |
+| `demo.md` | publiczna strona `/demo` i zestaw 20 fikcyjnych zawodników |
+| `zapisy-gosci.md` | specyfikacja zapisów gości na mecze (2026-11-24) |
+| `dostawcy-tozsamosci.md` | specyfikacja logowania gości i użytkowników przez Google / Facebooka (2026-11-24) |
+| `szybka-lista.md` | specyfikacja trybu „szybka lista” bez konta (2026-11-24) |
 
 Specyfikacje z 2026-11-24 obowiązują z poprawkami z rozstrzygnięć S1–S10 (`koncepcja.md`, sekcja 11) — przy sprzeczności specyfikacji z rozstrzygnięciem wygrywa rozstrzygnięcie.
 
@@ -23,7 +23,7 @@ Integracja z notatnikiem CoachPad: najpierw `~/AndroidStudioProjects/CoachPad/do
 
 ## Język
 
-- Rozmowa i dokumentacja w `docs/` — po polsku.
+- Rozmowa i dokumentacja (`orlik-manager-docs`) — po polsku.
 - Kod, identyfikatory, komentarze, nazwy tabel i kolumn, komunikaty commitów — po angielsku.
 - Teksty w interfejsie — przez Transloco (PL / EN / DE), nigdy na sztywno w szablonie.
 
