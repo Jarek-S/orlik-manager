@@ -13,6 +13,11 @@ Przed zmianą czytaj odpowiedni dokument; decyzje podjęte w rozmowie dopisuj do
 | `docs/technologia.md` | wybory technologiczne, wersje, moduły, konwencje kodu, testy, wdrożenie |
 | `docs/plan-prac.md` | plan w fazach — **odhaczaj** ukończone pozycje (`- [x]`); 🔶 = decyzja użytkownika, nie podejmuj jej sam |
 | `docs/demo.md` | publiczna strona `/demo` i zestaw 20 fikcyjnych zawodników |
+| `docs/zapisy-gosci.md` | specyfikacja zapisów gości na mecze (2026-11-24) |
+| `docs/dostawcy-tozsamosci.md` | specyfikacja logowania gości i użytkowników przez Google / Facebooka (2026-11-24) |
+| `docs/szybka-lista.md` | specyfikacja trybu „szybka lista” bez konta (2026-11-24) |
+
+Specyfikacje z 2026-11-24 obowiązują z poprawkami z rozstrzygnięć S1–S10 (`koncepcja.md`, sekcja 11) — przy sprzeczności specyfikacji z rozstrzygnięciem wygrywa rozstrzygnięcie.
 
 Integracja z notatnikiem CoachPad: najpierw `~/AndroidStudioProjects/CoachPad/docs/dla-platformy.md`. Repozytoriów CoachPada nie zmieniaj bez pytania.
 
@@ -38,7 +43,7 @@ Integracja z notatnikiem CoachPad: najpierw `~/AndroidStudioProjects/CoachPad/do
 - Klucze UUID v7 (`@UuidGenerator(style = VERSION_7)`). **`Clock` jako bean** (`common.TimeConfiguration`) — `Instant.now(clock)`, nigdy `Instant.now()` / `LocalDate.now()` bez zegara. Obie zasady sprawdza `ConventionTests` (ArchUnit); kolejne reguły, których Modulith nie zna, dopisywać tam.
 - Schemat tylko przez **Liquibase (changelogi SQL)**; Hibernate `ddl-auto=validate`. Wyliczenia jako `varchar` + `CHECK`, czasy `timestamptz`, wartości metryk `numeric(7,4)`, pola audytowe i `version` w encjach edytowanych przez ludzi; nic z historią nie jest kasowane fizycznie.
 - **GraphQL schema-first:** plik `.graphqls` w każdym module. Ścisły kontrakt: jawne typy wejściowe, MapStruct z `unmappedTargetPolicy = ERROR`, nieznane pola / wersje formatu odrzucane. Błędy domenowe → błędy GraphQL z **kodem** (jeden `DataFetcherExceptionResolver`).
-- **Keycloak tylko dostawcą tożsamości:** z JWT bierzemy `sub`, `email`, `email_verified`. Role (owner / admin / zawodnik, selektor, operator) są w bazie platformy; reguły dostępu w jednym komponencie (`GroupAccess`).
+- **Keycloak tylko dostawcą tożsamości:** z JWT bierzemy `sub`, `email`, `email_verified` (+ `given_name` tylko jako domyślna nazwa wyświetlana nowej tożsamości). Role (owner / admin / zawodnik, selektor, operator) są w bazie platformy; reguły dostępu w jednym komponencie (`GroupAccess`).
 
 ## Frontend — konwencje
 
