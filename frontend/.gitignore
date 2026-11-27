@@ -48,3 +48,9 @@ Thumbs.db
 
 # Generated from the backend GraphQL schema (npm run codegen)
 src/app/core/graphql/generated.ts
+
+# Playwright (npm run e2e)
+/test-results
+/playwright-report
+/blob-report
+/playwright/.cache

@@ -83,10 +83,11 @@ Angular 22 (`@angular/build`, bez webpacka), Tailwind 4 jako jedyny system styl�
 - `npm test` — testy Vitest (`npm test -- --watch=false` jednorazowo), `npm run build` — build produkcyjny do `dist/`,
 - `npm run codegen` — typy TypeScript i dokumenty zapytań ze schematu backendu (`../backend/src/main/resources/graphql/*.graphqls`) do `src/app/core/graphql/generated.ts` (poza gitem, jak `target/generated-sources`); uruchamia się samo przed `start`, `build` i `test` — po zmianie schematu backendu przy działającym `ng serve` uruchomić ręcznie. Zapytania frontendu: pliki `*.graphql` obok komponentów,
 - `npm run lint` — angular-eslint (jak Checkstyle: TypeScript i szablony, z regułami dostępności; `generated.ts` pominięty),
+- `npm run e2e` — testy Playwright (`e2e/`) w Chromium na całym lokalnym stosie: wymaga `docker compose up -d`, backend i `ng serve` uruchamia sam albo używa już działających; logują się użytkownicy testowi realmu. Pierwszy raz: `npx playwright install chromium` (przeglądarka do `~/.cache/ms-playwright`). Raport z błędami: `npx playwright show-report`,
 - `npm run format` / `npm run format:check` — Prettier,
 - komponenty Spartana: `npm i --no-save @spartan-ng/cli@1.10.0 && npx ng g @spartan-ng/cli:ui <nazwa>` (generator nie jest zależnością projektu).
 
-Uzupełnić w kolejnych krokach Fazy 1: Storybook, e2e.
+Uzupełnić w kolejnych krokach Fazy 1: Storybook.
 
 ## Wersje infrastruktury
 

@@ -1,5 +1,9 @@
-<section *transloco="let t; prefix: 'account'" class="glass-panel w-full max-w-md p-6">
-  <h2 class="mb-4 text-xl font-semibold">{{ t('title') }}</h2>
+<section
+  *transloco="let t; prefix: 'account'"
+  aria-labelledby="my-account-title"
+  class="glass-panel w-full max-w-md p-6"
+>
+  <h2 id="my-account-title" class="mb-4 text-xl font-semibold">{{ t('title') }}</h2>
   @if (account.isLoading()) {
     <p class="text-muted-foreground">{{ t('loading') }}</p>
   } @else if (account.error()) {
