@@ -7,3 +7,6 @@ libs/ui
 
 # Generated
 src/app/core/graphql/generated.ts
+
+# Storybook build (npm run build-storybook)
+storybook-static

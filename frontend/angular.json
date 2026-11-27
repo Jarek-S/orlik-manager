@@ -76,11 +76,32 @@
           "builder": "@angular-eslint/builder:lint",
           "options": {
             "lintFilePatterns": [
+              ".storybook/**/*.ts",
               "src/**/*.ts",
               "src/**/*.html",
               "e2e/**/*.ts",
               "playwright.config.ts"
             ]
+          }
+        },
+        "storybook": {
+          "builder": "@storybook/angular-vite:start-storybook",
+          "options": {
+            "configDir": ".storybook",
+            "browserTarget": "orlik-web:build",
+            "port": 6006,
+            "tsConfig": ".storybook/tsconfig.json",
+            "styles": ["src/styles.css"]
+          }
+        },
+        "build-storybook": {
+          "builder": "@storybook/angular-vite:build-storybook",
+          "options": {
+            "configDir": ".storybook",
+            "browserTarget": "orlik-web:build",
+            "outputDir": "storybook-static",
+            "tsConfig": ".storybook/tsconfig.json",
+            "styles": ["src/styles.css"]
           }
         }
       }

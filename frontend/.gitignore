@@ -54,3 +54,7 @@ src/app/core/graphql/generated.ts
 /playwright-report
 /blob-report
 /playwright/.cache
+
+# Storybook (npm run build-storybook, logs)
+/storybook-static
+*storybook.log
