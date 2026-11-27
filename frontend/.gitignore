@@ -45,3 +45,6 @@ Thumbs.db
 
 # Spartan generator (nx) cache
 /.nx
+
+# Generated from the backend GraphQL schema (npm run codegen)
+src/app/core/graphql/generated.ts

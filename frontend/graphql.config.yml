@@ -1,0 +1,4 @@
+# GraphQL config for the IDE (IntelliJ GraphQL plugin) and graphql-codegen's schema source of truth:
+# the frontend's operations are validated and completed against the backend schema files.
+schema: ../backend/src/main/resources/graphql/*.graphqls
+documents: src/app/**/*.graphql

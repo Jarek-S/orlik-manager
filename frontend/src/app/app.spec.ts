@@ -40,7 +40,7 @@ describe('App', () => {
   it('shows the platform name', async () => {
     const page = await render();
 
-    expect(page.querySelector('h1')?.textContent).toContain('Orlik Manager');
+    expect(page.querySelector('header')?.textContent).toContain('Orlik Manager');
   });
 
   it('offers signing in to a visitor', async () => {

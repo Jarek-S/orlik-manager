@@ -81,6 +81,7 @@ Angular 22 (`@angular/build`, bez webpacka), Tailwind 4 jako jedyny system styl�
 - `npm ci` — instalacja zależności z `package-lock.json` (jak `mvn dependency:resolve` z przypiętymi wersjami),
 - `npm start` — serwer deweloperski na `http://localhost:4200`,
 - `npm test` — testy Vitest (`npm test -- --watch=false` jednorazowo), `npm run build` — build produkcyjny do `dist/`,
+- `npm run codegen` — typy TypeScript i dokumenty zapytań ze schematu backendu (`../backend/src/main/resources/graphql/*.graphqls`) do `src/app/core/graphql/generated.ts` (poza gitem, jak `target/generated-sources`); uruchamia się samo przed `start`, `build` i `test` — po zmianie schematu backendu przy działającym `ng serve` uruchomić ręcznie. Zapytania frontendu: pliki `*.graphql` obok komponentów,
 - `npm run format` / `npm run format:check` — Prettier,
 - komponenty Spartana: `npm i --no-save @spartan-ng/cli@1.10.0 && npx ng g @spartan-ng/cli:ui <nazwa>` (generator nie jest zależnością projektu).
 

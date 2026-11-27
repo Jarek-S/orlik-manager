@@ -6,5 +6,16 @@
     "signIn": "Anmelden",
     "signOut": "Abmelden",
     "signedInAs": "Angemeldet als {{ name }}"
+  },
+  "account": {
+    "title": "Dein Konto",
+    "loading": "Wird geladen…",
+    "error": "Die Kontodaten konnten nicht geladen werden.",
+    "email": "E-Mail",
+    "noEmail": "keine",
+    "verified": "bestätigt",
+    "notVerified": "nicht bestätigt",
+    "role": "Rolle",
+    "operator": "Plattformbetreiber"
   }
 }

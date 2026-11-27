@@ -6,5 +6,16 @@
     "signIn": "Zaloguj się",
     "signOut": "Wyloguj się",
     "signedInAs": "Zalogowano jako {{ name }}"
+  },
+  "account": {
+    "title": "Twoje konto",
+    "loading": "Wczytywanie…",
+    "error": "Nie udało się pobrać danych konta.",
+    "email": "E-mail",
+    "noEmail": "brak",
+    "verified": "potwierdzony",
+    "notVerified": "niepotwierdzony",
+    "role": "Rola",
+    "operator": "operator platformy"
   }
 }

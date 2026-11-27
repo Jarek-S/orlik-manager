@@ -4,7 +4,8 @@ import { environment } from '../../../environments/environment';
 
 /**
  * Sign-in through Keycloak (realm orlik, public client orlik-web): authorization code flow with PKCE, tokens in
- * session storage, renewed with the refresh token. On start-up the app finishes a returning sign-in (the code in the
+ * session storage, renewed with the refresh token. The access token goes only to the platform API (`secureRoutes`,
+ * added by `authInterceptor`). On start-up the app finishes a returning sign-in (the code in the
  * URL) or restores the session before the first render.
  */
 export function provideAuthentication(): EnvironmentProviders {
@@ -20,6 +21,7 @@ export function provideAuthentication(): EnvironmentProviders {
         silentRenew: true,
         useRefreshToken: true,
         renewTimeBeforeTokenExpiresInSeconds: 30,
+        secureRoutes: [environment.apiUrl],
         logLevel: isDevMode() ? LogLevel.Warn : LogLevel.None,
       },
     },
