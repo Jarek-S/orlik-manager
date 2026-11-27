@@ -5,81 +5,64 @@
 
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
+/* Barlow from the CoachPad shared resources, served by the app itself (not Google Fonts: no visitor data to
+   Google). Each file covers all scripts with unicode-range, so the browser fetches only latin + latin-ext. */
+@import '@fontsource/barlow/300.css';
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/600.css';
+@import '@fontsource/barlow/700.css';
+
+/*
+ * One theme: the night stadium of the CoachPad shared resources — navy, glass panels, accent #7FC0FF. The app
+ * always runs dark (`class="dark"` on <html>), so Spartan's `dark:` variants apply.
+ */
 :root {
-  color-scheme: light;
-
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
-    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-}
-
-:root.dark {
   color-scheme: dark;
 
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.984 0.003 247.858);
-  --sidebar-primary-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --font-sans:
+    'Barlow', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Noto Color Emoji';
+
+  /* CoachPad: background #061430, bars #0B2663, accent #7FC0FF, glass rgba(130 180 255 / 10%) */
+  --navy-950: #061430;
+  --navy-900: #0b2663;
+  --stadium-accent: #7fc0ff;
+  --glass-bg: rgb(130 180 255 / 10%);
+  --glass-border: rgb(170 205 255 / 45%);
+
+  --radius: 0.75rem;
+  --background: var(--navy-950);
+  --foreground: #fff;
+  --card: rgb(130 180 255 / 10%);
+  --card-foreground: #fff;
+  --popover: var(--navy-900);
+  --popover-foreground: #fff;
+  --primary: var(--stadium-accent);
+  --primary-foreground: var(--navy-950);
+  --secondary: rgb(130 180 255 / 18%);
+  --secondary-foreground: #fff;
+  --muted: rgb(130 180 255 / 12%);
+  --muted-foreground: rgb(214 228 255 / 72%);
+  --accent: rgb(130 180 255 / 18%);
+  --accent-foreground: #fff;
+  --destructive: #ff8a80;
+  --border: rgb(170 205 255 / 28%);
+  --input: rgb(170 205 255 / 22%);
+  --ring: var(--stadium-accent);
+
+  --chart-1: #7fc0ff;
+  --chart-2: #03c03c;
+  --chart-3: #ffd166;
+  --chart-4: #c792ea;
+  --chart-5: #ff8a80;
+  --sidebar: var(--navy-900);
+  --sidebar-foreground: #fff;
+  --sidebar-primary: var(--stadium-accent);
+  --sidebar-primary-foreground: var(--navy-950);
+  --sidebar-accent: rgb(130 180 255 / 18%);
+  --sidebar-accent-foreground: #fff;
+  --sidebar-border: rgb(170 205 255 / 28%);
+  --sidebar-ring: var(--stadium-accent);
 }
 
 @layer base {
@@ -87,35 +70,62 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
   }
 }
 
-/* Night stadium backdrop behind every page: a fixed layer (not background-attachment: fixed, which
-   repaints badly on mobile), darkened so text stays readable. The image size follows the viewport. */
+/* A translucent panel that blurs the stadium behind it (CoachPad `.glass-panel`). */
+@utility glass-panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 1.5rem;
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 30px 90px rgb(0 8 30 / 50%),
+    inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+/* A heading on a glowing bar that fades out at both ends, like the team names on the lineup board. */
+@utility glow-bar {
+  padding: 0.3em 2em;
+  text-align: center;
+  background: linear-gradient(
+    90deg,
+    rgb(40 110 255 / 0%) 0%,
+    rgb(40 110 255 / 55%) 18%,
+    rgb(40 110 255 / 55%) 82%,
+    rgb(40 110 255 / 0%) 100%
+  );
+}
+
+/* Night stadium backdrop behind every page: a fixed layer (not background-attachment: fixed, which repaints
+   badly on mobile) with the CoachPad navy tint, so the red of the stands does not fight the blue accent.
+   The image size follows the viewport. */
 body::before {
+  --stadium-tint: linear-gradient(
+    180deg,
+    rgb(6 22 64 / 92%) 0%,
+    rgb(10 44 120 / 70%) 45%,
+    rgb(6 22 64 / 85%) 100%
+  );
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(oklch(0.129 0.042 264.695 / 70%), oklch(0.129 0.042 264.695 / 90%)),
+    var(--stadium-tint),
     url('/images/stadium-night-1280.webp') center / cover no-repeat;
-  background-color: var(--background);
+  background-color: var(--navy-950);
 }
 
 @media (min-width: 1281px), (min-width: 641px) and (min-resolution: 2dppx) {
   body::before {
-    background-image:
-      linear-gradient(oklch(0.129 0.042 264.695 / 70%), oklch(0.129 0.042 264.695 / 90%)),
-      url('/images/stadium-night-1920.webp');
+    background-image: var(--stadium-tint), url('/images/stadium-night-1920.webp');
   }
 }
 
 @media (min-width: 1921px), (min-width: 1281px) and (min-resolution: 1.5dppx) {
   body::before {
-    background-image:
-      linear-gradient(oklch(0.129 0.042 264.695 / 70%), oklch(0.129 0.042 264.695 / 90%)),
-      url('/images/stadium-night-2720.webp');
+    background-image: var(--stadium-tint), url('/images/stadium-night-2720.webp');
   }
 }

@@ -8,7 +8,7 @@ import { MyAccount } from '../account/my-account';
   imports: [TranslocoDirective, MyAccount],
   template: `
     <div *transloco="let t" class="flex flex-col items-center gap-8 px-6 py-16">
-      <h1 class="text-3xl font-semibold tracking-tight">{{ t('app.name') }}</h1>
+      <h1 class="glow-bar text-4xl font-bold tracking-wide uppercase">{{ t('app.name') }}</h1>
       @if (session.signedIn()) {
         <app-my-account />
       }
