@@ -90,3 +90,32 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Night stadium backdrop behind every page: a fixed layer (not background-attachment: fixed, which
+   repaints badly on mobile), darkened so text stays readable. The image size follows the viewport. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(oklch(0.129 0.042 264.695 / 70%), oklch(0.129 0.042 264.695 / 90%)),
+    url('/images/stadium-night-1280.webp') center / cover no-repeat;
+  background-color: var(--background);
+}
+
+@media (min-width: 1281px), (min-width: 641px) and (min-resolution: 2dppx) {
+  body::before {
+    background-image:
+      linear-gradient(oklch(0.129 0.042 264.695 / 70%), oklch(0.129 0.042 264.695 / 90%)),
+      url('/images/stadium-night-1920.webp');
+  }
+}
+
+@media (min-width: 1921px), (min-width: 1281px) and (min-resolution: 1.5dppx) {
+  body::before {
+    background-image:
+      linear-gradient(oklch(0.129 0.042 264.695 / 70%), oklch(0.129 0.042 264.695 / 90%)),
+      url('/images/stadium-night-2720.webp');
+  }
+}
