@@ -4,11 +4,12 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
 import { MeDocument } from '../../core/graphql/generated';
+import { ApiError } from '../../shared/api-error/api-error';
 
 /** The signed-in user's platform account (GraphQL `me`). */
 @Component({
   selector: 'app-my-account',
-  imports: [TranslocoDirective],
+  imports: [TranslocoDirective, ApiError],
   templateUrl: './my-account.html',
 })
 export class MyAccount {

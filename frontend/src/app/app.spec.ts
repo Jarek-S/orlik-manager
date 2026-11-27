@@ -45,7 +45,7 @@ describe('App', () => {
 
   it('offers signing in to a visitor', async () => {
     const page = await render();
-    const button = page.querySelector('header button') as HTMLButtonElement;
+    const button = page.querySelector('[data-testid="auth"]') as HTMLButtonElement;
 
     expect(button.textContent).toContain('Zaloguj się');
     button.click();
@@ -55,7 +55,7 @@ describe('App', () => {
   it('shows the signed-in user and signing out', async () => {
     signedIn.set(true);
     const page = await render();
-    const button = page.querySelector('header button') as HTMLButtonElement;
+    const button = page.querySelector('[data-testid="auth"]') as HTMLButtonElement;
 
     expect(page.querySelector('header')?.textContent).toContain('Zalogowano jako Anna');
     expect(button.textContent).toContain('Wyloguj się');

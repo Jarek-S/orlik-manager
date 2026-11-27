@@ -2,15 +2,24 @@
   <header class="flex items-center justify-between gap-4 px-6 py-4">
     <span class="text-lg font-semibold">{{ t('app.name') }}</span>
     <div class="flex items-center gap-3">
+      <app-language-switcher />
       @if (session.signedIn()) {
         <span class="text-sm text-muted-foreground">{{
           t('auth.signedInAs', { name: session.displayName() })
         }}</span>
-        <button hlmBtn variant="outline" type="button" (click)="session.signOut()">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          data-testid="auth"
+          (click)="session.signOut()"
+        >
           {{ t('auth.signOut') }}
         </button>
       } @else {
-        <button hlmBtn type="button" (click)="session.signIn()">{{ t('auth.signIn') }}</button>
+        <button hlmBtn type="button" data-testid="auth" (click)="session.signIn()">
+          {{ t('auth.signIn') }}
+        </button>
       }
     </div>
   </header>

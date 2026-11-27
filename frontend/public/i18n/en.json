@@ -17,5 +17,23 @@
     "notVerified": "not verified",
     "role": "Role",
     "operator": "platform operator"
+  },
+  "lang": {
+    "label": "Language",
+    "pl": "Polski",
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "errors": {
+    "INVALID_REQUEST": "The app sent an invalid request. Reload the page; if that does not help, report the problem.",
+    "INVALID_INPUT": "Some values are not valid. Correct them and try again.",
+    "QUERY_TOO_COMPLEX": "The request is too large. Reload the page; if that does not help, report the problem.",
+    "NOT_FOUND": "Not found — it may have been deleted.",
+    "ACCESS_DENIED": "You do not have access to this.",
+    "CONCURRENT_MODIFICATION": "Someone else changed this in the meantime. Reload the page and try again.",
+    "INTERNAL_ERROR": "Something went wrong on the server. Try again in a moment.",
+    "UNAUTHENTICATED": "Your session has expired. Sign in again.",
+    "NETWORK": "Cannot reach the server. Check your connection and try again.",
+    "UNKNOWN": "Something went wrong. Try again."
   }
 }

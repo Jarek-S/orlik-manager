@@ -64,13 +64,14 @@ describe('MyAccount', () => {
     expect(page.textContent).toContain('operator platformy');
   });
 
-  it('tells the user when the account cannot be loaded', async () => {
+  it('tells the user why the account cannot be loaded', async () => {
     const page = await render((operation) =>
-      operation.graphqlErrors([{ message: 'Unauthorized', extensions: { code: 'UNAUTHORIZED' } }]),
+      operation.graphqlErrors([
+        { message: 'Access denied', extensions: { code: 'ACCESS_DENIED' } },
+      ]),
     );
 
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
-      'Nie udało się pobrać danych konta.',
-    );
+    expect(page.textContent).toContain('Nie udało się pobrać danych konta.');
+    expect(page.querySelector('[role="alert"]')?.textContent).toBe('Nie masz do tego dostępu.');
   });
 });

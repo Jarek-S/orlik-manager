@@ -3,9 +3,10 @@ import { RouterOutlet } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Session } from './core/auth/session';
+import { LanguageSwitcher } from './core/i18n/language-switcher';
 
 @Component({
-  imports: [RouterOutlet, TranslocoDirective, HlmButtonImports],
+  imports: [RouterOutlet, TranslocoDirective, HlmButtonImports, LanguageSwitcher],
   selector: 'app-root',
   templateUrl: './app.html',
 })

@@ -17,5 +17,23 @@
     "notVerified": "niepotwierdzony",
     "role": "Rola",
     "operator": "operator platformy"
+  },
+  "lang": {
+    "label": "Język",
+    "pl": "Polski",
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "errors": {
+    "INVALID_REQUEST": "Aplikacja wysłała niepoprawne zapytanie. Odśwież stronę; jeśli to nie pomoże, zgłoś błąd.",
+    "INVALID_INPUT": "Niektóre wartości są niepoprawne. Popraw je i spróbuj ponownie.",
+    "QUERY_TOO_COMPLEX": "Zapytanie jest zbyt duże. Odśwież stronę; jeśli to nie pomoże, zgłoś błąd.",
+    "NOT_FOUND": "Nie znaleziono — mogło zostać usunięte.",
+    "ACCESS_DENIED": "Nie masz do tego dostępu.",
+    "CONCURRENT_MODIFICATION": "Ktoś inny zmienił to w międzyczasie. Odśwież stronę i spróbuj ponownie.",
+    "INTERNAL_ERROR": "Wystąpił błąd po stronie serwera. Spróbuj ponownie za chwilę.",
+    "UNAUTHENTICATED": "Sesja wygasła. Zaloguj się ponownie.",
+    "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
+    "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie."
   }
 }

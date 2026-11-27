@@ -1,0 +1,39 @@
+import { CombinedGraphQLErrors, ServerError } from '@apollo/client/errors';
+
+/**
+ * Codes the frontend sets itself, when the failure never reached the API's error handling. They live next to the
+ * API's codes (`extensions.code`, `common.CommonErrorCode` and the modules' enums in the backend) under
+ * `errors.<code>` in the translations, so the backend must not use these names.
+ */
+export const CLIENT_ERROR_CODES = ['UNAUTHENTICATED', 'NETWORK', 'UNKNOWN'] as const;
+
+/** What to tell the user about a failed API call: a code and the values for its translated message. */
+export interface ApiErrorCode {
+  readonly code: string;
+  readonly parameters: Record<string, unknown>;
+}
+
+/**
+ * The code of a failed Apollo operation: the first GraphQL error's `extensions.code` (with
+ * `extensions.parameters`), `UNAUTHENTICATED` for HTTP 401 (token missing or expired), `NETWORK` when the API
+ * cannot be reached or answers with a server error page.
+ */
+export function apiErrorCode(error: unknown): ApiErrorCode {
+  if (CombinedGraphQLErrors.is(error)) {
+    const extensions = error.errors[0]?.extensions;
+    const code = extensions?.['code'];
+    const parameters = extensions?.['parameters'];
+    return {
+      code: typeof code === 'string' ? code : 'UNKNOWN',
+      parameters: isRecord(parameters) ? parameters : {},
+    };
+  }
+  if (ServerError.is(error)) {
+    return { code: error.statusCode === 401 ? 'UNAUTHENTICATED' : 'NETWORK', parameters: {} };
+  }
+  return { code: 'NETWORK', parameters: {} };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

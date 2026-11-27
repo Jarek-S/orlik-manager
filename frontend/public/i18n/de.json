@@ -17,5 +17,23 @@
     "notVerified": "nicht bestätigt",
     "role": "Rolle",
     "operator": "Plattformbetreiber"
+  },
+  "lang": {
+    "label": "Sprache",
+    "pl": "Polski",
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "errors": {
+    "INVALID_REQUEST": "Die App hat eine ungültige Anfrage gesendet. Lade die Seite neu; wenn das nicht hilft, melde den Fehler.",
+    "INVALID_INPUT": "Einige Werte sind ungültig. Korrigiere sie und versuche es erneut.",
+    "QUERY_TOO_COMPLEX": "Die Anfrage ist zu groß. Lade die Seite neu; wenn das nicht hilft, melde den Fehler.",
+    "NOT_FOUND": "Nicht gefunden – möglicherweise wurde es gelöscht.",
+    "ACCESS_DENIED": "Du hast keinen Zugriff darauf.",
+    "CONCURRENT_MODIFICATION": "Jemand anderes hat das inzwischen geändert. Lade die Seite neu und versuche es erneut.",
+    "INTERNAL_ERROR": "Auf dem Server ist ein Fehler aufgetreten. Versuche es gleich noch einmal.",
+    "UNAUTHENTICATED": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+    "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+    "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."
   }
 }
