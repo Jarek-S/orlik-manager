@@ -1,0 +1,10 @@
+{
+  "app": {
+    "name": "Orlik Manager"
+  },
+  "auth": {
+    "signIn": "Zaloguj się",
+    "signOut": "Wyloguj się",
+    "signedInAs": "Zalogowano jako {{ name }}"
+  }
+}

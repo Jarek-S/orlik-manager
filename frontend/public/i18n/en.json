@@ -1,0 +1,10 @@
+{
+  "app": {
+    "name": "Orlik Manager"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {{ name }}"
+  }
+}
