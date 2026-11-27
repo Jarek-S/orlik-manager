@@ -9,7 +9,7 @@
       "lastName": "Test",
       "enabled": true,
       "realmRoles": ["default-roles-orlik"],
-      "credentials": [{ "type": "password", "value": "anna", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "anna-orlik-dev", "temporary": false }]
     },
     {
       "username": "jan",
@@ -19,7 +19,7 @@
       "lastName": "Test",
       "enabled": true,
       "realmRoles": ["default-roles-orlik"],
-      "credentials": [{ "type": "password", "value": "jan", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "jan-orlik-dev", "temporary": false }]
     }
   ]
 }

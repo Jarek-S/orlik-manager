@@ -1,4 +1,4 @@
-# Local development environment: PostgreSQL (application + Keycloak databases) and Keycloak.
+# Local development environment: PostgreSQL (application + Keycloak databases), Keycloak and Mailpit (catches all e-mail).
 # Copy .env.example to .env and set the passwords before the first start.
 name: orlik-manager
 
@@ -49,6 +49,14 @@ services:
       FACEBOOK_LOGIN_ENABLED: ${FACEBOOK_LOGIN_ENABLED:-false}
       FACEBOOK_CLIENT_ID: ${FACEBOOK_CLIENT_ID:-not-configured}
       FACEBOOK_CLIENT_SECRET: ${FACEBOOK_CLIENT_SECRET:-not-configured}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-noreply@orlik.net.pl}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_SSL: ${SMTP_SSL:-false}
     volumes:
       # Dev only: orlik-users-0.json adds test users; production mounts just orlik-realm.json
       - ./docker/keycloak/import:/opt/keycloak/data/import:ro
@@ -57,6 +65,16 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    container_name: orlik-mailpit
+    # Accepts any e-mail without delivering it; inbox at http://localhost:8025. Messages are kept in memory.
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
 
 volumes:
   postgres-data:

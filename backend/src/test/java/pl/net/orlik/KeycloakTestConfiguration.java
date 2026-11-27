@@ -6,12 +6,14 @@ import java.nio.file.Path;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
+import org.testcontainers.containers.Network;
 import org.testcontainers.utility.MountableFile;
 
 /**
  * A real Keycloak (the image from docker-compose.yml) with realm {@code orlik} imported from
  * {@code docker/keycloak/import} — the same files as in development, including the test users anna and jan.
- * The backend's {@code issuer-uri} points to it instead of {@link TestIssuer}.
+ * The backend's {@code issuer-uri} points to it instead of {@link TestIssuer}. Keycloak sends its e-mail to
+ * Mailpit (image from docker-compose.yml) on a shared Docker network, as in development.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class KeycloakTestConfiguration {
@@ -19,11 +21,24 @@ public class KeycloakTestConfiguration {
     public static final String WEB_URL = "http://localhost:4200";
     private static final Path IMPORT = Path.of("../docker/keycloak/import");
 
+    @Bean(destroyMethod = "close")
+    Network keycloakNetwork() {
+        return Network.newNetwork();
+    }
+
     @Bean
-    KeycloakContainer keycloakContainer() {
+    Mailpit mailpit(Network keycloakNetwork) {
+        return new Mailpit(keycloakNetwork);
+    }
+
+    @Bean
+    KeycloakContainer keycloakContainer(Network keycloakNetwork, Mailpit mailpit) {
         KeycloakContainer keycloak = new KeycloakContainer("quay.io/keycloak/keycloak:26.8.2")
+                .withNetwork(keycloakNetwork)
                 // Placeholders in the realm file (docker-compose.yml passes them the same way)
-                .withEnv("ORLIK_WEB_URL", WEB_URL);
+                .withEnv("ORLIK_WEB_URL", WEB_URL)
+                .withEnv("SMTP_HOST", Mailpit.NETWORK_ALIAS)
+                .withEnv("SMTP_PORT", String.valueOf(Mailpit.SMTP_PORT));
         // Files in /opt/keycloak/data/import are imported on start (the container always runs --import-realm)
         for (String file : new String[] {"orlik-realm.json", "orlik-users-0.json"}) {
             Path source = IMPORT.resolve(file);

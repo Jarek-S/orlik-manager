@@ -58,16 +58,17 @@ Angular 22 (`@angular/build`, bez webpacka), Tailwind 4 jako jedyny system styl�
 
 ## Polecenia
 
-**Środowisko lokalne** (PostgreSQL + Keycloak):
+**Środowisko lokalne** (PostgreSQL + Keycloak + Mailpit):
 
 - pierwszy raz: `cp .env.example .env` i ustawić hasła,
 - `docker compose up -d` / `docker compose down` (dane zostają w wolumenie `postgres-data`; `down -v` je kasuje — skrypt `docker/postgres/init-databases.sh` tworzy bazy i użytkowników tylko przy pustym wolumenie),
-- kontenery `orlik-postgres`, `orlik-keycloak`,
+- kontenery `orlik-postgres`, `orlik-keycloak`, `orlik-mailpit`,
 - PostgreSQL: `localhost:5432` (baza `orlik`, użytkownik `orlik`; baza `keycloak` tylko dla użytkownika `keycloak`),
 - Keycloak: `http://localhost:8080`, konsola `/admin`,
+- Mailpit (przechwytuje całą pocztę, nic nie wychodzi na zewnątrz): skrzynka `http://localhost:8025`, SMTP `localhost:1025` (w sieci compose `mailpit:1025`),
 - backend lokalnie na porcie **8081** (8080 zajmuje Keycloak).
 
-**Realm `orlik`** — `docker/keycloak/import/orlik-realm.json` (źródło prawdy konfiguracji Keycloaka; zmiany w konsoli przenosić do pliku). Importowany przy starcie **tylko, gdy realmu jeszcze nie ma** — po zmianie pliku: usunąć realm w konsoli i zrestartować Keycloaka (`docker compose restart keycloak`) albo `docker compose down -v`. Placeholdery `${VAR:domyślna}` z `.env` (adres frontendu, Google / Facebook). Klient `orlik-web` (publiczny, PKCE S256), token z `aud = orlik-api`. Użytkownicy testowi (tylko dev, `orlik-users-0.json`): `anna` / `anna`, `jan` / `jan`.
+**Realm `orlik`** — `docker/keycloak/import/orlik-realm.json` (źródło prawdy konfiguracji Keycloaka; zmiany w konsoli przenosić do pliku). Importowany przy starcie **tylko, gdy realmu jeszcze nie ma** — po zmianie pliku: usunąć realm w konsoli i zrestartować Keycloaka (`docker compose restart keycloak`) albo `docker compose down -v`. Placeholdery `${VAR:domyślna}` z `.env` (adres frontendu, Google / Facebook, SMTP). Klient `orlik-web` (publiczny, PKCE S256), token z `aud = orlik-api`. Rejestracja e-mailem: formularz bez hasła → link z e-maila → ustawienie hasła (Keycloak 26.8); polityka haseł: min. 10 znaków. Użytkownicy testowi (tylko dev, `orlik-users-0.json`): `anna` / `anna-orlik-dev`, `jan` / `jan-orlik-dev`.
 
 **Backend** (katalog `backend/`, Maven Wrapper — globalny Maven niepotrzebny):
 
@@ -87,4 +88,4 @@ Uzupełnić w kolejnych krokach Fazy 1: lint, e2e.
 
 ## Wersje infrastruktury
 
-PostgreSQL `postgres:18.7-alpine`, Keycloak `quay.io/keycloak/keycloak:26.8.2` — obrazy zawsze przypięte do wersji poprawkowej, nigdy `latest`.
+PostgreSQL `postgres:18.7-alpine`, Keycloak `quay.io/keycloak/keycloak:26.8.2`, Mailpit `axllent/mailpit:v1.34.0` (tylko dev i testy) — obrazy zawsze przypięte do wersji poprawkowej, nigdy `latest`.

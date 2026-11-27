@@ -49,7 +49,7 @@ class KeycloakLoginTests {
 
     @Test
     void userSignedInThroughTheWebClientGetsTheirAccount() {
-        String token = login.accessToken("orlik-web", KeycloakTestConfiguration.WEB_URL + "/", "anna", "anna");
+        String token = login.accessToken("orlik-web", KeycloakTestConfiguration.WEB_URL + "/", "anna", "anna-orlik-dev");
 
         graphQl.mutate().header(HttpHeaders.AUTHORIZATION, "Bearer " + token).build()
                 .documentName("me").execute()
@@ -63,7 +63,7 @@ class KeycloakLoginTests {
     void tokenOfAnotherClientOfTheRealmIsRejected() {
         // Keycloak's built-in account console: a real token of the same realm and user, but not for orlik-api
         String token = login.accessToken("account-console",
-                KeycloakTestConfiguration.realmUrl(keycloak) + "/account/", "jan", "jan");
+                KeycloakTestConfiguration.realmUrl(keycloak) + "/account/", "jan", "jan-orlik-dev");
 
         assertThat(mvc.post().uri("/graphql")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
