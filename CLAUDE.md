@@ -37,7 +37,7 @@ Integracja z notatnikiem CoachPad: najpierw `~/AndroidStudioProjects/CoachPad/do
 
 ## Backend — konwencje
 
-- Java 25, Spring Boot 4.1.x, Spring MVC + wątki wirtualne (bez WebFlux), jeden moduł Maven.
+- Java 25, Spring Boot 4.2.x, Spring MVC + wątki wirtualne (bez WebFlux), jeden moduł Maven.
 - **Moduły Spring Modulith według funkcji** (`account`, `group`, `invitation`, `catalog`, `skill`, `pitch`, `match`, `selection`, `rating`, `stats`, `integration.notebook`, `common`) — lista i kierunek zależności w `technologia.md`, sekcja 6. Główny pakiet modułu = jego publiczne API; `internal` (encje, repozytoria, mappery), `graphql` (kontrolery, rekordy wejścia / wyjścia). **Żaden moduł rdzenia nie zależy od `integration`.** Reakcje między modułami — zdarzenia aplikacyjne. Test `ApplicationModules.of(OrlikManagerApplication.class).verify()` musi przechodzić.
 - **Bez Lomboka.** DTO, typy wejściowe GraphQL i obiekty wartości — rekordy. Encje JPA: adnotacje na polach, `protected` konstruktor bez argumentów + publiczny z wymaganymi polami, gettery tylko tam, gdzie potrzebne, **metody domenowe zamiast setterów**, `equals` / `hashCode` po `id` albo wcale.
 - Klucze UUID v7 (`@UuidGenerator(style = VERSION_7)`). **`Clock` jako bean** (`common.TimeConfiguration`) — `Instant.now(clock)`, nigdy `Instant.now()` / `LocalDate.now()` bez zegara. Obie zasady sprawdza `ConventionTests` (ArchUnit); kolejne reguły, których Modulith nie zna, dopisywać tam.

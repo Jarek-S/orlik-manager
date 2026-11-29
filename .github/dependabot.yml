@@ -15,6 +15,12 @@ updates:
         update-types: [minor, patch]
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript follows what Angular supports; Node types follow the Node version in .nvmrc (24)
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: maven
     directory: /backend
@@ -38,3 +44,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # A new PostgreSQL major cannot open the data of the previous one: upgrade by hand (dump and restore)
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
