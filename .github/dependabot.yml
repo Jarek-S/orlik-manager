@@ -1,0 +1,40 @@
+# Weekly pull requests with dependency updates; CI tests each one. Minor and patch updates of one ecosystem come
+# together in one pull request, major updates one by one (they may need code changes).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      angular:
+        patterns: ['@angular/*', '@angular-devkit/*', 'angular-eslint']
+        update-types: [minor, patch]
+      storybook:
+        patterns: ['storybook', '@storybook/*', 'eslint-plugin-storybook']
+        update-types: [minor, patch]
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      maven-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  # Images in docker-compose.yml (PostgreSQL, Keycloak, Mailpit). The backend tests pin the same images in Java
+  # (TestcontainersConfiguration, KeycloakTestConfiguration, Mailpit): update them by hand in the same pull request.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly

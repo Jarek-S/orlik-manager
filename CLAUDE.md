@@ -88,6 +88,8 @@ Angular 22 (`@angular/build`, bez webpacka), Tailwind 4 jako jedyny system styl�
 - `npm run format` / `npm run format:check` — Prettier,
 - komponenty Spartana: `npm i --no-save @spartan-ng/cli@1.10.0 && npx ng g @spartan-ng/cli:ui <nazwa>` (generator nie jest zależnością projektu).
 
+**CI** (GitHub Actions, `.github/workflows/ci.yml`): przy pushu na `main` i każdym PR backend `./mvnw verify` i frontend (format, lint, testy, build, Storybook), potem E2E. Dependabot (`.github/dependabot.yml`) otwiera co tydzień PR z aktualizacjami; wersje obrazów w testach backendu (Java) poprawiać razem z `docker-compose.yml`.
+
 ## Wersje infrastruktury
 
 PostgreSQL `postgres:18.7-alpine`, Keycloak `quay.io/keycloak/keycloak:26.8.2`, Mailpit `axllent/mailpit:v1.34.0` (tylko dev i testy) — obrazy zawsze przypięte do wersji poprawkowej, nigdy `latest`.
