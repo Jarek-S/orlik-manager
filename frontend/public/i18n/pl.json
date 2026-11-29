@@ -21,6 +21,7 @@
       "title": "Nowa szybka lista",
       "intro": "Bez konta i bez logowania. Dostaniesz link dla graczy i osobny link organizatora.",
       "date": "Dzień",
+      "pickDate": "Wybierz dzień",
       "time": "Godzina",
       "venue": "Miejsce",
       "venuePlaceholder": "np. Orlik przy ul. Słonecznej",
@@ -29,7 +30,7 @@
       "note": "Notatka (opcjonalnie)",
       "repeatsWeekly": "Powtarzaj co tydzień",
       "repeatsWeeklyHint": "Po meczu lista sama przejdzie na ten sam dzień i godzinę za tydzień.",
-      "warning": "Bez e-maila link organizatora to jedyny sposób zarządzania listą z innego urządzenia. Zgub go, a stracisz kontrolę nad listą — na tym urządzeniu panel zadziała i bez niego.",
+      "warning": "Zapisz sobie link organizatora, który za chwilę dostaniesz. Pozwoli na zarządzanie listą z innego urządzenia lub dotarcie do niej po wyczyszczeniu danych przeglądarki.",
       "submit": "Utwórz listę",
       "creating": "Tworzenie…"
     },
@@ -38,7 +39,7 @@
       "players": "Link dla graczy",
       "playersHint": "Wyślij go na grupę — każdy, kto go ma, może się dopisać.",
       "organizer": "Link organizatora",
-      "organizerHint": "Tylko dla Ciebie i współorganizatorów, nie dla graczy. Zapisz go teraz — nie pokażemy go ponownie.",
+      "organizerHint": "Otwórz go, żeby zarządzać listą z innego telefonu albo przeglądarki, lub przekaż współorganizatorowi. Nie wysyłaj go graczom. Zapisz go teraz — później nie da się go wyświetlić ponownie.",
       "copyPlayers": "Kopiuj link dla graczy",
       "copyOrganizer": "Kopiuj link organizatora",
       "open": "Przejdź do listy"
@@ -74,6 +75,14 @@
   },
   "copyLink": {
     "copied": "Skopiowano"
+  },
+  "calendar": {
+    "previousMonth": "Poprzedni miesiąc",
+    "nextMonth": "Następny miesiąc",
+    "previousYear": "Poprzedni rok",
+    "nextYear": "Następny rok",
+    "previousYears": "Wcześniejsze lata",
+    "nextYears": "Późniejsze lata"
   },
   "account": {
     "title": "Twoje konto",

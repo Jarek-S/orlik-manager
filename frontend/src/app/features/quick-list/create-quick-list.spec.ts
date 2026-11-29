@@ -47,7 +47,8 @@ describe('CreateQuickList', () => {
   it('creates the list and shows both links', async () => {
     const fixture = await render();
     const page = fixture.nativeElement as HTMLElement;
-    fill(page, 'date', '2099-12-01');
+    // The day comes from the date picker (a calendar in a popover), as a local-midnight Date
+    fixture.componentInstance['form'].controls.date.setValue(new Date(2099, 11, 1));
     fill(page, 'venue', ' Orlik Słoneczna ');
     fill(page, 'note', '');
     page.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
@@ -81,7 +82,7 @@ describe('CreateQuickList', () => {
       `${location.origin}/m/k7Qx2vLp9aBc`,
       `${location.origin}/o/secret-organizer`,
     ]);
-    expect(page.textContent).toContain('nie pokażemy go ponownie');
+    expect(page.textContent).toContain('później nie da się go wyświetlić ponownie');
   });
 
   it('sends nothing while required fields are empty', async () => {

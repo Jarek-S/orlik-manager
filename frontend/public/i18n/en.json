@@ -21,6 +21,7 @@
       "title": "New quick list",
       "intro": "No account, no sign-in. You get a link for players and a separate organizer link.",
       "date": "Day",
+      "pickDate": "Pick a day",
       "time": "Time",
       "venue": "Place",
       "venuePlaceholder": "e.g. the pitch on Sunny Street",
@@ -29,7 +30,7 @@
       "note": "Note (optional)",
       "repeatsWeekly": "Repeat every week",
       "repeatsWeeklyHint": "After the match the list moves to the same day and time a week later.",
-      "warning": "Without an e-mail address the organizer link is the only way to manage the list from another device. Lose it and you lose control of the list — on this device the panel works without it.",
+      "warning": "Save the organizer link you will get in a moment. It lets you manage the list from another device or get back to it after clearing your browser's data.",
       "submit": "Create the list",
       "creating": "Creating…"
     },
@@ -38,7 +39,7 @@
       "players": "Link for players",
       "playersHint": "Send it to your group — anyone who has it can sign up.",
       "organizer": "Organizer link",
-      "organizerHint": "Only for you and co-organizers, not for players. Save it now — it will not be shown again.",
+      "organizerHint": "Open it to manage the list from another phone or browser, or pass it to a co-organizer. Do not send it to players. Save it now — it cannot be shown again later.",
       "copyPlayers": "Copy the link for players",
       "copyOrganizer": "Copy the organizer link",
       "open": "Go to the list"
@@ -74,6 +75,14 @@
   },
   "copyLink": {
     "copied": "Copied"
+  },
+  "calendar": {
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "previousYears": "Earlier years",
+    "nextYears": "Later years"
   },
   "account": {
     "title": "Your account",

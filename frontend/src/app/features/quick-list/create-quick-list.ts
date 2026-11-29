@@ -1,4 +1,5 @@
-import { Component, DOCUMENT, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DOCUMENT, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormControl,
@@ -8,15 +9,18 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmDatePickerImports } from '@spartan-ng/helm/date-picker';
+import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { Apollo } from 'apollo-angular';
 import { CreateQuickListDocument } from '../../core/graphql/generated';
+import { useCalendarLanguage } from '../../core/i18n/calendar-i18n';
 import { ApiError } from '../../shared/api-error/api-error';
 import { CopyLink } from '../../shared/copy-link/copy-link';
 import { HumanCheck } from '../../shared/human-check/human-check';
 import { organizerLink, playerLink } from './links';
-import { todayInPoland } from './match-date';
+import { dayOf, formatDay, isoDate, KICK_OFF_TIMES, todayInPoland } from './match-date';
 
 /** Text with something other than spaces. */
 function notBlank(control: AbstractControl<string>): ValidationErrors | null {
@@ -40,6 +44,8 @@ interface Created {
     ReactiveFormsModule,
     RouterLink,
     HlmButton,
+    HlmDatePickerImports,
+    HlmSelectImports,
     ApiError,
     CopyLink,
     HumanCheck,
@@ -51,9 +57,22 @@ export class CreateQuickList {
   private readonly origin = inject(DOCUMENT).location.origin;
   private readonly humanCheck = viewChild(HumanCheck);
 
-  protected readonly today = todayInPoland();
+  private readonly lang = toSignal(inject(TranslocoService).langChanges$, { initialValue: 'pl' });
+
+  /** Days before today (Polish time) and more than a year ahead cannot be picked — the backend refuses them. */
+  protected readonly firstDay = dayOf(todayInPoland());
+  protected readonly lastDay = new Date(
+    this.firstDay.getFullYear() + 1,
+    this.firstDay.getMonth(),
+    this.firstDay.getDate(),
+  );
+  protected readonly times = KICK_OFF_TIMES;
+  protected readonly formatDay = computed(() => {
+    const lang = this.lang();
+    return (day: Date) => formatDay(day, lang);
+  });
   protected readonly form = new FormGroup({
-    date: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    date: new FormControl<Date | null>(null, { validators: [Validators.required] }),
     time: new FormControl('20:00', { nonNullable: true, validators: [Validators.required] }),
     venue: new FormControl('', {
       nonNullable: true,
@@ -68,6 +87,11 @@ export class CreateQuickList {
   });
 
   protected readonly saving = signal(false);
+
+  constructor() {
+    useCalendarLanguage();
+  }
+
   protected readonly error = signal<unknown>(null);
   protected readonly waitingForCheck = signal(false);
   protected readonly created = signal<Created | null>(null);
@@ -98,7 +122,7 @@ export class CreateQuickList {
         fetchPolicy: 'no-cache',
         variables: {
           input: {
-            date: value.date,
+            date: isoDate(value.date!),
             time: value.time,
             venue: value.venue.trim(),
             signupLimit: value.signupLimit,

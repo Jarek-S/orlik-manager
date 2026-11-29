@@ -12,9 +12,25 @@
         <app-copy-link [url]="list.playerLink" [label]="t('created.copyPlayers')" />
       </div>
 
-      <div class="flex flex-col gap-2 rounded-xl border border-destructive/60 p-4">
-        <h2 class="font-semibold">{{ t('created.organizer') }}</h2>
-        <p class="text-sm">{{ t('created.organizerHint') }}</p>
+      <div class="notice-important flex flex-col gap-3">
+        <div class="flex gap-3">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="mt-0.5 size-6 shrink-0 text-(--notice-gold)"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+          </svg>
+          <div>
+            <h2 class="text-lg font-semibold">{{ t('created.organizer') }}</h2>
+            <p class="font-medium">{{ t('created.organizerHint') }}</p>
+          </div>
+        </div>
         <app-copy-link
           [url]="list.organizerLink"
           [label]="t('created.copyOrganizer')"
@@ -37,18 +53,25 @@
         <p class="mt-1 text-muted-foreground">{{ t('create.intro') }}</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-[3fr_2fr]">
         <div class="flex flex-col gap-1">
           <label for="ql-date">{{ t('create.date') }}</label>
-          <input
-            id="ql-date"
-            class="form-input"
-            type="date"
+          <hlm-date-picker
             formControlName="date"
-            [min]="today"
-            [attr.aria-invalid]="invalid('date')"
-            [attr.aria-describedby]="invalid('date') ? 'ql-date-error' : null"
-          />
+            autoCloseOnSelect
+            align="start"
+            [minDate]="firstDay"
+            [maxDate]="lastDay"
+            [formatDate]="formatDay()"
+          >
+            <hlm-date-picker-trigger
+              buttonId="ql-date"
+              [class]="'h-auto w-full rounded-md border-input bg-(--navy-950)/60 px-3 py-2 text-base font-normal dark:bg-(--navy-950)/60 dark:hover:bg-(--navy-950)/80'"
+              [forceInvalid]="invalid('date')"
+            >
+              {{ t('create.pickDate') }}
+            </hlm-date-picker-trigger>
+          </hlm-date-picker>
           @if (invalid('date')) {
             <span id="ql-date-error" class="text-sm text-destructive">{{
               t('form.required')
@@ -57,14 +80,22 @@
         </div>
         <div class="flex flex-col gap-1">
           <label for="ql-time">{{ t('create.time') }}</label>
-          <input
-            id="ql-time"
-            class="form-input"
-            type="time"
-            formControlName="time"
-            [attr.aria-invalid]="invalid('time')"
-            [attr.aria-describedby]="invalid('time') ? 'ql-time-error' : null"
-          />
+          <hlm-select formControlName="time">
+            <hlm-select-trigger
+              buttonId="ql-time"
+              [class]="'h-auto w-full rounded-md border-input bg-(--navy-950)/60 px-3 py-2 text-base font-normal dark:bg-(--navy-950)/60 dark:hover:bg-(--navy-950)/80 data-[size=default]:h-auto'"
+              [forceInvalid]="invalid('time')"
+            >
+              <hlm-select-value />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal class="max-h-72">
+              <hlm-select-group>
+                @for (time of times; track time) {
+                  <hlm-select-item [value]="time">{{ time }}</hlm-select-item>
+                }
+              </hlm-select-group>
+            </hlm-select-content>
+          </hlm-select>
           @if (invalid('time')) {
             <span id="ql-time-error" class="text-sm text-destructive">{{
               t('form.required')
@@ -134,7 +165,21 @@
         </div>
       </div>
 
-      <p class="rounded-xl border border-destructive/60 p-3 text-sm">{{ t('create.warning') }}</p>
+      <div class="notice-important flex gap-3">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="mt-0.5 size-6 shrink-0 text-(--notice-gold)"
+        >
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+        </svg>
+        <p class="font-medium">{{ t('create.warning') }}</p>
+      </div>
 
       <app-human-check />
       @if (waitingForCheck()) {

@@ -21,6 +21,7 @@
       "title": "Neue Schnellliste",
       "intro": "Ohne Konto und ohne Anmeldung. Du bekommst einen Link für die Spieler und einen eigenen Organisator-Link.",
       "date": "Tag",
+      "pickDate": "Tag wählen",
       "time": "Uhrzeit",
       "venue": "Ort",
       "venuePlaceholder": "z. B. Kunstrasenplatz an der Sonnenstraße",
@@ -29,7 +30,7 @@
       "note": "Notiz (optional)",
       "repeatsWeekly": "Jede Woche wiederholen",
       "repeatsWeeklyHint": "Nach dem Spiel springt die Liste auf denselben Tag und dieselbe Uhrzeit eine Woche später.",
-      "warning": "Ohne E-Mail-Adresse ist der Organisator-Link der einzige Weg, die Liste von einem anderen Gerät aus zu verwalten. Verlierst du ihn, verlierst du die Kontrolle über die Liste – auf diesem Gerät funktioniert die Verwaltung auch ohne ihn.",
+      "warning": "Speichere dir den Organisator-Link, den du gleich bekommst. Mit ihm kannst du die Liste von einem anderen Gerät aus verwalten oder nach dem Löschen der Browserdaten wieder zu ihr gelangen.",
       "submit": "Liste erstellen",
       "creating": "Wird erstellt…"
     },
@@ -38,7 +39,7 @@
       "players": "Link für die Spieler",
       "playersHint": "Schick ihn in deine Gruppe – jeder mit dem Link kann sich eintragen.",
       "organizer": "Organisator-Link",
-      "organizerHint": "Nur für dich und Mitorganisatoren, nicht für die Spieler. Speichere ihn jetzt – er wird nicht noch einmal angezeigt.",
+      "organizerHint": "Öffne ihn, um die Liste von einem anderen Handy oder Browser aus zu verwalten, oder gib ihn an Mitorganisatoren weiter. Schick ihn nicht an die Spieler. Speichere ihn jetzt – er kann später nicht noch einmal angezeigt werden.",
       "copyPlayers": "Link für die Spieler kopieren",
       "copyOrganizer": "Organisator-Link kopieren",
       "open": "Zur Liste"
@@ -74,6 +75,14 @@
   },
   "copyLink": {
     "copied": "Kopiert"
+  },
+  "calendar": {
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "previousYear": "Vorheriges Jahr",
+    "nextYear": "Nächstes Jahr",
+    "previousYears": "Frühere Jahre",
+    "nextYears": "Spätere Jahre"
   },
   "account": {
     "title": "Dein Konto",

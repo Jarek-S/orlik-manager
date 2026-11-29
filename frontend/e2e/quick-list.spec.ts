@@ -24,9 +24,18 @@ async function signUp(page: Page, name: string): Promise<void> {
   await expect(page.getByLabel('Imię', { exact: true })).toHaveValue('');
 }
 
-function inAWeek(): string {
-  const date = new Date(Date.now() + 7 * 24 * 3600 * 1000);
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }).format(date);
+/** Picks the day a week from now in the date picker's calendar (moving to the next month when needed). */
+async function pickDayInAWeek(page: Page): Promise<void> {
+  const day = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+  await page.locator('#ql-date').click();
+  if (day.getMonth() !== new Date().getMonth()) {
+    await page.getByRole('button', { name: 'Następny miesiąc' }).click();
+  }
+  await page
+    .locator('button[role="gridcell"]:not([data-outside="true"])')
+    .getByText(String(day.getDate()), { exact: true })
+    .click();
+  await expect(page.locator('#ql-date')).not.toContainText('Wybierz dzień');
 }
 
 test('organizer creates a list, players sign up and wait, a co-organizer joins by link', async ({
@@ -35,8 +44,9 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
 }) => {
   await organizer.goto('/');
   await organizer.getByRole('link', { name: 'Utwórz szybką listę' }).click();
-  await organizer.getByLabel('Dzień', { exact: true }).fill(inAWeek());
-  await organizer.getByLabel('Godzina', { exact: true }).fill('20:30');
+  await pickDayInAWeek(organizer);
+  await organizer.getByLabel('Godzina', { exact: true }).click();
+  await organizer.getByRole('option', { name: '20:30' }).click();
   await organizer.getByLabel('Miejsce', { exact: true }).fill('Orlik E2E');
   await organizer.getByLabel('Liczba miejsc', { exact: true }).fill('2');
   await humanCheckPassed(organizer);

@@ -27,6 +27,7 @@
   --navy-950: #061430;
   --navy-900: #0b2663;
   --stadium-accent: #7fc0ff;
+  --notice-gold: #ffd166;
   --glass-bg: rgb(130 180 255 / 10%);
   --glass-border: rgb(170 205 255 / 45%);
 
@@ -72,6 +73,14 @@
   body {
     @apply bg-background font-sans text-foreground;
   }
+  /* Tailwind 4 gives buttons the default arrow; things you click show the hand (also the calendar's days) */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 /* A translucent panel that blurs the stadium behind it (CoachPad `.glass-panel`). */
@@ -88,6 +97,12 @@
 /* A text field (input, select, textarea) on a glass panel; the dark color scheme styles the date and time pickers. */
 @utility form-input {
   @apply w-full rounded-md border border-input bg-(--navy-950)/60 px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring/50 aria-invalid:border-destructive;
+}
+
+/* Something the user must not overlook (e.g. "save the organizer link"): gold, apart from the blue accent and
+   the red of errors. */
+@utility notice-important {
+  @apply rounded-xl border-2 border-(--notice-gold) bg-(--notice-gold)/10 p-4;
 }
 
 /* A heading on a glowing bar that fades out at both ends, like the team names on the lineup board. */
