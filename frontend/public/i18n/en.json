@@ -7,6 +7,74 @@
     "signOut": "Sign out",
     "signedInAs": "Signed in as {{ name }}"
   },
+  "home": {
+    "quickListIntro": "A match list without an account — players sign up themselves from a link.",
+    "createQuickList": "Create a quick list"
+  },
+  "quickList": {
+    "form": {
+      "required": "Fill in this field.",
+      "limitRange": "From 2 to 50 places.",
+      "waitForCheck": "Wait a moment for the check that you are not a robot, then try again."
+    },
+    "create": {
+      "title": "New quick list",
+      "intro": "No account, no sign-in. You get a link for players and a separate organizer link.",
+      "date": "Day",
+      "time": "Time",
+      "venue": "Place",
+      "venuePlaceholder": "e.g. the pitch on Sunny Street",
+      "limit": "Places",
+      "limitHint": "Further people go on the waiting list.",
+      "note": "Note (optional)",
+      "repeatsWeekly": "Repeat every week",
+      "repeatsWeeklyHint": "After the match the list moves to the same day and time a week later.",
+      "warning": "Without an e-mail address the organizer link is the only way to manage the list from another device. Lose it and you lose control of the list — on this device the panel works without it.",
+      "submit": "Create the list",
+      "creating": "Creating…"
+    },
+    "created": {
+      "title": "The list is ready",
+      "players": "Link for players",
+      "playersHint": "Send it to your group — anyone who has it can sign up.",
+      "organizer": "Organizer link",
+      "organizerHint": "Only for you and co-organizers, not for players. Save it now — it will not be shown again.",
+      "copyPlayers": "Copy the link for players",
+      "copyOrganizer": "Copy the organizer link",
+      "open": "Go to the list"
+    },
+    "page": {
+      "loading": "Loading the list…",
+      "error": "The list could not be loaded.",
+      "newList": "Create a new list",
+      "repeats": "Every week at this time",
+      "organizerNote": "You manage this list on this device.",
+      "copyLink": "Copy link",
+      "share": "Share",
+      "confirmed": "List",
+      "places": "{{ confirmed }} / {{ limit }} places",
+      "empty": "Nobody has signed up yet.",
+      "waitlist": "Waiting list",
+      "withdraw": "Withdraw",
+      "name": "Name",
+      "namePlaceholder": "How others will see you",
+      "full": "The list is full — you go on the waiting list and move up when someone withdraws.",
+      "signUp": "Sign up",
+      "browserLimit": "From one browser you can add up to 3 people — yourself and friends. An entry can be withdrawn only from this browser.",
+      "closed": "Sign-ups are closed.",
+      "started": "The match has started — sign-ups are closed."
+    },
+    "claim": {
+      "loading": "Opening the list as organizer…",
+      "error": "The list could not be opened as organizer."
+    }
+  },
+  "humanCheck": {
+    "unavailable": "The check that you are not a robot could not be loaded. Check your connection and reload the page."
+  },
+  "copyLink": {
+    "copied": "Copied"
+  },
   "account": {
     "title": "Your account",
     "loading": "Loading…",

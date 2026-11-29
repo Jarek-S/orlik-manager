@@ -7,6 +7,74 @@
     "signOut": "Abmelden",
     "signedInAs": "Angemeldet als {{ name }}"
   },
+  "home": {
+    "quickListIntro": "Eine Spielliste ohne Konto – die Spieler tragen sich selbst über einen Link ein.",
+    "createQuickList": "Schnellliste erstellen"
+  },
+  "quickList": {
+    "form": {
+      "required": "Fülle dieses Feld aus.",
+      "limitRange": "2 bis 50 Plätze.",
+      "waitForCheck": "Warte kurz auf die Prüfung, dass du kein Roboter bist, und versuche es erneut."
+    },
+    "create": {
+      "title": "Neue Schnellliste",
+      "intro": "Ohne Konto und ohne Anmeldung. Du bekommst einen Link für die Spieler und einen eigenen Organisator-Link.",
+      "date": "Tag",
+      "time": "Uhrzeit",
+      "venue": "Ort",
+      "venuePlaceholder": "z. B. Kunstrasenplatz an der Sonnenstraße",
+      "limit": "Plätze",
+      "limitHint": "Weitere Personen kommen auf die Warteliste.",
+      "note": "Notiz (optional)",
+      "repeatsWeekly": "Jede Woche wiederholen",
+      "repeatsWeeklyHint": "Nach dem Spiel springt die Liste auf denselben Tag und dieselbe Uhrzeit eine Woche später.",
+      "warning": "Ohne E-Mail-Adresse ist der Organisator-Link der einzige Weg, die Liste von einem anderen Gerät aus zu verwalten. Verlierst du ihn, verlierst du die Kontrolle über die Liste – auf diesem Gerät funktioniert die Verwaltung auch ohne ihn.",
+      "submit": "Liste erstellen",
+      "creating": "Wird erstellt…"
+    },
+    "created": {
+      "title": "Die Liste ist fertig",
+      "players": "Link für die Spieler",
+      "playersHint": "Schick ihn in deine Gruppe – jeder mit dem Link kann sich eintragen.",
+      "organizer": "Organisator-Link",
+      "organizerHint": "Nur für dich und Mitorganisatoren, nicht für die Spieler. Speichere ihn jetzt – er wird nicht noch einmal angezeigt.",
+      "copyPlayers": "Link für die Spieler kopieren",
+      "copyOrganizer": "Organisator-Link kopieren",
+      "open": "Zur Liste"
+    },
+    "page": {
+      "loading": "Liste wird geladen…",
+      "error": "Die Liste konnte nicht geladen werden.",
+      "newList": "Neue Liste erstellen",
+      "repeats": "Jede Woche um diese Zeit",
+      "organizerNote": "Du verwaltest diese Liste auf diesem Gerät.",
+      "copyLink": "Link kopieren",
+      "share": "Teilen",
+      "confirmed": "Liste",
+      "places": "{{ confirmed }} / {{ limit }} Plätze",
+      "empty": "Noch hat sich niemand eingetragen.",
+      "waitlist": "Warteliste",
+      "withdraw": "Austragen",
+      "name": "Name",
+      "namePlaceholder": "So sehen dich die anderen",
+      "full": "Die Liste ist voll – du kommst auf die Warteliste und rückst nach, wenn sich jemand austrägt.",
+      "signUp": "Eintragen",
+      "browserLimit": "Von einem Browser aus kannst du bis zu 3 Personen eintragen – dich und Freunde. Austragen geht nur von diesem Browser aus.",
+      "closed": "Die Anmeldung ist geschlossen.",
+      "started": "Das Spiel hat begonnen – die Anmeldung ist geschlossen."
+    },
+    "claim": {
+      "loading": "Liste wird als Organisator geöffnet…",
+      "error": "Die Liste konnte nicht als Organisator geöffnet werden."
+    }
+  },
+  "humanCheck": {
+    "unavailable": "Die Prüfung, dass du kein Roboter bist, konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu."
+  },
+  "copyLink": {
+    "copied": "Kopiert"
+  },
   "account": {
     "title": "Dein Konto",
     "loading": "Wird geladen…",

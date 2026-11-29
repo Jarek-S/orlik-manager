@@ -7,6 +7,74 @@
     "signOut": "Wyloguj się",
     "signedInAs": "Zalogowano jako {{ name }}"
   },
+  "home": {
+    "quickListIntro": "Lista na mecz bez zakładania konta — gracze dopisują się sami z linku.",
+    "createQuickList": "Utwórz szybką listę"
+  },
+  "quickList": {
+    "form": {
+      "required": "Uzupełnij to pole.",
+      "limitRange": "Od 2 do 50 miejsc.",
+      "waitForCheck": "Poczekaj chwilę na weryfikację, że nie jesteś robotem, i spróbuj ponownie."
+    },
+    "create": {
+      "title": "Nowa szybka lista",
+      "intro": "Bez konta i bez logowania. Dostaniesz link dla graczy i osobny link organizatora.",
+      "date": "Dzień",
+      "time": "Godzina",
+      "venue": "Miejsce",
+      "venuePlaceholder": "np. Orlik przy ul. Słonecznej",
+      "limit": "Liczba miejsc",
+      "limitHint": "Kolejne osoby trafią na rezerwę.",
+      "note": "Notatka (opcjonalnie)",
+      "repeatsWeekly": "Powtarzaj co tydzień",
+      "repeatsWeeklyHint": "Po meczu lista sama przejdzie na ten sam dzień i godzinę za tydzień.",
+      "warning": "Bez e-maila link organizatora to jedyny sposób zarządzania listą z innego urządzenia. Zgub go, a stracisz kontrolę nad listą — na tym urządzeniu panel zadziała i bez niego.",
+      "submit": "Utwórz listę",
+      "creating": "Tworzenie…"
+    },
+    "created": {
+      "title": "Lista gotowa",
+      "players": "Link dla graczy",
+      "playersHint": "Wyślij go na grupę — każdy, kto go ma, może się dopisać.",
+      "organizer": "Link organizatora",
+      "organizerHint": "Tylko dla Ciebie i współorganizatorów, nie dla graczy. Zapisz go teraz — nie pokażemy go ponownie.",
+      "copyPlayers": "Kopiuj link dla graczy",
+      "copyOrganizer": "Kopiuj link organizatora",
+      "open": "Przejdź do listy"
+    },
+    "page": {
+      "loading": "Wczytywanie listy…",
+      "error": "Nie udało się wczytać listy.",
+      "newList": "Utwórz nową listę",
+      "repeats": "Co tydzień o tej porze",
+      "organizerNote": "Zarządzasz tą listą na tym urządzeniu.",
+      "copyLink": "Kopiuj link",
+      "share": "Udostępnij",
+      "confirmed": "Lista",
+      "places": "{{ confirmed }} / {{ limit }} miejsc",
+      "empty": "Nikt się jeszcze nie dopisał.",
+      "waitlist": "Rezerwa",
+      "withdraw": "Wypisz",
+      "name": "Imię",
+      "namePlaceholder": "Jak mają Cię widzieć inni",
+      "full": "Lista jest pełna — dopiszesz się na rezerwę i wskoczysz, gdy ktoś się wypisze.",
+      "signUp": "Dopisz",
+      "browserLimit": "Z jednej przeglądarki możesz dopisać do 3 osób — siebie i kolegów. Wypisać wpis możesz tylko z tej przeglądarki.",
+      "closed": "Zapisy są zamknięte.",
+      "started": "Mecz już się zaczął — zapisy są zamknięte."
+    },
+    "claim": {
+      "loading": "Otwieranie listy jako organizator…",
+      "error": "Nie udało się otworzyć listy jako organizator."
+    }
+  },
+  "humanCheck": {
+    "unavailable": "Nie udało się wczytać weryfikacji, że nie jesteś robotem. Sprawdź internet i odśwież stronę."
+  },
+  "copyLink": {
+    "copied": "Skopiowano"
+  },
   "account": {
     "title": "Twoje konto",
     "loading": "Wczytywanie…",

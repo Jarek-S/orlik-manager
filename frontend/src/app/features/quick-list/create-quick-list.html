@@ -1,0 +1,152 @@
+<div *transloco="let t; prefix: 'quickList'" class="flex justify-center px-4 py-10">
+  @if (created(); as list) {
+    <section
+      aria-labelledby="created-title"
+      class="glass-panel flex w-full max-w-xl flex-col gap-6 p-6"
+    >
+      <h1 id="created-title" class="text-2xl font-semibold">{{ t('created.title') }}</h1>
+
+      <div class="flex flex-col gap-2">
+        <h2 class="font-semibold">{{ t('created.players') }}</h2>
+        <p class="text-sm text-muted-foreground">{{ t('created.playersHint') }}</p>
+        <app-copy-link [url]="list.playerLink" [label]="t('created.copyPlayers')" />
+      </div>
+
+      <div class="flex flex-col gap-2 rounded-xl border border-destructive/60 p-4">
+        <h2 class="font-semibold">{{ t('created.organizer') }}</h2>
+        <p class="text-sm">{{ t('created.organizerHint') }}</p>
+        <app-copy-link
+          [url]="list.organizerLink"
+          [label]="t('created.copyOrganizer')"
+          variant="outline"
+        />
+      </div>
+
+      <a hlmBtn [routerLink]="['/m', list.token]" class="self-start">{{ t('created.open') }}</a>
+    </section>
+  } @else {
+    <form
+      class="glass-panel flex w-full max-w-xl flex-col gap-5 p-6"
+      aria-labelledby="create-title"
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+    >
+      <div>
+        <h1 id="create-title" class="text-2xl font-semibold">{{ t('create.title') }}</h1>
+        <p class="mt-1 text-muted-foreground">{{ t('create.intro') }}</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1">
+          <label for="ql-date">{{ t('create.date') }}</label>
+          <input
+            id="ql-date"
+            class="form-input"
+            type="date"
+            formControlName="date"
+            [min]="today"
+            [attr.aria-invalid]="invalid('date')"
+            [attr.aria-describedby]="invalid('date') ? 'ql-date-error' : null"
+          />
+          @if (invalid('date')) {
+            <span id="ql-date-error" class="text-sm text-destructive">{{
+              t('form.required')
+            }}</span>
+          }
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="ql-time">{{ t('create.time') }}</label>
+          <input
+            id="ql-time"
+            class="form-input"
+            type="time"
+            formControlName="time"
+            [attr.aria-invalid]="invalid('time')"
+            [attr.aria-describedby]="invalid('time') ? 'ql-time-error' : null"
+          />
+          @if (invalid('time')) {
+            <span id="ql-time-error" class="text-sm text-destructive">{{
+              t('form.required')
+            }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="ql-venue">{{ t('create.venue') }}</label>
+        <input
+          id="ql-venue"
+          class="form-input"
+          formControlName="venue"
+          maxlength="120"
+          autocomplete="off"
+          [placeholder]="t('create.venuePlaceholder')"
+          [attr.aria-invalid]="invalid('venue')"
+          [attr.aria-describedby]="invalid('venue') ? 'ql-venue-error' : null"
+        />
+        @if (invalid('venue')) {
+          <span id="ql-venue-error" class="text-sm text-destructive">{{ t('form.required') }}</span>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="ql-limit">{{ t('create.limit') }}</label>
+        <input
+          id="ql-limit"
+          class="form-input w-28"
+          type="number"
+          min="2"
+          max="50"
+          formControlName="signupLimit"
+          aria-describedby="ql-limit-hint"
+          [attr.aria-invalid]="invalid('signupLimit')"
+        />
+        <span id="ql-limit-hint" class="text-sm" [class.text-destructive]="invalid('signupLimit')">
+          {{ invalid('signupLimit') ? t('form.limitRange') : t('create.limitHint') }}
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="ql-note">{{ t('create.note') }}</label>
+        <textarea
+          id="ql-note"
+          class="form-input"
+          rows="2"
+          maxlength="500"
+          formControlName="note"
+        ></textarea>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <input
+          id="ql-repeats"
+          type="checkbox"
+          class="mt-1 size-4 accent-(--stadium-accent)"
+          formControlName="repeatsWeekly"
+          aria-describedby="ql-repeats-hint"
+        />
+        <div>
+          <label for="ql-repeats">{{ t('create.repeatsWeekly') }}</label>
+          <p id="ql-repeats-hint" class="text-sm text-muted-foreground">
+            {{ t('create.repeatsWeeklyHint') }}
+          </p>
+        </div>
+      </div>
+
+      <p class="rounded-xl border border-destructive/60 p-3 text-sm">{{ t('create.warning') }}</p>
+
+      <app-human-check />
+      @if (waitingForCheck()) {
+        <p role="alert" class="text-sm text-destructive">{{ t('form.waitForCheck') }}</p>
+      }
+      @if (error()) {
+        <app-api-error [error]="error()" />
+      }
+
+      <button hlmBtn type="submit" class="self-start" [disabled]="saving()">
+        {{ saving() ? t('create.creating') : t('create.submit') }}
+      </button>
+    </form>
+  }
+</div>

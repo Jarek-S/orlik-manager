@@ -1,0 +1,97 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
+import pl from '../../../../public/i18n/pl.json';
+import { CreateQuickListDocument } from '../../core/graphql/generated';
+import { provideFakeTurnstile, TEST_HUMAN_CHECK_TOKEN } from '../../shared/human-check/testing';
+import { CreateQuickList } from './create-quick-list';
+import { quickList } from './quick-list.testing';
+
+describe('CreateQuickList', () => {
+  let apollo: ApolloTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [
+        CreateQuickList,
+        ApolloTestingModule,
+        TranslocoTestingModule.forRoot({
+          langs: { pl },
+          translocoConfig: { availableLangs: ['pl'], defaultLang: 'pl' },
+        }),
+      ],
+      providers: [provideRouter([]), provideFakeTurnstile()],
+    });
+    apollo = TestBed.inject(ApolloTestingController);
+  });
+
+  afterEach(() => apollo.verify());
+
+  async function render() {
+    const fixture = TestBed.createComponent(CreateQuickList);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function fill(page: HTMLElement, name: string, value: string) {
+    const field = page.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      `[formcontrolname="${name}"]`,
+    )!;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  }
+
+  it('creates the list and shows both links', async () => {
+    const fixture = await render();
+    const page = fixture.nativeElement as HTMLElement;
+    fill(page, 'date', '2099-12-01');
+    fill(page, 'venue', ' Orlik Słoneczna ');
+    fill(page, 'note', '');
+    page.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    const operation = apollo.expectOne(CreateQuickListDocument);
+    expect(operation.operation.variables).toEqual({
+      input: {
+        date: '2099-12-01',
+        time: '20:00',
+        venue: 'Orlik Słoneczna',
+        signupLimit: 12,
+        note: null,
+        repeatsWeekly: false,
+        humanCheck: TEST_HUMAN_CHECK_TOKEN,
+      },
+    });
+    operation.flushData({
+      createQuickList: {
+        __typename: 'CreatedQuickList',
+        organizerToken: 'secret-organizer',
+        list: quickList(),
+      },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const links = [...page.querySelectorAll<HTMLInputElement>('app-copy-link input')].map(
+      (i) => i.value,
+    );
+    expect(links).toEqual([
+      `${location.origin}/m/k7Qx2vLp9aBc`,
+      `${location.origin}/o/secret-organizer`,
+    ]);
+    expect(page.textContent).toContain('nie pokażemy go ponownie');
+  });
+
+  it('sends nothing while required fields are empty', async () => {
+    const fixture = await render();
+    const page = fixture.nativeElement as HTMLElement;
+    fill(page, 'venue', '   ');
+    page.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    apollo.expectNone(CreateQuickListDocument);
+    expect(page.textContent).toContain('Uzupełnij to pole.');
+  });
+});

@@ -10,7 +10,7 @@ const config: CodegenConfig = {
   documents: 'src/app/**/*.graphql',
   generates: {
     'src/app/core/graphql/generated.ts': {
-      plugins: ['typescript', 'typescript-operations', 'typed-document-node'],
+      plugins: ['typescript-operations', 'typed-document-node'],
       config: {
         strictScalars: true,
         // ISO 8601 strings: Date 2026-12-01, LocalTime 20:00:00, DateTime 2026-12-01T20:00:00+01:00

@@ -85,6 +85,11 @@
     inset 0 1px 0 rgb(255 255 255 / 25%);
 }
 
+/* A text field (input, select, textarea) on a glass panel; the dark color scheme styles the date and time pickers. */
+@utility form-input {
+  @apply w-full rounded-md border border-input bg-(--navy-950)/60 px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring/50 aria-invalid:border-destructive;
+}
+
 /* A heading on a glowing bar that fades out at both ends, like the team names on the lineup board. */
 @utility glow-bar {
   padding: 0.3em 2em;

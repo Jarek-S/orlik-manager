@@ -1,0 +1,159 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
+import pl from '../../../../public/i18n/pl.json';
+import {
+  QuickListDocument,
+  SignUpForQuickListDocument,
+  WithdrawFromQuickListDocument,
+} from '../../core/graphql/generated';
+import { provideFakeTurnstile, TEST_HUMAN_CHECK_TOKEN } from '../../shared/human-check/testing';
+import { QuickListPage } from './quick-list-page';
+import { quickList, signup } from './quick-list.testing';
+
+describe('QuickListPage', () => {
+  let apollo: ApolloTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [
+        QuickListPage,
+        ApolloTestingModule,
+        TranslocoTestingModule.forRoot({
+          langs: { pl },
+          translocoConfig: { availableLangs: ['pl'], defaultLang: 'pl' },
+        }),
+      ],
+      providers: [provideRouter([]), provideFakeTurnstile()],
+    });
+    apollo = TestBed.inject(ApolloTestingController);
+  });
+
+  afterEach(() => apollo.verify());
+
+  async function render(list = quickList()) {
+    const fixture = TestBed.createComponent(QuickListPage);
+    fixture.componentRef.setInput('token', list.token);
+    fixture.detectChanges();
+    apollo.expectOne(QuickListDocument).flushData({ quickList: list });
+    await settle(fixture);
+    return fixture;
+  }
+
+  async function settle(fixture: ReturnType<typeof TestBed.createComponent<QuickListPage>>) {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  it('shows the list, the waiting list and withdraw only at own entries', async () => {
+    const fixture = await render(
+      quickList({
+        match: {
+          signups: [
+            signup({ name: 'Anna' }),
+            signup({ name: 'Jan', mine: true }),
+            signup({ name: 'Ola', status: 'WAITLIST', waitlistPosition: 1 }),
+          ],
+        },
+      }),
+    );
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('h1')?.textContent).toContain('Orlik Słoneczna');
+    expect(page.querySelector('[data-testid="when"]')?.textContent).toContain('grudnia 2099');
+    expect(page.querySelector('[data-testid="places"]')?.textContent).toContain('2 / 2 miejsc');
+    expect(page.querySelector('[data-testid="confirmed"]')?.textContent).toMatch(
+      /1\.\s*Anna.*2\.\s*Jan/s,
+    );
+    expect(page.querySelector('[data-testid="waitlist"]')?.textContent).toContain('Ola');
+    expect([...page.querySelectorAll('li button')].map((b) => b.textContent?.trim())).toEqual([
+      'Wypisz',
+    ]);
+    expect(page.textContent).toContain('Lista jest pełna');
+  });
+
+  it('signs up with the name and the anti-bot token', async () => {
+    const fixture = await render();
+    const page = fixture.nativeElement as HTMLElement;
+    const input = page.querySelector<HTMLInputElement>('form input')!;
+    input.value = '  Marek ';
+    input.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+
+    const operation = apollo.expectOne(SignUpForQuickListDocument);
+    expect(operation.operation.variables).toEqual({
+      input: { token: 'k7Qx2vLp9aBc', name: 'Marek', humanCheck: TEST_HUMAN_CHECK_TOKEN },
+    });
+    operation.flushData({
+      signUpForQuickList: quickList({
+        match: { signups: [signup({ name: 'Marek', mine: true })] },
+      }),
+    });
+    await settle(fixture);
+
+    expect(page.querySelector('[data-testid="confirmed"]')?.textContent).toContain('Marek');
+    expect(input.value).toBe('');
+  });
+
+  it('withdraws an own entry', async () => {
+    const mine = signup({ name: 'Jan', mine: true });
+    const fixture = await render(quickList({ match: { signups: [mine] } }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    page.querySelector<HTMLButtonElement>('li button')!.click();
+    const operation = apollo.expectOne(WithdrawFromQuickListDocument);
+    expect(operation.operation.variables).toEqual({ token: 'k7Qx2vLp9aBc', signupId: mine.id });
+    operation.flushData({ withdrawFromQuickList: quickList() });
+    await settle(fixture);
+
+    expect(page.textContent).toContain('Nikt się jeszcze nie dopisał.');
+  });
+
+  it('tells why signing up failed', async () => {
+    const fixture = await render();
+    const page = fixture.nativeElement as HTMLElement;
+    const input = page.querySelector<HTMLInputElement>('form input')!;
+    input.value = 'Marek';
+    input.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+
+    apollo
+      .expectOne(SignUpForQuickListDocument)
+      .graphqlErrors([
+        { message: 'limit', extensions: { code: 'BROWSER_SIGNUP_LIMIT', parameters: { max: 3 } } },
+      ]);
+    await settle(fixture);
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toBe(
+      'Z jednej przeglądarki można dopisać najwyżej 3 osoby.',
+    );
+  });
+
+  it('marks the organizer and hides the form when sign-ups are closed', async () => {
+    const fixture = await render(quickList({ organizer: true, match: { signupsClosed: true } }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('[data-testid="organizer"]')).not.toBeNull();
+    expect(page.querySelector('form')).toBeNull();
+    expect(page.querySelector('[data-testid="closed"]')?.textContent).toContain(
+      'Zapisy są zamknięte.',
+    );
+  });
+
+  it('tells that the list has expired', async () => {
+    const fixture = TestBed.createComponent(QuickListPage);
+    fixture.componentRef.setInput('token', 'Expired00001');
+    fixture.detectChanges();
+    apollo
+      .expectOne(QuickListDocument)
+      .graphqlErrors([{ message: 'expired', extensions: { code: 'QUICK_LIST_EXPIRED' } }]);
+    await settle(fixture);
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent,
+    ).toBe('Ta lista wygasła. Możesz utworzyć nową.');
+  });
+});

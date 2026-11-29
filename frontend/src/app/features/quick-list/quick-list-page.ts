@@ -1,0 +1,192 @@
+import {
+  Component,
+  computed,
+  DOCUMENT,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { Apollo } from 'apollo-angular';
+import { catchError, map, type Observable, of } from 'rxjs';
+import {
+  QuickListDocument,
+  type QuickListFieldsFragment,
+  SignUpForQuickListDocument,
+  WithdrawFromQuickListDocument,
+} from '../../core/graphql/generated';
+import { ApiError } from '../../shared/api-error/api-error';
+import { CopyLink } from '../../shared/copy-link/copy-link';
+import { HumanCheck } from '../../shared/human-check/human-check';
+import { playerLink } from './links';
+import { formatMatchDate } from './match-date';
+
+type Signup = QuickListFieldsFragment['match']['signups'][number];
+
+/**
+ * The page behind the public link (`/m/<token>`): the current date, who is on the list and on the waiting list,
+ * signing up with a name and withdrawing this browser's own entries. The browser is recognized by its cookie.
+ */
+@Component({
+  selector: 'app-quick-list-page',
+  imports: [
+    TranslocoDirective,
+    ReactiveFormsModule,
+    RouterLink,
+    HlmButton,
+    ApiError,
+    CopyLink,
+    HumanCheck,
+  ],
+  templateUrl: './quick-list-page.html',
+})
+export class QuickListPage {
+  private readonly apollo = inject(Apollo);
+  private readonly transloco = inject(TranslocoService);
+  private readonly document = inject(DOCUMENT);
+  private readonly humanCheck = viewChild(HumanCheck);
+  private readonly lang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+
+  /** From the route `/m/:token`. */
+  readonly token = input.required<string>();
+
+  private readonly loaded = rxResource({
+    params: () => this.token(),
+    stream: ({ params: token }) =>
+      this.apollo
+        .query({ query: QuickListDocument, variables: { token }, fetchPolicy: 'no-cache' })
+        .pipe(
+          map((result) => ({ list: result.data?.quickList ?? null, error: null as unknown })),
+          // An error as a value: a resource in its error state throws from value(), also in signals built on it
+          catchError((error: unknown) => of({ list: null, error })),
+        ),
+  });
+
+  /** The latest state: from loading, then from each sign-up or withdrawal. */
+  protected readonly list = linkedSignal<QuickListFieldsFragment | null>(
+    () => this.loaded.value()?.list ?? null,
+  );
+  protected readonly loading = this.loaded.isLoading;
+  protected readonly loadError = computed(() => this.loaded.value()?.error ?? null);
+
+  protected readonly confirmed = computed(() =>
+    this.signups().filter((s) => s.status === 'CONFIRMED'),
+  );
+  protected readonly waitlist = computed(() =>
+    this.signups().filter((s) => s.status === 'WAITLIST'),
+  );
+  protected readonly when = computed(() => {
+    const list = this.list();
+    return list ? formatMatchDate(list.match.startsAt, this.lang()) : '';
+  });
+  protected readonly started = computed(() => {
+    const list = this.list();
+    return list ? new Date(list.match.startsAt).getTime() <= Date.now() : false;
+  });
+  protected readonly open = computed(() => !this.started() && !this.list()?.match.signupsClosed);
+  protected readonly full = computed(() => {
+    const list = this.list();
+    return list ? this.confirmed().length >= list.match.signupLimit : false;
+  });
+  protected readonly link = computed(() => playerLink(this.document.location.origin, this.token()));
+  protected readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+
+  protected readonly name = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(40)],
+  });
+  protected readonly signUpForm = new FormGroup({ name: this.name });
+  protected readonly busy = signal(false);
+  protected readonly actionError = signal<unknown>(null);
+  protected readonly waitingForCheck = signal(false);
+
+  protected signUp(): void {
+    const name = this.name.value.trim();
+    const humanCheck = this.humanCheck();
+    const token = humanCheck?.token();
+    if (!name) {
+      this.name.setValue('');
+      this.name.markAsTouched();
+      return;
+    }
+    if (this.busy()) {
+      return;
+    }
+    if (!token) {
+      this.waitingForCheck.set(true);
+      return;
+    }
+    this.run(
+      this.apollo
+        .mutate({
+          mutation: SignUpForQuickListDocument,
+          fetchPolicy: 'no-cache',
+          variables: { input: { token: this.token(), name, humanCheck: token } },
+        })
+        .pipe(map((result) => result.data?.signUpForQuickList ?? null)),
+      () => {
+        this.name.reset();
+        humanCheck?.reset();
+      },
+      () => humanCheck?.reset(),
+    );
+  }
+
+  protected withdraw(signup: Signup): void {
+    if (this.busy()) {
+      return;
+    }
+    this.run(
+      this.apollo
+        .mutate({
+          mutation: WithdrawFromQuickListDocument,
+          fetchPolicy: 'no-cache',
+          variables: { token: this.token(), signupId: signup.id },
+        })
+        .pipe(map((result) => result.data?.withdrawFromQuickList ?? null)),
+    );
+  }
+
+  protected share(): void {
+    const list = this.list();
+    navigator
+      .share({ title: list ? `${list.match.venue} — ${this.when()}` : undefined, url: this.link() })
+      .catch(() => undefined);
+  }
+
+  private signups(): readonly Signup[] {
+    return this.list()?.match.signups ?? [];
+  }
+
+  private run(
+    operation: Observable<QuickListFieldsFragment | null>,
+    done?: () => void,
+    failed?: () => void,
+  ): void {
+    this.busy.set(true);
+    this.actionError.set(null);
+    this.waitingForCheck.set(false);
+    operation.subscribe({
+      next: (list) => {
+        this.busy.set(false);
+        if (list) {
+          this.list.set(list);
+        }
+        done?.();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.actionError.set(error);
+        failed?.();
+      },
+    });
+  }
+}

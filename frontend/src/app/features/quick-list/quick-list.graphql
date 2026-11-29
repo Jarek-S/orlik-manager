@@ -1,0 +1,55 @@
+fragment QuickListFields on QuickList {
+  token
+  repeatsWeekly
+  organizer
+  match {
+    id
+    date
+    time
+    startsAt
+    venue
+    signupLimit
+    note
+    signupsClosed
+    signups {
+      id
+      name
+      status
+      waitlistPosition
+      mine
+    }
+  }
+}
+
+query QuickList($token: String!) {
+  quickList(token: $token) {
+    ...QuickListFields
+  }
+}
+
+mutation CreateQuickList($input: CreateQuickListInput!) {
+  createQuickList(input: $input) {
+    organizerToken
+    list {
+      ...QuickListFields
+    }
+  }
+}
+
+mutation SignUpForQuickList($input: SignUpForQuickListInput!) {
+  signUpForQuickList(input: $input) {
+    ...QuickListFields
+  }
+}
+
+mutation WithdrawFromQuickList($token: String!, $signupId: UUID!) {
+  withdrawFromQuickList(token: $token, signupId: $signupId) {
+    ...QuickListFields
+  }
+}
+
+mutation ClaimQuickList($organizerToken: String!) {
+  claimQuickList(organizerToken: $organizerToken) {
+    ...QuickListFields
+  }
+}

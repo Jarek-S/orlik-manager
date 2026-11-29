@@ -1,6 +1,11 @@
 /** Development: Keycloak from docker compose (see CLAUDE.md). */
 export const environment = {
   authority: 'http://localhost:8080/realms/orlik',
-  /** Backend run with ./mvnw spring-boot:run (CORS allows http://localhost:4200). */
-  apiUrl: 'http://localhost:8081/graphql',
+  /**
+   * Through ng serve's proxy (proxy.conf.json) to the backend on :8081 — same origin as in production, so the
+   * quick list's cookie and the missing CORS behave the same.
+   */
+  apiUrl: '/graphql',
+  /** Cloudflare's public test key: the widget always passes (the backend's test secret accepts it). */
+  turnstileSiteKey: '1x00000000000000000000AA',
 };
