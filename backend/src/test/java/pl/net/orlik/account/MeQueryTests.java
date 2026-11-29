@@ -5,11 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.graphql.execution.ErrorType;
 import org.springframework.graphql.test.tester.HttpGraphQlTester;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import pl.net.orlik.IntegrationTest;
 import pl.net.orlik.TestTokens;
 
@@ -19,9 +17,6 @@ class MeQueryTests {
 
     @Autowired
     HttpGraphQlTester graphQl;
-
-    @Autowired
-    MockMvcTester mvc;
 
     @Test
     void returnsTheSignedInAccount() {
@@ -55,10 +50,13 @@ class MeQueryTests {
     }
 
     @Test
-    void requestWithoutTokenIsRejectedBeforeGraphQl() {
-        assertThat(mvc.post().uri("/graphql").contentType(MediaType.APPLICATION_JSON).content("""
-                {"query":"{ me { id } }"}"""))
-                .hasStatus(HttpStatus.UNAUTHORIZED);
+    void requestWithoutTokenGetsNoAccount() {
+        // me is non-null (Account!), so the error nulls the whole data
+        graphQl.documentName("me").execute().errors().satisfy(errors -> assertThat(errors).singleElement()
+                .satisfies(error -> {
+                    assertThat(error.getExtensions()).containsEntry("code", "UNAUTHENTICATED");
+                    assertThat(error.getErrorType()).isEqualTo(ErrorType.UNAUTHORIZED);
+                }));
     }
 
     private HttpGraphQlTester as(String token) {

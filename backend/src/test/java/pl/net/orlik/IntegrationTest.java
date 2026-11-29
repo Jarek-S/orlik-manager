@@ -13,6 +13,7 @@ import org.springframework.test.context.ActiveProfiles;
 /**
  * The whole application against PostgreSQL from Testcontainers, with test tokens ({@link TestTokens}) from a fake issuer ({@link TestIssuer}).
  * {@code HttpGraphQlTester} goes through MockMvc (no server port), with the whole security filter chain.
+ * The anti-bot check accepts {@link TestHumanCheck#PASS}.
  * All classes with this annotation share one Spring context — and so one database container per run.
  */
 @Target(ElementType.TYPE)
@@ -21,6 +22,6 @@ import org.springframework.test.context.ActiveProfiles;
 @AutoConfigureMockMvc
 @AutoConfigureHttpGraphQlTester
 @ActiveProfiles("test")
-@Import({TestcontainersConfiguration.class, TestIssuer.class})
+@Import({TestcontainersConfiguration.class, TestIssuer.class, TestHumanCheck.class})
 public @interface IntegrationTest {
 }

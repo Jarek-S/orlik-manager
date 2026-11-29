@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import pl.net.orlik.IntegrationTest;
 import pl.net.orlik.TestTokens;
@@ -39,6 +40,18 @@ class SecurityTests {
     @Test
     void requestWithoutTokenIsRejected() {
         assertThat(mvc.get().uri(PROTECTED_PATH)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void graphQlIsOpenWithoutTokenButNotWithAnInvalidOne() {
+        String query = """
+                {"query":"{ __typename }"}""";
+        assertThat(mvc.post().uri("/graphql").contentType(MediaType.APPLICATION_JSON).content(query))
+                .hasStatusOk();
+        assertThat(mvc.post().uri("/graphql").contentType(MediaType.APPLICATION_JSON).content(query)
+                .header(HttpHeaders.AUTHORIZATION, bearer(TestTokens.tokenSignedWithUnknownKey("u", "u@example.com"))))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/graphql")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

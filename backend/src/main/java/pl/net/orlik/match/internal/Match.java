@@ -1,0 +1,190 @@
+package pl.net.orlik.match.internal;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import org.hibernate.annotations.UuidGenerator;
+import pl.net.orlik.common.BrowserId;
+import pl.net.orlik.common.CommonErrorCode;
+import pl.net.orlik.common.DomainException;
+import pl.net.orlik.common.PlatformTime;
+import pl.net.orlik.match.MatchDetails;
+import pl.net.orlik.match.MatchErrorCode;
+import pl.net.orlik.match.MatchView;
+import pl.net.orlik.match.SignupStatus;
+
+/**
+ * A match with its sign-ups — one aggregate: every change of the entries goes through here, with the row locked
+ * ({@link MatchRepository#findLocked}), so two people never get the last place at the same time.
+ */
+@Entity
+@Table(name = "match")
+public class Match {
+
+    /** One browser: oneself and up to two friends. */
+    static final int MAX_ENTRIES_PER_BROWSER = 3;
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mode", nullable = false, updatable = false)
+    private MatchMode mode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private MatchStatus status;
+
+    @Column(name = "match_date", nullable = false)
+    private LocalDate matchDate;
+
+    @Column(name = "starts_at", nullable = false)
+    private Instant startsAt;
+
+    @Column(name = "venue_text", nullable = false)
+    private String venue;
+
+    @Column(name = "signup_limit", nullable = false)
+    private int signupLimit;
+
+    @Column(name = "note")
+    private String note;
+
+    @Column(name = "signups_closed", nullable = false)
+    private boolean signupsClosed;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
+    @OneToMany(mappedBy = "match", cascade = CascadeType.ALL)
+    private List<Signup> signups = new ArrayList<>();
+
+    protected Match() {
+    }
+
+    /** A quick list match: first come, first served. */
+    public static Match quickList(MatchDetails details, Instant now) {
+        Match match = new Match();
+        match.mode = MatchMode.QUICK_LIST;
+        match.status = MatchStatus.SCHEDULED;
+        match.setDetails(details);
+        match.createdAt = now;
+        match.updatedAt = now;
+        return match;
+    }
+
+    private void setDetails(MatchDetails details) {
+        this.matchDate = details.date();
+        this.startsAt = ZonedDateTime.of(details.date(), details.time(), PlatformTime.ZONE).toInstant();
+        this.venue = details.venue().strip();
+        this.signupLimit = details.signupLimit();
+        this.note = details.note() == null || details.note().isBlank() ? null : details.note().strip();
+    }
+
+    /** Confirmed while there is a free place, otherwise on the waiting list. */
+    public void signUp(String name, BrowserId browser, Instant now) {
+        requireOpen(now);
+        if (signupsClosed) {
+            throw new DomainException(MatchErrorCode.SIGNUPS_CLOSED);
+        }
+        long fromBrowser = active().filter(signup -> signup.addedBy(browser)).count();
+        if (fromBrowser >= MAX_ENTRIES_PER_BROWSER) {
+            throw new DomainException(MatchErrorCode.BROWSER_SIGNUP_LIMIT, Map.of("max", MAX_ENTRIES_PER_BROWSER));
+        }
+        SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
+        signups.add(new Signup(this, name.strip(), status, browser, now));
+    }
+
+    /** The browser withdraws one of its own entries; the first on the waiting list takes a freed place. */
+    public void withdraw(UUID signupId, BrowserId browser, Instant now) {
+        requireOpen(now);
+        Signup signup = active().filter(entry -> entry.id().equals(signupId)).findFirst()
+                .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
+        if (!signup.addedBy(browser)) {
+            throw new DomainException(CommonErrorCode.ACCESS_DENIED);
+        }
+        signup.withdraw(now);
+        promoteFromWaitlist();
+    }
+
+    public MatchView toView(Optional<BrowserId> viewer) {
+        List<Signup> ordered = active().sorted(SIGN_UP_ORDER).toList();
+        List<MatchView.SignupView> entries = new ArrayList<>();
+        int waitlistPosition = 0;
+        for (Signup signup : ordered.stream().filter(Signup::confirmed).toList()) {
+            entries.add(signup.toView(null, viewer));
+        }
+        for (Signup signup : ordered.stream().filter(entry -> !entry.confirmed()).toList()) {
+            entries.add(signup.toView(++waitlistPosition, viewer));
+        }
+        ZonedDateTime local = startsAt.atZone(PlatformTime.ZONE);
+        return new MatchView(id, matchDate, local.toLocalTime(), startsAt, venue, signupLimit, note, signupsClosed,
+                List.copyOf(entries));
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    private void requireOpen(Instant now) {
+        if (!now.isBefore(startsAt)) {
+            throw new DomainException(MatchErrorCode.MATCH_STARTED);
+        }
+    }
+
+    private void promoteFromWaitlist() {
+        while (confirmed() < signupLimit) {
+            Optional<Signup> first = active().filter(signup -> !signup.confirmed()).min(SIGN_UP_ORDER);
+            if (first.isEmpty()) {
+                return;
+            }
+            first.get().confirm();
+        }
+    }
+
+    private java.util.stream.Stream<Signup> active() {
+        return signups.stream().filter(Signup::active);
+    }
+
+    private long confirmed() {
+        return active().filter(Signup::confirmed).count();
+    }
+
+    /** Sign-up time; ids are UUID v7, so they break a tie in the same order. */
+    private static final Comparator<Signup> SIGN_UP_ORDER =
+            Comparator.comparing(Signup::signedAt).thenComparing(Signup::id);
+
+    @Override
+    public boolean equals(Object other) {
+        return this == other || other instanceof Match match && id != null && id.equals(match.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+}

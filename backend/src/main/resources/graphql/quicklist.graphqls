@@ -1,0 +1,91 @@
+# Module quicklist: lists without an account. All fields are @anonymous — who may do what comes from tokens:
+# the public link, the browser's cookie (orlik_browser) and the organizer link.
+
+extend type Query {
+    "The list behind a public link (/m/<token>) with its current date. NOT_FOUND, or QUICK_LIST_EXPIRED for a list that has expired."
+    quickList(token: String!): QuickList! @anonymous
+}
+
+# The first module with mutations; later modules add theirs with `extend type Mutation`.
+type Mutation {
+    "Creates a list; this browser becomes its organizer. The organizer token is shown only here."
+    createQuickList(input: CreateQuickListInput!): CreatedQuickList! @anonymous
+
+    "Adds a name to the current date: on the list while there are places, otherwise on the waiting list. At most 3 entries per browser."
+    signUpForQuickList(input: SignUpForQuickListInput!): QuickList! @anonymous
+
+    "Withdraws an entry this browser added; the first on the waiting list takes the place."
+    withdrawFromQuickList(token: String!, signupId: UUID!): QuickList! @anonymous
+
+    "Opens the organizer link: this browser manages the list from now on. ORGANIZER_LINK_INVALID for a wrong or replaced link."
+    claimQuickList(organizerToken: String!): QuickList! @anonymous
+}
+
+input CreateQuickListInput {
+    "Match day (Polish time)."
+    date: Date!
+    "Kick-off (Polish time)."
+    time: LocalTime!
+    "Place, up to 120 characters."
+    venue: String!
+    "Places on the list (2–50); later sign-ups go to the waiting list."
+    signupLimit: Int!
+    "Up to 500 characters."
+    note: String
+    "After each match the list moves to the same day and hour a week later."
+    repeatsWeekly: Boolean!
+    "Token of the Cloudflare Turnstile widget."
+    humanCheck: String!
+}
+
+input SignUpForQuickListInput {
+    token: String!
+    "Up to 40 characters, shown to everyone with the link."
+    name: String!
+    "Token of the Cloudflare Turnstile widget."
+    humanCheck: String!
+}
+
+type CreatedQuickList {
+    list: QuickList!
+    "Goes into the organizer link (/o/<token>); cannot be shown again — only replaced."
+    organizerToken: String!
+}
+
+type QuickList {
+    "Public link token (/m/<token>)."
+    token: String!
+    repeatsWeekly: Boolean!
+    "This browser manages the list (it created it or opened the organizer link)."
+    organizer: Boolean!
+    "The current date."
+    match: QuickListMatch!
+}
+
+type QuickListMatch {
+    id: UUID!
+    date: Date!
+    time: LocalTime!
+    startsAt: DateTime!
+    venue: String!
+    signupLimit: Int!
+    note: String
+    signupsClosed: Boolean!
+    "Confirmed first, then the waiting list, each in sign-up order."
+    signups: [QuickListSignup!]!
+}
+
+type QuickListSignup {
+    id: UUID!
+    name: String!
+    status: QuickListSignupStatus!
+    "1, 2, … on the waiting list; null when on the list."
+    waitlistPosition: Int
+    "Added by this browser: it may withdraw the entry."
+    mine: Boolean!
+}
+
+enum QuickListSignupStatus {
+    CONFIRMED
+    WAITLIST
+}

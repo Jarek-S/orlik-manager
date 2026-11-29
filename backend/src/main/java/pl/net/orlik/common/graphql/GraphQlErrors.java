@@ -35,7 +35,8 @@ final class GraphQlErrors {
 
     static ErrorClassification classification(ErrorCategory category) {
         return switch (category) {
-            case INVALID, CONFLICT -> ErrorType.BAD_REQUEST;
+            case INVALID, CONFLICT, LIMITED -> ErrorType.BAD_REQUEST;
+            case UNAUTHENTICATED -> ErrorType.UNAUTHORIZED;
             case NOT_FOUND -> ErrorType.NOT_FOUND;
             case FORBIDDEN -> ErrorType.FORBIDDEN;
             case INTERNAL -> ErrorType.INTERNAL_ERROR;

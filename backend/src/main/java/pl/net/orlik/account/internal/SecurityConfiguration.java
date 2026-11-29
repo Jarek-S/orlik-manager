@@ -19,7 +19,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * Stateless resource server: every request except the health check needs a Keycloak access token with a valid
+ * Stateless resource server: every request except the health check and {@code /graphql} needs a Keycloak access
+ * token ({@code /graphql} decides per field, see {@code @anonymous}); a token must have a valid
  * signature, issuer and audience {@code orlik-api} ({@code spring.security.oauth2.resourceserver.jwt}), issued to
  * one of the allowed clients ({@code azp}). Browsers may call the API only from the allowed origins (CORS).
  * All of {@code orlik.security} is in {@link ApiAccessProperties}.
@@ -36,10 +37,14 @@ class SecurityConfiguration {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // Also without a token: fields without @anonymous are refused inside GraphQL
+                        // (common.graphql.AnonymousAccessInstrumentation); a token, when sent, is still validated
+                        .requestMatchers(HttpMethod.POST, "/graphql").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(accountConverter)))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                // Bearer tokens in a header, no cookies — CSRF does not apply
+                // No CSRF token: the only cookie (orlik_browser, quick list) is SameSite=Lax, /graphql accepts only
+                // application/json, and CORS refuses other origins — another site cannot send a request with it
                 .csrf(csrf -> csrf.disable())
                 .build();
     }

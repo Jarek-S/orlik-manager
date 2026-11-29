@@ -1,4 +1,19 @@
-# Shared scalars (graphql-java-extended-scalars, wired in common.GraphQlScalars)
+# Shared scalars (graphql-java-extended-scalars, wired in common.GraphQlScalars) and directives
 
 "RFC 4122 UUID, e.g. 0193a0b4-7c3e-7d2a-9f1e-3b5c6d7e8f90."
 scalar UUID
+
+"A calendar day without time zone (ISO 8601), e.g. 2026-12-01."
+scalar Date
+
+"A time of day without date and time zone (ISO 8601), e.g. 20:00:00."
+scalar LocalTime
+
+"An instant with its offset (RFC 3339), e.g. 2026-12-01T20:00:00+01:00."
+scalar DateTime
+
+"""
+A root field (query or mutation) open without signing in — e.g. the quick list. Every other root field needs a
+token; a request without one gets UNAUTHENTICATED (common.graphql.AnonymousAccessInstrumentation).
+"""
+directive @anonymous on FIELD_DEFINITION

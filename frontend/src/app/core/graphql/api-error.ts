@@ -3,7 +3,8 @@ import { CombinedGraphQLErrors, ServerError } from '@apollo/client/errors';
 /**
  * Codes the frontend sets itself, when the failure never reached the API's error handling. They live next to the
  * API's codes (`extensions.code`, `common.CommonErrorCode` and the modules' enums in the backend) under
- * `errors.<code>` in the translations, so the backend must not use these names.
+ * `errors.<code>` in the translations, so the backend must not use these names for anything else. The backend's
+ * `UNAUTHENTICATED` (a field that needs signing in, request without a token) is the same case as HTTP 401 here.
  */
 export const CLIENT_ERROR_CODES = ['UNAUTHENTICATED', 'NETWORK', 'UNKNOWN'] as const;
 

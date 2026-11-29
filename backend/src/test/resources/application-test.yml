@@ -10,3 +10,11 @@ orlik:
   security:
     allowed-origins: https://web.test
   operators: operator-sub, boss@example.com
+  # Every test request comes from 127.0.0.1: limits high enough for the whole run (RateLimiterTests checks them)
+  quick-list:
+    create-limit:
+      max: 10000
+      window: 1h
+    sign-up-limit:
+      max: 10000
+      window: 1h

@@ -21,18 +21,31 @@ describe('translations', () => {
   });
 
   it('translate the API error codes the backend knows and the ones the frontend sets', () => {
+    const backend = [
+      // common.CommonErrorCode
+      'INVALID_REQUEST',
+      'INVALID_INPUT',
+      'QUERY_TOO_COMPLEX',
+      'NOT_FOUND',
+      'UNAUTHENTICATED',
+      'ACCESS_DENIED',
+      'CONCURRENT_MODIFICATION',
+      'HUMAN_CHECK_FAILED',
+      'TOO_MANY_REQUESTS',
+      'INTERNAL_ERROR',
+      // match.MatchErrorCode
+      'SIGNUPS_CLOSED',
+      'MATCH_STARTED',
+      'BROWSER_SIGNUP_LIMIT',
+      'MATCH_DATE_OUT_OF_RANGE',
+      // quicklist.QuickListErrorCode
+      'QUICK_LIST_EXPIRED',
+      'ORGANIZER_LINK_INVALID',
+    ];
+
+    // UNAUTHENTICATED is both: the backend's code for a field that needs signing in, the frontend's for HTTP 401
     expect(Object.keys(pl.errors).sort()).toEqual(
-      [
-        // backend: common.CommonErrorCode
-        'INVALID_REQUEST',
-        'INVALID_INPUT',
-        'QUERY_TOO_COMPLEX',
-        'NOT_FOUND',
-        'ACCESS_DENIED',
-        'CONCURRENT_MODIFICATION',
-        'INTERNAL_ERROR',
-        ...CLIENT_ERROR_CODES,
-      ].sort(),
+      [...new Set([...backend, ...CLIENT_ERROR_CODES])].sort(),
     );
   });
 });

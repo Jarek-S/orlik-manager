@@ -11,6 +11,10 @@ class GraphQlScalars {
 
     @Bean
     RuntimeWiringConfigurer extendedScalars() {
-        return wiring -> wiring.scalar(ExtendedScalars.UUID);
+        return wiring -> wiring
+                .scalar(ExtendedScalars.UUID)
+                .scalar(ExtendedScalars.Date)
+                .scalar(ExtendedScalars.LocalTime)
+                .scalar(ExtendedScalars.DateTime);
     }
 }

@@ -1,0 +1,92 @@
+package pl.net.orlik.quicklist.graphql;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.ContextValue;
+import org.springframework.graphql.data.method.annotation.MutationMapping;
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.stereotype.Controller;
+import pl.net.orlik.common.PlatformTime;
+import pl.net.orlik.common.graphql.Visitor;
+import pl.net.orlik.match.MatchDetails;
+import pl.net.orlik.match.MatchView;
+import pl.net.orlik.quicklist.internal.QuickListView;
+import pl.net.orlik.quicklist.internal.QuickLists;
+
+/** {@code quicklist.graphqls}: the quick list for visitors without an account. */
+@Controller
+class QuickListController {
+
+    private final QuickLists quickLists;
+
+    QuickListController(QuickLists quickLists) {
+        this.quickLists = quickLists;
+    }
+
+    record CreateQuickListInput(
+            @NotNull LocalDate date,
+            @NotNull LocalTime time,
+            @NotBlank @Size(max = 120) String venue,
+            @Min(2) @Max(50) int signupLimit,
+            @Size(max = 500) String note,
+            boolean repeatsWeekly,
+            @NotBlank String humanCheck) {
+    }
+
+    record SignUpForQuickListInput(
+            @NotBlank @Size(max = 16) String token,
+            @NotBlank @Size(max = 40) String name,
+            @NotBlank String humanCheck) {
+    }
+
+    record CreatedQuickList(QuickListView list, String organizerToken) {
+    }
+
+    @QueryMapping
+    QuickListView quickList(@Argument String token, @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.find(token, visitor);
+    }
+
+    @MutationMapping
+    CreatedQuickList createQuickList(@Argument @Valid CreateQuickListInput input,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        QuickLists.Created created = quickLists.create(
+                new MatchDetails(input.date(), input.time(), input.venue(), input.signupLimit(), input.note()),
+                input.repeatsWeekly(), input.humanCheck(), visitor);
+        return new CreatedQuickList(created.list(), created.organizerToken());
+    }
+
+    @MutationMapping
+    QuickListView signUpForQuickList(@Argument @Valid SignUpForQuickListInput input,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.signUp(input.token(), input.name(), input.humanCheck(), visitor);
+    }
+
+    @MutationMapping
+    QuickListView withdrawFromQuickList(@Argument String token, @Argument UUID signupId,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.withdraw(token, signupId, visitor);
+    }
+
+    @MutationMapping
+    QuickListView claimQuickList(@Argument @Size(max = 64) String organizerToken,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.claim(organizerToken, visitor);
+    }
+
+    /** The instant with the Polish offset of that day (+01:00 in winter, +02:00 in summer). */
+    @SchemaMapping(typeName = "QuickListMatch")
+    OffsetDateTime startsAt(MatchView match) {
+        return match.startsAt().atZone(PlatformTime.ZONE).toOffsetDateTime();
+    }
+}
