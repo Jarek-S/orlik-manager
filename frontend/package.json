@@ -58,7 +58,7 @@
     "@storybook/addon-docs": "^10.6.9",
     "@storybook/angular-vite": "^10.6.9",
     "@tailwindcss/postcss": "^4.1.12",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "angular-eslint": "^22.8.0",
     "eslint": "^10.14.0",
     "eslint-plugin-storybook": "^10.6.9",
