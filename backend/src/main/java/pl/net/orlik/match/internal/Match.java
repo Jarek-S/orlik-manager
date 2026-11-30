@@ -165,6 +165,23 @@ public class Match {
         updatedAt = now;
     }
 
+    /** After the match: nothing changes any more. */
+    public void markPlayed(Instant now) {
+        status = MatchStatus.PLAYED;
+        updatedAt = now;
+    }
+
+    /** Someone signed up at all — also when they withdrew later, or the organizer added them. */
+    public boolean hadSignups() {
+        return !signups.isEmpty();
+    }
+
+    /** Day and hour in the platform's zone, place, limit and note — to plan the next date the same way. */
+    public MatchDetails details() {
+        return new MatchDetails(matchDate, startsAt.atZone(PlatformTime.ZONE).toLocalTime(), venue, signupLimit,
+                note);
+    }
+
     public MatchView toView(Optional<BrowserId> viewer) {
         List<Signup> ordered = active().sorted(SIGN_UP_ORDER).toList();
         List<MatchView.SignupView> entries = new ArrayList<>();

@@ -70,5 +70,10 @@ orlik:
     sign-up-limit:
       max: 30
       window: 1h
+    # Background jobs (QuickListJobs, every few minutes)
+    move-on-after: 2h
+    keep-after-last-match: 30d
+    max-empty-dates: 4
+    keep-expired-traces: 365d
   # First platform operators: Keycloak sub or verified e-mail, comma separated (.env: ORLIK_OPERATORS)
   operators: ${ORLIK_OPERATORS:}

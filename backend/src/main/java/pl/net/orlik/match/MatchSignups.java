@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -83,6 +85,38 @@ public class MatchSignups {
 
     public MatchView closeSignups(UUID matchId, boolean closed, Optional<BrowserId> viewer) {
         return change(matchId, viewer, (match, now) -> match.closeSignups(closed, now));
+    }
+
+    /** Quick list matches still planned that kicked off before {@code cutoff}: due to be marked played. */
+    @Transactional(readOnly = true)
+    public List<UUID> quickListMatchesStartedBefore(Instant cutoff) {
+        return matches.findQuickListScheduledBefore(cutoff);
+    }
+
+    /** Quick list matches played that kicked off before {@code cutoff}. */
+    @Transactional(readOnly = true)
+    public List<UUID> quickListMatchesPlayedBefore(Instant cutoff) {
+        return matches.findQuickListPlayedBefore(cutoff);
+    }
+
+    /**
+     * The match is over: no more changes. Returns what the next date needs.
+     *
+     * @return its details and whether anybody signed up (a weekly list counts dates nobody wanted)
+     */
+    public PlayedMatch markPlayed(UUID matchId) {
+        Match match = findLocked(matchId);
+        match.markPlayed(Instant.now(clock));
+        return new PlayedMatch(match.details(), match.hadSignups());
+    }
+
+    /** @param hadSignups somebody signed up (also when they withdrew later) */
+    public record PlayedMatch(MatchDetails details, boolean hadSignups) {
+    }
+
+    /** Deletes the matches with all their entries — only for data that is not kept (an expired quick list). */
+    public void delete(Collection<UUID> matchIds) {
+        matches.deleteAllById(matchIds);
     }
 
     private MatchView change(UUID matchId, Optional<BrowserId> viewer, BiConsumer<Match, Instant> change) {

@@ -7,6 +7,9 @@ spring:
       locations: classpath*:graphql/**/
 
 orlik:
+  # The tests run the background jobs themselves, when they need them
+  jobs:
+    enabled: false
   security:
     allowed-origins: https://web.test
   operators: operator-sub, boss@example.com

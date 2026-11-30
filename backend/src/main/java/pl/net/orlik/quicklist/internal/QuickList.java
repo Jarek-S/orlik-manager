@@ -85,6 +85,29 @@ public class QuickList {
         return occurrences.stream().max(Comparator.comparingInt(Occurrence::sequence)).orElseThrow().matchId();
     }
 
+    /**
+     * A weekly list after a match: counts dates in a row nobody signed up for (any sign-up resets it).
+     *
+     * @return dates in a row without sign-ups, this one included
+     */
+    public int countPlayedDate(boolean hadSignups, Instant now) {
+        emptyOccurrences = hadSignups ? 0 : emptyOccurrences + 1;
+        updatedAt = now;
+        return emptyOccurrences;
+    }
+
+    /** The next date of a weekly list becomes the current one; the links stay the same. */
+    public void addDate(UUID matchId, Instant now) {
+        int last = occurrences.stream().mapToInt(Occurrence::sequence).max().orElse(0);
+        occurrences.add(new Occurrence(matchId, last + 1));
+        updatedAt = now;
+    }
+
+    /** All its dates (matches), to delete them with the list. */
+    public List<UUID> matchIds() {
+        return occurrences.stream().map(Occurrence::matchId).toList();
+    }
+
     /** The browser manages this list: it created it or opened the organizer link. */
     public boolean managedBy(Optional<BrowserId> browser) {
         return browser.map(id -> devices.stream().anyMatch(device -> device.browserHash().equals(id.hash())))
