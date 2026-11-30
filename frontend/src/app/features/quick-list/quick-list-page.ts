@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -18,6 +19,7 @@ import { catchError, map, type Observable, of } from 'rxjs';
 import {
   QuickListDocument,
   type QuickListFieldsFragment,
+  RemoveFromQuickListDocument,
   SignUpForQuickListDocument,
   WithdrawFromQuickListDocument,
 } from '../../core/graphql/generated';
@@ -26,12 +28,14 @@ import { CopyLink } from '../../shared/copy-link/copy-link';
 import { HumanCheck } from '../../shared/human-check/human-check';
 import { playerLink } from './links';
 import { formatMatchDate } from './match-date';
+import { OrganizerPanel } from './organizer-panel';
 
 type Signup = QuickListFieldsFragment['match']['signups'][number];
 
 /**
  * The page behind the public link (`/m/<token>`): the current date, who is on the list and on the waiting list,
- * signing up with a name and withdrawing this browser's own entries. The browser is recognized by its cookie.
+ * signing up with a name and withdrawing this browser's own entries. The browser is recognized by its cookie; a
+ * browser that manages the list also gets the organizer panel and removes any entry.
  */
 @Component({
   selector: 'app-quick-list-page',
@@ -43,6 +47,8 @@ type Signup = QuickListFieldsFragment['match']['signups'][number];
     ApiError,
     CopyLink,
     HumanCheck,
+    NgTemplateOutlet,
+    OrganizerPanel,
   ],
   templateUrl: './quick-list-page.html',
 })
@@ -107,6 +113,8 @@ export class QuickListPage {
   protected readonly busy = signal(false);
   protected readonly actionError = signal<unknown>(null);
   protected readonly waitingForCheck = signal(false);
+  /** The entry whose "remove" the organizer pressed: it asks once more before removing. */
+  protected readonly confirmingRemoval = signal<string | null>(null);
 
   protected signUp(): void {
     const name = this.name.value.trim();
@@ -153,6 +161,28 @@ export class QuickListPage {
         })
         .pipe(map((result) => result.data?.withdrawFromQuickList ?? null)),
     );
+  }
+
+  protected remove(signup: Signup): void {
+    if (this.busy()) {
+      return;
+    }
+    this.run(
+      this.apollo
+        .mutate({
+          mutation: RemoveFromQuickListDocument,
+          fetchPolicy: 'no-cache',
+          variables: { token: this.token(), signupId: signup.id },
+        })
+        .pipe(map((result) => result.data?.removeFromQuickList ?? null)),
+      () => this.confirmingRemoval.set(null),
+    );
+  }
+
+  /** A change from the organizer panel. */
+  protected updated(list: QuickListFieldsFragment): void {
+    this.list.set(list);
+    this.actionError.set(null);
   }
 
   protected share(): void {

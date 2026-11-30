@@ -1,0 +1,135 @@
+<section
+  *transloco="let t; prefix: 'quickList.panel'"
+  aria-labelledby="panel-title"
+  class="flex flex-col gap-4 rounded-xl border border-ring/60 p-4"
+  data-testid="organizer-panel"
+>
+  <div class="notice-important flex gap-3">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="mt-0.5 size-6 shrink-0 text-(--notice-gold)"
+    >
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+    </svg>
+    <div>
+      <h2 id="panel-title" class="text-lg font-semibold">{{ t('title') }}</h2>
+      <p class="font-medium">{{ t('note') }}</p>
+    </div>
+  </div>
+
+  @if (started()) {
+    <p class="text-muted-foreground">{{ t('started') }}</p>
+  } @else if (editing()) {
+    <form class="flex flex-col gap-5" novalidate [formGroup]="editForm" (ngSubmit)="save()">
+      <h3 class="font-semibold">{{ t('editTitle') }}</h3>
+      <app-match-details-fields [group]="editForm" idPrefix="qe" />
+      <p class="text-sm text-muted-foreground">{{ t('editHint') }}</p>
+      <div class="flex flex-wrap gap-2">
+        <button hlmBtn type="submit" [disabled]="busy()">{{ t('save') }}</button>
+        <button
+          hlmBtn
+          variant="secondary"
+          type="button"
+          [disabled]="busy()"
+          (click)="editing.set(false)"
+        >
+          {{ t('cancel') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <form class="flex flex-col gap-2" novalidate [formGroup]="addForm" (ngSubmit)="add()">
+      <label for="qp-name">{{ t('addName') }}</label>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <input
+          id="qp-name"
+          class="form-input min-w-0 flex-1"
+          maxlength="40"
+          autocomplete="off"
+          formControlName="name"
+          aria-describedby="qp-name-hint"
+          [attr.aria-invalid]="name.invalid && name.touched"
+        />
+        <button hlmBtn type="submit" variant="secondary" [disabled]="busy()">
+          {{ t('add') }}
+        </button>
+      </div>
+      <p id="qp-name-hint" class="text-sm text-muted-foreground">{{ t('addHint') }}</p>
+    </form>
+
+    <div class="flex flex-wrap gap-2">
+      <button hlmBtn variant="secondary" type="button" [disabled]="busy()" (click)="startEditing()">
+        {{ t('edit') }}
+      </button>
+      @if (list().match.signupsClosed) {
+        <button
+          hlmBtn
+          variant="secondary"
+          type="button"
+          [disabled]="busy()"
+          (click)="closeSignups(false)"
+        >
+          {{ t('open') }}
+        </button>
+      } @else {
+        <button
+          hlmBtn
+          variant="secondary"
+          type="button"
+          [disabled]="busy()"
+          (click)="closeSignups(true)"
+        >
+          {{ t('close') }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="flex flex-col gap-2">
+    @if (renewedLink(); as link) {
+      <div class="notice-important flex flex-col gap-3" data-testid="renewed-link">
+        <div>
+          <h3 class="font-semibold">{{ t('renewedTitle') }}</h3>
+          <p class="font-medium">{{ t('renewedHint') }}</p>
+        </div>
+        <app-copy-link [url]="link" [label]="t('copyOrganizer')" variant="outline" />
+      </div>
+    } @else if (confirmingRenewal()) {
+      <p class="text-sm">{{ t('renewWarning') }}</p>
+      <div class="flex flex-wrap gap-2">
+        <button hlmBtn variant="destructive" type="button" [disabled]="busy()" (click)="renew()">
+          {{ t('renewConfirm') }}
+        </button>
+        <button
+          hlmBtn
+          variant="secondary"
+          type="button"
+          [disabled]="busy()"
+          (click)="confirmingRenewal.set(false)"
+        >
+          {{ t('cancel') }}
+        </button>
+      </div>
+    } @else {
+      <button
+        hlmBtn
+        variant="ghost"
+        type="button"
+        class="self-start"
+        (click)="confirmingRenewal.set(true)"
+      >
+        {{ t('renew') }}
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <app-api-error [error]="error()" />
+  }
+</section>

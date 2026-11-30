@@ -62,6 +62,17 @@ class Signup {
         this.signedAt = now;
     }
 
+    /** Added by the organizer: no browser owns it. */
+    static Signup byOrganizer(Match match, String name, SignupStatus status, Instant now) {
+        Signup signup = new Signup();
+        signup.match = match;
+        signup.name = name;
+        signup.status = status;
+        signup.signedAt = now;
+        signup.addedByOrganizer = true;
+        return signup;
+    }
+
     UUID id() {
         return id;
     }
@@ -79,7 +90,7 @@ class Signup {
     }
 
     boolean addedBy(BrowserId browser) {
-        return browser.hash().equals(browserHash);
+        return browserHash != null && browser.hash().equals(browserHash);
     }
 
     void withdraw(Instant now) {
@@ -87,8 +98,9 @@ class Signup {
         this.withdrawnAt = now;
     }
 
-    void confirm() {
-        this.status = SignupStatus.CONFIRMED;
+    /** On the list or on the waiting list. */
+    void place(boolean confirmed) {
+        this.status = confirmed ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
     }
 
     MatchView.SignupView toView(Integer waitlistPosition, Optional<BrowserId> viewer) {

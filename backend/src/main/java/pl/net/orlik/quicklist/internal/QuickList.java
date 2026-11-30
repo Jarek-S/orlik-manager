@@ -99,6 +99,22 @@ public class QuickList {
         }
     }
 
+    /** Off: the list ends with the current date (and expires like a one-off list); on: it moves on weekly again. */
+    public void changeRepeating(boolean repeatsWeekly, Instant now) {
+        this.repeatsWeekly = repeatsWeekly;
+        updatedAt = now;
+    }
+
+    /**
+     * A new organizer link: the old one stops working and only the browser asking keeps managing the list — the
+     * others have to open the new link (e.g. after the old one reached the wrong people).
+     */
+    public void replaceOrganizerToken(String organizerTokenHash, BrowserId keeper, Instant now) {
+        this.organizerTokenHash = organizerTokenHash;
+        devices.removeIf(device -> !device.browserHash().equals(keeper.hash()));
+        updatedAt = now;
+    }
+
     public String publicToken() {
         return publicToken;
     }

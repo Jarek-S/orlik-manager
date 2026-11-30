@@ -53,3 +53,31 @@ mutation ClaimQuickList($organizerToken: String!) {
     ...QuickListFields
   }
 }
+
+mutation AddToQuickList($token: String!, $name: String!) {
+  addToQuickList(token: $token, name: $name) {
+    ...QuickListFields
+  }
+}
+
+mutation RemoveFromQuickList($token: String!, $signupId: UUID!) {
+  removeFromQuickList(token: $token, signupId: $signupId) {
+    ...QuickListFields
+  }
+}
+
+mutation UpdateQuickList($input: UpdateQuickListInput!) {
+  updateQuickList(input: $input) {
+    ...QuickListFields
+  }
+}
+
+mutation CloseQuickListSignups($token: String!, $closed: Boolean!) {
+  closeQuickListSignups(token: $token, closed: $closed) {
+    ...QuickListFields
+  }
+}
+
+mutation RenewQuickListOrganizerLink($token: String!) {
+  renewQuickListOrganizerLink(token: $token)
+}

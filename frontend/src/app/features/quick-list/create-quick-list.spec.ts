@@ -48,7 +48,9 @@ describe('CreateQuickList', () => {
     const fixture = await render();
     const page = fixture.nativeElement as HTMLElement;
     // The day comes from the date picker (a calendar in a popover), as a local-midnight Date
-    fixture.componentInstance['form'].controls.date.setValue(new Date(2099, 11, 1));
+    fixture.componentInstance['form'].controls.details.controls.date.setValue(
+      new Date(2099, 11, 1),
+    );
     fill(page, 'venue', ' Orlik Słoneczna ');
     fill(page, 'note', '');
     fill(page, 'organizerName', ' Marek ');

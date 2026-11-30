@@ -38,18 +38,28 @@ async function pickDayInAWeek(page: Page): Promise<void> {
   await expect(page.locator('#ql-date')).not.toContainText('Wybierz dzień');
 }
 
-test('organizer creates a list, players sign up and wait, a co-organizer joins by link', async ({
-  page: organizer,
-  browser,
-}) => {
+interface Links {
+  readonly playerLink: string;
+  readonly organizerLink: string;
+}
+
+/** Creates a list a week from now at 20:30 from the home page; the organizer plays when given a name. */
+async function createList(
+  organizer: Page,
+  venue: string,
+  limit: number,
+  organizerName?: string,
+): Promise<Links> {
   await organizer.goto('/');
   await organizer.getByRole('link', { name: 'Utwórz szybką listę' }).click();
   await pickDayInAWeek(organizer);
   await organizer.getByLabel('Godzina', { exact: true }).click();
   await organizer.getByRole('option', { name: '20:30' }).click();
-  await organizer.getByLabel('Miejsce', { exact: true }).fill('Orlik E2E');
-  await organizer.getByLabel('Liczba miejsc', { exact: true }).fill('3');
-  await organizer.getByLabel('Twoje imię — jeśli grasz', { exact: true }).fill('Marek');
+  await organizer.getByLabel('Miejsce', { exact: true }).fill(venue);
+  await organizer.getByLabel('Liczba miejsc', { exact: true }).fill(String(limit));
+  if (organizerName) {
+    await organizer.getByLabel('Twoje imię — jeśli grasz', { exact: true }).fill(organizerName);
+  }
   await humanCheckPassed(organizer);
   await organizer.getByRole('button', { name: 'Utwórz listę' }).click();
 
@@ -58,17 +68,24 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   const organizerLink = await organizer.getByLabel('Kopiuj link organizatora').inputValue();
   expect(playerLink).toMatch(/\/m\/[0-9A-Za-z]{12}$/);
   expect(organizerLink).toMatch(/\/o\/[A-Za-z0-9_-]{43}$/);
-
   await organizer.getByRole('link', { name: 'Przejdź do listy' }).click();
-  await expect(organizer.getByRole('heading', { name: 'Orlik E2E' })).toBeVisible();
-  await expect(organizer.getByTestId('organizer')).toBeVisible();
+  await expect(organizer.getByRole('heading', { name: venue })).toBeVisible();
+  return { playerLink, organizerLink };
+}
+
+test('organizer creates a list, players sign up and wait, a co-organizer joins by link', async ({
+  page: organizer,
+  browser,
+}) => {
+  const { playerLink, organizerLink } = await createList(organizer, 'Orlik E2E', 3, 'Marek');
+  await expect(organizer.getByTestId('organizer-panel')).toBeVisible();
   await expect(organizer.getByTestId('when')).toContainText('20:30');
   await expect(organizer.getByTestId('confirmed')).toContainText('Marek');
   await expect(organizer.getByRole('button', { name: 'Wypisz' })).toHaveCount(1);
 
   const anna = await newPerson(browser);
   await anna.goto(playerLink);
-  await expect(anna.getByTestId('organizer')).toBeHidden();
+  await expect(anna.getByTestId('organizer-panel')).toBeHidden();
   await signUp(anna, 'Anna');
 
   const jan = await newPerson(browser);
@@ -94,7 +111,67 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   const coOrganizer = await newPerson(browser);
   await coOrganizer.goto(organizerLink);
   await expect(coOrganizer).toHaveURL(playerLink);
-  await expect(coOrganizer.getByTestId('organizer')).toBeVisible();
+  await expect(coOrganizer.getByTestId('organizer-panel')).toBeVisible();
+});
+
+test('organizer adds and removes people, edits the list, closes sign-ups and replaces the link', async ({
+  page: organizer,
+  browser,
+}) => {
+  const { playerLink, organizerLink } = await createList(organizer, 'Orlik Panel', 2);
+  const panel = organizer.getByTestId('organizer-panel');
+
+  // Someone without a phone, added by the organizer: no "withdraw" for anybody, only "remove" for the organizer
+  await panel.getByLabel('Dopisz osobę', { exact: true }).fill('Kuba');
+  await panel.getByRole('button', { name: 'Dopisz', exact: true }).click();
+  await expect(organizer.getByTestId('confirmed')).toContainText('Kuba');
+
+  const anna = await newPerson(browser);
+  await anna.goto(playerLink);
+  await expect(anna.getByTestId('organizer-panel')).toBeHidden();
+  await signUp(anna, 'Anna');
+  await expect(anna.getByRole('button', { name: /^Usuń/ })).toHaveCount(0);
+
+  await organizer.reload();
+  await organizer.getByRole('button', { name: 'Usuń: Anna' }).click();
+  await organizer.getByRole('button', { name: 'Tak, usuń: Anna' }).click();
+  await expect(organizer.getByTestId('confirmed')).not.toContainText('Anna');
+
+  // A new place and a bigger limit are what the players see
+  await panel.getByRole('button', { name: 'Edytuj listę' }).click();
+  await panel.getByLabel('Miejsce', { exact: true }).fill('Orlik Leśna');
+  await panel.getByLabel('Liczba miejsc', { exact: true }).fill('4');
+  await panel.getByRole('button', { name: 'Zapisz zmiany' }).click();
+  await expect(organizer.getByRole('heading', { name: 'Orlik Leśna' })).toBeVisible();
+  await anna.reload();
+  await expect(anna.getByRole('heading', { name: 'Orlik Leśna' })).toBeVisible();
+  await expect(anna.getByTestId('places')).toContainText('1 / 4');
+
+  await panel.getByRole('button', { name: 'Zamknij zapisy' }).click();
+  await expect(panel.getByRole('button', { name: 'Otwórz zapisy' })).toBeVisible();
+  await anna.reload();
+  await expect(anna.getByTestId('closed')).toHaveText('Zapisy są zamknięte.');
+
+  // A co-organizer loses the panel when the organizer replaces the link; the old link stops working
+  const coOrganizer = await newPerson(browser);
+  await coOrganizer.goto(organizerLink);
+  await expect(coOrganizer.getByTestId('organizer-panel')).toBeVisible();
+
+  await panel.getByRole('button', { name: 'Nowy link organizatora' }).click();
+  await panel.getByRole('button', { name: 'Utwórz nowy link' }).click();
+  const newOrganizerLink = await panel.getByLabel('Kopiuj link organizatora').inputValue();
+  expect(newOrganizerLink).toMatch(/\/o\/[A-Za-z0-9_-]{43}$/);
+  expect(newOrganizerLink).not.toBe(organizerLink);
+
+  await coOrganizer.reload();
+  await expect(coOrganizer.getByRole('heading', { name: 'Orlik Leśna' })).toBeVisible();
+  await expect(coOrganizer.getByTestId('organizer-panel')).toBeHidden();
+  await coOrganizer.goto(organizerLink);
+  await expect(coOrganizer.getByRole('alert')).toHaveText(
+    'Ten link organizatora jest nieprawidłowy albo został zastąpiony nowym.',
+  );
+  await coOrganizer.goto(newOrganizerLink);
+  await expect(coOrganizer.getByTestId('organizer-panel')).toBeVisible();
 });
 
 test('a wrong organizer link is explained', async ({ page }) => {

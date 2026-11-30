@@ -53,130 +53,22 @@
         <p class="mt-1 text-muted-foreground">{{ t('create.intro') }}</p>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-[3fr_2fr]">
+      <app-match-details-fields [group]="form.controls.details">
         <div class="flex flex-col gap-1">
-          <label for="ql-date">{{ t('create.date') }}</label>
-          <hlm-date-picker
-            formControlName="date"
-            autoCloseOnSelect
-            align="start"
-            [minDate]="firstDay"
-            [maxDate]="lastDay"
-            [formatDate]="formatDay()"
-          >
-            <hlm-date-picker-trigger
-              buttonId="ql-date"
-              [class]="'h-auto w-full rounded-md border-input bg-(--navy-950)/60 px-3 py-2 text-base font-normal dark:bg-(--navy-950)/60 dark:hover:bg-(--navy-950)/80'"
-              [forceInvalid]="invalid('date')"
-            >
-              {{ t('create.pickDate') }}
-            </hlm-date-picker-trigger>
-          </hlm-date-picker>
-          @if (invalid('date')) {
-            <span id="ql-date-error" class="text-sm text-destructive">{{
-              t('form.required')
-            }}</span>
-          }
+          <label for="ql-organizer-name">{{ t('create.organizerName') }}</label>
+          <input
+            id="ql-organizer-name"
+            class="form-input"
+            formControlName="organizerName"
+            maxlength="40"
+            autocomplete="given-name"
+            aria-describedby="ql-organizer-name-hint"
+          />
+          <span id="ql-organizer-name-hint" class="text-sm">{{
+            t('create.organizerNameHint')
+          }}</span>
         </div>
-        <div class="flex flex-col gap-1">
-          <label for="ql-time">{{ t('create.time') }}</label>
-          <hlm-select formControlName="time">
-            <hlm-select-trigger
-              buttonId="ql-time"
-              [class]="'h-auto w-full rounded-md border-input bg-(--navy-950)/60 px-3 py-2 text-base font-normal dark:bg-(--navy-950)/60 dark:hover:bg-(--navy-950)/80 data-[size=default]:h-auto'"
-              [forceInvalid]="invalid('time')"
-            >
-              <hlm-select-value />
-            </hlm-select-trigger>
-            <hlm-select-content *hlmSelectPortal class="max-h-72">
-              <hlm-select-group>
-                @for (time of times; track time) {
-                  <hlm-select-item [value]="time">{{ time }}</hlm-select-item>
-                }
-              </hlm-select-group>
-            </hlm-select-content>
-          </hlm-select>
-          @if (invalid('time')) {
-            <span id="ql-time-error" class="text-sm text-destructive">{{
-              t('form.required')
-            }}</span>
-          }
-        </div>
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <label for="ql-venue">{{ t('create.venue') }}</label>
-        <input
-          id="ql-venue"
-          class="form-input"
-          formControlName="venue"
-          maxlength="120"
-          autocomplete="off"
-          [placeholder]="t('create.venuePlaceholder')"
-          [attr.aria-invalid]="invalid('venue')"
-          [attr.aria-describedby]="invalid('venue') ? 'ql-venue-error' : null"
-        />
-        @if (invalid('venue')) {
-          <span id="ql-venue-error" class="text-sm text-destructive">{{ t('form.required') }}</span>
-        }
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <label for="ql-limit">{{ t('create.limit') }}</label>
-        <input
-          id="ql-limit"
-          class="form-input w-28"
-          type="number"
-          min="2"
-          max="50"
-          formControlName="signupLimit"
-          aria-describedby="ql-limit-hint"
-          [attr.aria-invalid]="invalid('signupLimit')"
-        />
-        <span id="ql-limit-hint" class="text-sm" [class.text-destructive]="invalid('signupLimit')">
-          {{ invalid('signupLimit') ? t('form.limitRange') : t('create.limitHint') }}
-        </span>
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <label for="ql-organizer-name">{{ t('create.organizerName') }}</label>
-        <input
-          id="ql-organizer-name"
-          class="form-input"
-          formControlName="organizerName"
-          maxlength="40"
-          autocomplete="given-name"
-          aria-describedby="ql-organizer-name-hint"
-        />
-        <span id="ql-organizer-name-hint" class="text-sm">{{ t('create.organizerNameHint') }}</span>
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <label for="ql-note">{{ t('create.note') }}</label>
-        <textarea
-          id="ql-note"
-          class="form-input"
-          rows="2"
-          maxlength="500"
-          formControlName="note"
-        ></textarea>
-      </div>
-
-      <div class="flex items-start gap-3">
-        <input
-          id="ql-repeats"
-          type="checkbox"
-          class="mt-1 size-4 accent-(--stadium-accent)"
-          formControlName="repeatsWeekly"
-          aria-describedby="ql-repeats-hint"
-        />
-        <div>
-          <label for="ql-repeats">{{ t('create.repeatsWeekly') }}</label>
-          <p id="ql-repeats-hint" class="text-sm text-muted-foreground">
-            {{ t('create.repeatsWeeklyHint') }}
-          </p>
-        </div>
-      </div>
+      </app-match-details-fields>
 
       <div class="notice-important flex gap-3">
         <svg

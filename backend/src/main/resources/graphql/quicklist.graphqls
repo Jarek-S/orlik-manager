@@ -19,6 +19,23 @@ type Mutation {
 
     "Opens the organizer link: this browser manages the list from now on. ORGANIZER_LINK_INVALID for a wrong or replaced link."
     claimQuickList(organizerToken: String!): QuickList! @anonymous
+
+    # The organizer panel: only a browser that manages the list (QuickList.organizer), otherwise ACCESS_DENIED.
+
+    "The organizer adds a person by name (up to 40 characters) — also when the sign-ups are closed, without the anti-bot check and the per-browser limit."
+    addToQuickList(token: String!, name: String!): QuickList! @anonymous
+
+    "The organizer removes any entry; the first on the waiting list takes the place."
+    removeFromQuickList(token: String!, signupId: UUID!): QuickList! @anonymous
+
+    "The organizer changes the current date. A bigger limit moves people up from the waiting list, a smaller one moves the latest confirmed back to its top."
+    updateQuickList(input: UpdateQuickListInput!): QuickList! @anonymous
+
+    "The organizer closes (or opens again) the sign-ups of the current date; withdrawing still works."
+    closeQuickListSignups(token: String!, closed: Boolean!): QuickList! @anonymous
+
+    "A new organizer link (the token, shown only here): the old one stops working and other browsers stop managing the list."
+    renewQuickListOrganizerLink(token: String!): String! @anonymous
 }
 
 input CreateQuickListInput {
@@ -38,6 +55,18 @@ input CreateQuickListInput {
     organizerName: String
     "Token of the Cloudflare Turnstile widget."
     humanCheck: String!
+}
+
+input UpdateQuickListInput {
+    "Public link token of the list."
+    token: String!
+    date: Date!
+    time: LocalTime!
+    venue: String!
+    signupLimit: Int!
+    note: String
+    "Off: the list ends with the current date."
+    repeatsWeekly: Boolean!
 }
 
 input SignUpForQuickListInput {

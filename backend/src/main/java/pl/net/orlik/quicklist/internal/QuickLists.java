@@ -17,6 +17,7 @@ import pl.net.orlik.common.protection.HumanCheck;
 import pl.net.orlik.common.protection.RateLimiter;
 import pl.net.orlik.match.MatchDetails;
 import pl.net.orlik.match.MatchSignups;
+import pl.net.orlik.match.MatchView;
 import pl.net.orlik.quicklist.QuickListErrorCode;
 
 /**
@@ -109,6 +110,58 @@ public class QuickLists {
         BrowserId browser = visitor.identifyBrowser();
         list.addOrganizerDevice(browser, Instant.now(clock));
         return view(list, Optional.of(browser));
+    }
+
+    /** The organizer adds someone who has no phone at hand: no anti-bot check, no per-browser limit. */
+    public QuickListView addByOrganizer(String token, String name, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        rateLimiter.acquire("quick-list.organizer-add", visitor.address(), properties.signUpLimit());
+        return view(list, organizer, matches.addByOrganizer(list.currentMatchId(), name, Optional.of(organizer)));
+    }
+
+    public QuickListView removeByOrganizer(String token, UUID signupId, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        return view(list, organizer,
+                matches.removeByOrganizer(list.currentMatchId(), signupId, Optional.of(organizer)));
+    }
+
+    /** New details of the current date and whether the list repeats weekly. */
+    public QuickListView update(String token, MatchDetails details, boolean repeatsWeekly, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        MatchView match = matches.changeDetails(list.currentMatchId(), details, Optional.of(organizer));
+        list.changeRepeating(repeatsWeekly, Instant.now(clock));
+        return view(list, organizer, match);
+    }
+
+    public QuickListView closeSignups(String token, boolean closed, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        return view(list, organizer, matches.closeSignups(list.currentMatchId(), closed, Optional.of(organizer)));
+    }
+
+    /** @return the token of the new organizer link — shown once, like when the list was created */
+    public String renewOrganizerLink(String token, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        String organizerToken = SecureTokens.base64Url(ORGANIZER_TOKEN_BYTES);
+        list.replaceOrganizerToken(SecureTokens.sha256(organizerToken), organizer, Instant.now(clock));
+        return organizerToken;
+    }
+
+    /** The browser manages the list (cookie); otherwise {@code ACCESS_DENIED}. Using it extends the cookie. */
+    private static BrowserId requireOrganizer(QuickList list, Visitor visitor) {
+        BrowserId browser = visitor.browser().filter(id -> list.managedBy(Optional.of(id)))
+                .orElseThrow(() -> new DomainException(CommonErrorCode.ACCESS_DENIED));
+        visitor.identifyBrowser();
+        return browser;
+    }
+
+    private static QuickListView view(QuickList list, BrowserId organizer, MatchView match) {
+        return new QuickListView(list.publicToken(), list.repeatsWeekly(), list.managedBy(Optional.of(organizer)),
+                match);
     }
 
     private QuickList byPublicToken(String token) {

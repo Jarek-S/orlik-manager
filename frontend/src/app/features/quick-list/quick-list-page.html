@@ -24,9 +24,7 @@
       </header>
 
       @if (list.organizer) {
-        <p class="rounded-xl border border-ring/60 p-3 text-sm" data-testid="organizer">
-          {{ t('page.organizerNote') }}
-        </p>
+        <app-organizer-panel [list]="list" [started]="started()" (changed)="updated($event)" />
       }
 
       <div class="flex flex-col gap-2">
@@ -55,18 +53,7 @@
                   ><span class="mr-2 text-muted-foreground">{{ i + 1 }}.</span
                   >{{ signup.name }}</span
                 >
-                @if (signup.mine && open()) {
-                  <button
-                    hlmBtn
-                    variant="ghost"
-                    size="sm"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="withdraw(signup)"
-                  >
-                    {{ t('page.withdraw') }}
-                  </button>
-                }
+                <ng-container *ngTemplateOutlet="entryActions; context: { $implicit: signup }" />
               </li>
             }
           </ol>
@@ -87,18 +74,7 @@
                   ><span class="mr-2 text-muted-foreground">{{ signup.waitlistPosition }}.</span
                   >{{ signup.name }}</span
                 >
-                @if (signup.mine && open()) {
-                  <button
-                    hlmBtn
-                    variant="ghost"
-                    size="sm"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="withdraw(signup)"
-                  >
-                    {{ t('page.withdraw') }}
-                  </button>
-                }
+                <ng-container *ngTemplateOutlet="entryActions; context: { $implicit: signup }" />
               </li>
             }
           </ol>
@@ -145,4 +121,59 @@
       }
     </section>
   }
+
+  <!-- Withdraw at this browser's own entries; the organizer also removes anybody's, after a confirmation -->
+  <ng-template #entryActions let-signup>
+    @if (!started()) {
+      @if (signup.mine) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          type="button"
+          [disabled]="busy()"
+          (click)="withdraw(signup)"
+        >
+          {{ t('page.withdraw') }}
+        </button>
+      } @else if (list()?.organizer) {
+        @if (confirmingRemoval() === signup.id) {
+          <span class="flex items-center gap-1">
+            <button
+              hlmBtn
+              variant="destructive"
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-label]="t('page.removeConfirmLabel', { name: signup.name })"
+              (click)="remove(signup)"
+            >
+              {{ t('page.removeConfirm') }}
+            </button>
+            <button
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              (click)="confirmingRemoval.set(null)"
+            >
+              {{ t('page.removeCancel') }}
+            </button>
+          </span>
+        } @else {
+          <button
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            type="button"
+            [disabled]="busy()"
+            [attr.aria-label]="t('page.removeLabel', { name: signup.name })"
+            (click)="confirmingRemoval.set(signup.id)"
+          >
+            {{ t('page.remove') }}
+          </button>
+        }
+      }
+    }
+  </ng-template>
 </div>

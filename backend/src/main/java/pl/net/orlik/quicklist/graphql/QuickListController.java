@@ -44,6 +44,16 @@ class QuickListController {
             @NotBlank String humanCheck) {
     }
 
+    record UpdateQuickListInput(
+            @NotBlank @Size(max = 16) String token,
+            @NotNull LocalDate date,
+            @NotNull LocalTime time,
+            @NotBlank @Size(max = 120) String venue,
+            @Min(2) @Max(50) int signupLimit,
+            @Size(max = 500) String note,
+            boolean repeatsWeekly) {
+    }
+
     record SignUpForQuickListInput(
             @NotBlank @Size(max = 16) String token,
             @NotBlank @Size(max = 40) String name,
@@ -83,6 +93,38 @@ class QuickListController {
     QuickListView claimQuickList(@Argument @Size(max = 64) String organizerToken,
             @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
         return quickLists.claim(organizerToken, visitor);
+    }
+
+    @MutationMapping
+    QuickListView addToQuickList(@Argument String token, @Argument @NotBlank @Size(max = 40) String name,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.addByOrganizer(token, name, visitor);
+    }
+
+    @MutationMapping
+    QuickListView removeFromQuickList(@Argument String token, @Argument UUID signupId,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.removeByOrganizer(token, signupId, visitor);
+    }
+
+    @MutationMapping
+    QuickListView updateQuickList(@Argument @Valid UpdateQuickListInput input,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.update(input.token(),
+                new MatchDetails(input.date(), input.time(), input.venue(), input.signupLimit(), input.note()),
+                input.repeatsWeekly(), visitor);
+    }
+
+    @MutationMapping
+    QuickListView closeQuickListSignups(@Argument String token, @Argument boolean closed,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.closeSignups(token, closed, visitor);
+    }
+
+    @MutationMapping
+    String renewQuickListOrganizerLink(@Argument String token,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.renewOrganizerLink(token, visitor);
     }
 
     /** The instant with the Polish offset of that day (+01:00 in winter, +02:00 in summer). */

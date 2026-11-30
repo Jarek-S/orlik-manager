@@ -7,6 +7,7 @@ import java.time.ZonedDateTime;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.net.orlik.common.BrowserId;
@@ -17,8 +18,8 @@ import pl.net.orlik.match.internal.Match;
 import pl.net.orlik.match.internal.MatchRepository;
 
 /**
- * The match module's API: create a match, show it, sign up and withdraw. Callers (e.g. the quick list) decide who
- * may do it; this decides what happens — places, waiting list, closing time.
+ * The match module's API: create a match, show it, sign up and withdraw, and the organizer's changes. Callers (e.g.
+ * the quick list) decide who may do it; this decides what happens — places, waiting list, closing time.
  */
 @Service
 @Transactional
@@ -38,10 +39,7 @@ public class MatchSignups {
     /** A quick list match; fails with {@code MATCH_DATE_OUT_OF_RANGE} for a past or too distant date. */
     public UUID createQuickListMatch(MatchDetails details) {
         Instant now = Instant.now(clock);
-        Instant startsAt = ZonedDateTime.of(details.date(), details.time(), PlatformTime.ZONE).toInstant();
-        if (!startsAt.isAfter(now) || startsAt.isAfter(now.plus(Duration.ofDays(MAX_DAYS_AHEAD)))) {
-            throw new DomainException(MatchErrorCode.MATCH_DATE_OUT_OF_RANGE, Map.of("maxDays", MAX_DAYS_AHEAD));
-        }
+        requireDateInRange(details, now);
         return matches.save(Match.quickList(details, now)).id();
     }
 
@@ -63,6 +61,42 @@ public class MatchSignups {
         match.withdraw(signupId, browser, Instant.now(clock));
         matches.flush();
         return match.toView(Optional.of(browser));
+    }
+
+    /** The organizer adds a person by name (no browser owns the entry). */
+    public MatchView addByOrganizer(UUID matchId, String name, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> match.addByOrganizer(name, now));
+    }
+
+    /** The organizer removes any entry. */
+    public MatchView removeByOrganizer(UUID matchId, UUID signupId, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> match.removeByOrganizer(signupId, now));
+    }
+
+    /** New details; the same date rules as when creating ({@code MATCH_DATE_OUT_OF_RANGE}). */
+    public MatchView changeDetails(UUID matchId, MatchDetails details, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> {
+            requireDateInRange(details, now);
+            match.changeDetails(details, now);
+        });
+    }
+
+    public MatchView closeSignups(UUID matchId, boolean closed, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> match.closeSignups(closed, now));
+    }
+
+    private MatchView change(UUID matchId, Optional<BrowserId> viewer, BiConsumer<Match, Instant> change) {
+        Match match = findLocked(matchId);
+        change.accept(match, Instant.now(clock));
+        matches.flush();
+        return match.toView(viewer);
+    }
+
+    private static void requireDateInRange(MatchDetails details, Instant now) {
+        Instant startsAt = ZonedDateTime.of(details.date(), details.time(), PlatformTime.ZONE).toInstant();
+        if (!startsAt.isAfter(now) || startsAt.isAfter(now.plus(Duration.ofDays(MAX_DAYS_AHEAD)))) {
+            throw new DomainException(MatchErrorCode.MATCH_DATE_OUT_OF_RANGE, Map.of("maxDays", MAX_DAYS_AHEAD));
+        }
     }
 
     private Match find(UUID matchId) {

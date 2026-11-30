@@ -122,13 +122,47 @@ public class Match {
     /** The browser withdraws one of its own entries; the first on the waiting list takes a freed place. */
     public void withdraw(UUID signupId, BrowserId browser, Instant now) {
         requireOpen(now);
-        Signup signup = active().filter(entry -> entry.id().equals(signupId)).findFirst()
-                .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
+        Signup signup = activeEntry(signupId);
         if (!signup.addedBy(browser)) {
             throw new DomainException(CommonErrorCode.ACCESS_DENIED);
         }
         signup.withdraw(now);
-        promoteFromWaitlist();
+        assignPlaces();
+    }
+
+    /**
+     * The organizer adds someone by name: like signing up, but also when the sign-ups are closed and without the
+     * per-browser limit; nobody's browser may withdraw it, only the organizer.
+     */
+    public void addByOrganizer(String name, Instant now) {
+        requireOpen(now);
+        SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
+        signups.add(Signup.byOrganizer(this, name.strip(), status, now));
+    }
+
+    /** The organizer removes any entry (kept as withdrawn); the first on the waiting list takes a freed place. */
+    public void removeByOrganizer(UUID signupId, Instant now) {
+        requireOpen(now);
+        activeEntry(signupId).withdraw(now);
+        assignPlaces();
+    }
+
+    /**
+     * New day, hour, place, limit or note. A bigger limit moves people up from the waiting list; a smaller one
+     * moves the latest confirmed back to the top of it.
+     */
+    public void changeDetails(MatchDetails details, Instant now) {
+        requireOpen(now);
+        setDetails(details);
+        assignPlaces();
+        updatedAt = now;
+    }
+
+    /** Closed: nobody signs up any more (withdrawing and the organizer's changes still work). */
+    public void closeSignups(boolean closed, Instant now) {
+        requireOpen(now);
+        signupsClosed = closed;
+        updatedAt = now;
     }
 
     public MatchView toView(Optional<BrowserId> viewer) {
@@ -156,14 +190,21 @@ public class Match {
         }
     }
 
-    private void promoteFromWaitlist() {
-        while (confirmed() < signupLimit) {
-            Optional<Signup> first = active().filter(signup -> !signup.confirmed()).min(SIGN_UP_ORDER);
-            if (first.isEmpty()) {
-                return;
-            }
-            first.get().confirm();
+    /**
+     * The first {@code signupLimit} active entries in sign-up order are confirmed, the rest wait. Signing up and
+     * moving up keep this order anyway, so a withdrawal or a bigger limit moves up the first who wait and a
+     * smaller limit moves the latest confirmed back to the top of the waiting list.
+     */
+    private void assignPlaces() {
+        List<Signup> ordered = active().sorted(SIGN_UP_ORDER).toList();
+        for (int i = 0; i < ordered.size(); i++) {
+            ordered.get(i).place(i < signupLimit);
         }
+    }
+
+    private Signup activeEntry(UUID signupId) {
+        return active().filter(entry -> entry.id().equals(signupId)).findFirst()
+                .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
     }
 
     private java.util.stream.Stream<Signup> active() {

@@ -5,6 +5,7 @@ import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/tes
 import pl from '../../../../public/i18n/pl.json';
 import {
   QuickListDocument,
+  RemoveFromQuickListDocument,
   SignUpForQuickListDocument,
   WithdrawFromQuickListDocument,
 } from '../../core/graphql/generated';
@@ -132,15 +133,43 @@ describe('QuickListPage', () => {
     );
   });
 
-  it('marks the organizer and hides the form when sign-ups are closed', async () => {
+  it('shows the organizer panel and hides the sign-up form when sign-ups are closed', async () => {
     const fixture = await render(quickList({ organizer: true, match: { signupsClosed: true } }));
     const page = fixture.nativeElement as HTMLElement;
 
-    expect(page.querySelector('[data-testid="organizer"]')).not.toBeNull();
-    expect(page.querySelector('form')).toBeNull();
+    expect(page.querySelector('[data-testid="organizer-panel"]')?.textContent).toContain(
+      'Otwórz zapisy',
+    );
+    expect(page.querySelector('#ql-name')).toBeNull();
     expect(page.querySelector('[data-testid="closed"]')?.textContent).toContain(
       'Zapisy są zamknięte.',
     );
+  });
+
+  it('shows players no panel and no removing', async () => {
+    const fixture = await render(quickList({ match: { signups: [signup({ name: 'Anna' })] } }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('[data-testid="organizer-panel"]')).toBeNull();
+    expect(page.querySelector('li button')).toBeNull();
+  });
+
+  it('lets the organizer remove an entry after confirming', async () => {
+    const anna = signup({ name: 'Anna' });
+    const fixture = await render(quickList({ organizer: true, match: { signups: [anna] } }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    page.querySelector<HTMLButtonElement>('li button[aria-label="Usuń: Anna"]')!.click();
+    await settle(fixture);
+    apollo.expectNone(RemoveFromQuickListDocument);
+    page.querySelector<HTMLButtonElement>('li button[aria-label="Tak, usuń: Anna"]')!.click();
+
+    const operation = apollo.expectOne(RemoveFromQuickListDocument);
+    expect(operation.operation.variables).toEqual({ token: 'k7Qx2vLp9aBc', signupId: anna.id });
+    operation.flushData({ removeFromQuickList: quickList({ organizer: true }) });
+    await settle(fixture);
+
+    expect(page.textContent).toContain('Nikt się jeszcze nie dopisał.');
   });
 
   it('tells that the list has expired', async () => {
