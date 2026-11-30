@@ -23,6 +23,10 @@ spring:
         # Off unless switched on (.env: ORLIK_GRAPHQL_INTROSPECTION=true): the schema is in the repository,
         # code generation and the IDE read the .graphqls files. __typename keeps working.
         enabled: ${ORLIK_GRAPHQL_INTROSPECTION:false}
+  messages:
+    # Texts the backend writes itself (link previews): i18n/messages.properties (Polish), _en, _de
+    basename: i18n/messages
+    fallback-to-system-locale: false
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
   security:
@@ -49,6 +53,8 @@ server:
   forward-headers-strategy: native
 
 orlik:
+  # The address people open (frontend): links and images in link previews (.env: ORLIK_WEB_URL)
+  public-url: ${ORLIK_WEB_URL:http://localhost:4200}
   graphql:
     # Checked before a query runs; raise when real queries of the frontend or the notebook need more
     max-depth: 10

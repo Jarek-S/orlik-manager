@@ -40,6 +40,8 @@ class SecurityConfiguration {
                         // Also without a token: fields without @anonymous are refused inside GraphQL
                         // (common.graphql.AnonymousAccessInstrumentation); a token, when sent, is still validated
                         .requestMatchers(HttpMethod.POST, "/graphql").permitAll()
+                        // Link previews of quick lists for messenger bots (quicklist.web.QuickListPreviewController)
+                        .requestMatchers(HttpMethod.GET, "/m/*").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(accountConverter)))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

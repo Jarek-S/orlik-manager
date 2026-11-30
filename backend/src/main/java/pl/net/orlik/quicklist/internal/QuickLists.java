@@ -84,6 +84,12 @@ public class QuickLists {
         return view(byPublicToken(token), visitor.browser());
     }
 
+    /** For a link preview (no visitor, no cookie): what anyone with the link sees, without "mine" or "organizer". */
+    @Transactional(readOnly = true)
+    public QuickListView findPublic(String token) {
+        return view(byPublicToken(token), Optional.empty());
+    }
+
     public QuickListView signUp(String token, String name, String humanCheckToken, Visitor visitor) {
         QuickList list = byPublicToken(token);
         rateLimiter.acquire("quick-list.sign-up", visitor.address(), properties.signUpLimit());
