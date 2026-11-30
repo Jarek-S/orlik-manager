@@ -34,6 +34,8 @@ input CreateQuickListInput {
     note: String
     "After each match the list moves to the same day and hour a week later."
     repeatsWeekly: Boolean!
+    "The organizer's name when they play too (up to 40 characters): their entry is the first on the list, added by this browser."
+    organizerName: String
     "Token of the Cloudflare Turnstile widget."
     humanCheck: String!
 }

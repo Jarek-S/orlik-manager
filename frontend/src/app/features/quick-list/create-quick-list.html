@@ -139,6 +139,19 @@
       </div>
 
       <div class="flex flex-col gap-1">
+        <label for="ql-organizer-name">{{ t('create.organizerName') }}</label>
+        <input
+          id="ql-organizer-name"
+          class="form-input"
+          formControlName="organizerName"
+          maxlength="40"
+          autocomplete="given-name"
+          aria-describedby="ql-organizer-name-hint"
+        />
+        <span id="ql-organizer-name-hint" class="text-sm">{{ t('create.organizerNameHint') }}</span>
+      </div>
+
+      <div class="flex flex-col gap-1">
         <label for="ql-note">{{ t('create.note') }}</label>
         <textarea
           id="ql-note"

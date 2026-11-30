@@ -57,8 +57,14 @@ public class QuickLists {
     public record Created(QuickListView list, String organizerToken) {
     }
 
-    /** A new list: its first date, both links, and this browser as its organizer. */
-    public Created create(MatchDetails details, boolean repeatsWeekly, String humanCheckToken, Visitor visitor) {
+    /**
+     * A new list: its first date, both links, and this browser as its organizer.
+     *
+     * @param organizerName when the organizer plays too: their entry, first on the list and withdrawable from this
+     *                      browser like any other; blank or {@code null} = no entry
+     */
+    public Created create(MatchDetails details, boolean repeatsWeekly, String organizerName, String humanCheckToken,
+            Visitor visitor) {
         rateLimiter.acquire("quick-list.create", visitor.address(), properties.createLimit());
         humanCheck.verify(humanCheckToken, visitor.address());
         UUID matchId = matches.createQuickListMatch(details);
@@ -66,6 +72,9 @@ public class QuickLists {
         String organizerToken = SecureTokens.base64Url(ORGANIZER_TOKEN_BYTES);
         QuickList list = lists.save(new QuickList(newPublicToken(), SecureTokens.sha256(organizerToken),
                 repeatsWeekly, matchId, browser, Instant.now(clock)));
+        if (organizerName != null && !organizerName.isBlank()) {
+            matches.signUp(matchId, organizerName, browser);
+        }
         return new Created(view(list, Optional.of(browser)), organizerToken);
     }
 

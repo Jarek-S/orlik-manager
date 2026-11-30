@@ -83,6 +83,10 @@ export class CreateQuickList {
       validators: [Validators.required, Validators.min(2), Validators.max(50)],
     }),
     note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
+    organizerName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(40)],
+    }),
     repeatsWeekly: new FormControl(false, { nonNullable: true }),
   });
 
@@ -128,6 +132,7 @@ export class CreateQuickList {
             signupLimit: value.signupLimit,
             note: value.note.trim() || null,
             repeatsWeekly: value.repeatsWeekly,
+            organizerName: value.organizerName.trim() || null,
             humanCheck: token,
           },
         },

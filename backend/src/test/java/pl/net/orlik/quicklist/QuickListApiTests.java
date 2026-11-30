@@ -71,6 +71,33 @@ class QuickListApiTests {
     }
 
     @Test
+    void organizerWhoPlaysIsTheFirstEntryAndMayWithdrawIt() {
+        TestBrowser organizer = browser();
+        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 2);
+        input.put("organizerName", " Marek ");
+
+        TestBrowser.Response created = organizer.execute(CREATE, Map.of("input", input)).withoutErrors();
+
+        assertThat(created.<List<String>>read("$.data.createQuickList.list.match.signups[*].name"))
+                .containsExactly("Marek");
+        assertThat(created.<List<Boolean>>read("$.data.createQuickList.list.match.signups[*].mine"))
+                .containsExactly(true);
+        String token = created.read("$.data.createQuickList.list.token");
+        String entry = created.read("$.data.createQuickList.list.match.signups[0].id");
+        assertThat(organizer.execute(WITHDRAW, Map.of("token", token, "signupId", entry))
+                .<List<String>>read("$.data.withdrawFromQuickList.match.signups[*].name")).isEmpty();
+    }
+
+    @Test
+    void organizerWhoDoesNotPlayLeavesTheListEmpty() {
+        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 2);
+        input.put("organizerName", "  ");
+
+        assertThat(browser().execute(CREATE, Map.of("input", input)).withoutErrors()
+                .<List<Object>>read("$.data.createQuickList.list.match.signups")).isEmpty();
+    }
+
+    @Test
     void lookingAtAListSetsNoCookie() {
         String token = createList(10).token();
         TestBrowser player = browser();
@@ -193,6 +220,10 @@ class QuickListApiTests {
 
         assertThat(browser().execute(CREATE, Map.of("input", tooSmall)).errorCode()).isEqualTo("INVALID_INPUT");
         assertThat(browser().execute(CREATE, Map.of("input", longVenue)).errorCode()).isEqualTo("INVALID_INPUT");
+        Map<String, Object> longOrganizerName = input(date, 10);
+        longOrganizerName.put("organizerName", "x".repeat(41));
+        assertThat(browser().execute(CREATE, Map.of("input", longOrganizerName)).errorCode())
+                .isEqualTo("INVALID_INPUT");
 
         String token = createList(10).token();
         assertThat(browser().execute(SIGN_UP, Map.of("input", signUpInput(token, " "))).errorCode())

@@ -51,6 +51,7 @@ describe('CreateQuickList', () => {
     fixture.componentInstance['form'].controls.date.setValue(new Date(2099, 11, 1));
     fill(page, 'venue', ' Orlik Słoneczna ');
     fill(page, 'note', '');
+    fill(page, 'organizerName', ' Marek ');
     page.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
     const operation = apollo.expectOne(CreateQuickListDocument);
@@ -62,6 +63,7 @@ describe('CreateQuickList', () => {
         signupLimit: 12,
         note: null,
         repeatsWeekly: false,
+        organizerName: 'Marek',
         humanCheck: TEST_HUMAN_CHECK_TOKEN,
       },
     });

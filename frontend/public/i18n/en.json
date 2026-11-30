@@ -27,6 +27,8 @@
       "venuePlaceholder": "e.g. the pitch on Sunny Street",
       "limit": "Places",
       "limitHint": "Further people go on the waiting list.",
+      "organizerName": "Your name — if you play",
+      "organizerNameHint": "Your entry will be the first on the list. Leave it empty if you do not play.",
       "note": "Note (optional)",
       "repeatsWeekly": "Repeat every week",
       "repeatsWeeklyHint": "After the match the list moves to the same day and time a week later.",

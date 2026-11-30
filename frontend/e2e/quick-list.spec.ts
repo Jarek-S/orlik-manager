@@ -48,7 +48,8 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   await organizer.getByLabel('Godzina', { exact: true }).click();
   await organizer.getByRole('option', { name: '20:30' }).click();
   await organizer.getByLabel('Miejsce', { exact: true }).fill('Orlik E2E');
-  await organizer.getByLabel('Liczba miejsc', { exact: true }).fill('2');
+  await organizer.getByLabel('Liczba miejsc', { exact: true }).fill('3');
+  await organizer.getByLabel('Twoje imię — jeśli grasz', { exact: true }).fill('Marek');
   await humanCheckPassed(organizer);
   await organizer.getByRole('button', { name: 'Utwórz listę' }).click();
 
@@ -62,6 +63,8 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   await expect(organizer.getByRole('heading', { name: 'Orlik E2E' })).toBeVisible();
   await expect(organizer.getByTestId('organizer')).toBeVisible();
   await expect(organizer.getByTestId('when')).toContainText('20:30');
+  await expect(organizer.getByTestId('confirmed')).toContainText('Marek');
+  await expect(organizer.getByRole('button', { name: 'Wypisz' })).toHaveCount(1);
 
   const anna = await newPerson(browser);
   await anna.goto(playerLink);
@@ -76,7 +79,8 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   await expect(jan.getByTestId('confirmed')).toContainText('Anna');
   await expect(jan.getByTestId('confirmed')).toContainText('Jan');
   await expect(jan.getByTestId('waitlist')).toContainText('Kolega Jana');
-  await expect(jan.getByTestId('places')).toContainText('2 / 2');
+  await expect(jan.getByTestId('confirmed')).toContainText('Marek');
+  await expect(jan.getByTestId('places')).toContainText('3 / 3');
 
   // Anna sees "withdraw" only at her own entry, and her place goes to the first on the waiting list
   await anna.reload();

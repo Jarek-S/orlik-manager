@@ -27,6 +27,8 @@
       "venuePlaceholder": "np. Orlik przy ul. Słonecznej",
       "limit": "Liczba miejsc",
       "limitHint": "Kolejne osoby trafią na rezerwę.",
+      "organizerName": "Twoje imię — jeśli grasz",
+      "organizerNameHint": "Twój wpis będzie pierwszy na liście. Zostaw puste, jeśli nie grasz.",
       "note": "Notatka (opcjonalnie)",
       "repeatsWeekly": "Powtarzaj co tydzień",
       "repeatsWeeklyHint": "Po meczu lista sama przejdzie na ten sam dzień i godzinę za tydzień.",

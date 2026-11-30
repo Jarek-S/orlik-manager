@@ -27,6 +27,8 @@
       "venuePlaceholder": "z. B. Kunstrasenplatz an der Sonnenstraße",
       "limit": "Plätze",
       "limitHint": "Weitere Personen kommen auf die Warteliste.",
+      "organizerName": "Dein Name – falls du mitspielst",
+      "organizerNameHint": "Dein Eintrag steht als erster auf der Liste. Lass das Feld leer, wenn du nicht mitspielst.",
       "note": "Notiz (optional)",
       "repeatsWeekly": "Jede Woche wiederholen",
       "repeatsWeeklyHint": "Nach dem Spiel springt die Liste auf denselben Tag und dieselbe Uhrzeit eine Woche später.",

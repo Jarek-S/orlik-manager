@@ -40,6 +40,7 @@ class QuickListController {
             @Min(2) @Max(50) int signupLimit,
             @Size(max = 500) String note,
             boolean repeatsWeekly,
+            @Size(max = 40) String organizerName,
             @NotBlank String humanCheck) {
     }
 
@@ -62,7 +63,7 @@ class QuickListController {
             @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
         QuickLists.Created created = quickLists.create(
                 new MatchDetails(input.date(), input.time(), input.venue(), input.signupLimit(), input.note()),
-                input.repeatsWeekly(), input.humanCheck(), visitor);
+                input.repeatsWeekly(), input.organizerName(), input.humanCheck(), visitor);
         return new CreatedQuickList(created.list(), created.organizerToken());
     }
 
