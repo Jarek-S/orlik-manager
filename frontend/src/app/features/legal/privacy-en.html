@@ -1,0 +1,157 @@
+<h1>Privacy Policy</h1>
+<p class="legal-updated">Effective from: {{ legal.effectiveDate }}</p>
+
+<p>
+  Orlik Manager lets you make a list for a match without an account: the organizer creates a quick
+  list, sends the link to the group, and players sign up with their name. This policy explains what
+  data that involves, why, for how long, and what your rights are.
+</p>
+<p>
+  <strong>In short:</strong> no accounts, no ads, no analytics. We keep only what the list needs to
+  work — the names on the list, the match details and a random browser identifier in a cookie — and
+  delete the list once it is no longer used.
+</p>
+
+<h2>1. Controller</h2>
+<p>
+  The controller is {{ provider('tax ID (NIP)') }}. Contact for anything about your data:
+  <app-contact-email />.
+</p>
+
+<h2>2. What data we process</h2>
+<ul>
+  <li>
+    <strong>List details</strong> entered by the organizer: match day and time, place, number of
+    places, note, the "repeat weekly" setting.
+  </li>
+  <li>
+    <strong>Entries on the list:</strong> the name (or nickname) entered by a player or the
+    organizer, when it was added, its place on the list or the waiting list and, after withdrawing
+    or removal, when that happened. Anyone with the link to the list sees the names.
+  </li>
+  <li>
+    <strong>A browser identifier</strong> from the <code>orlik_browser</code> cookie (section 5) —
+    the database keeps only its hash (SHA-256), by which we recognize which entries this browser
+    added and whether it manages the list. Likewise, only a hash of the organizer link is stored.
+  </li>
+  <li>
+    <strong>IP address</strong>: to limit the number of operations from one address and for the
+    Cloudflare Turnstile check (section 4). The IP address is not stored in the database or in logs;
+    we keep no log of visits.
+  </li>
+  <li><strong>The content of your message</strong>, if you e-mail us.</li>
+</ul>
+<p>
+  We do not ask for an e-mail address, phone number or surname. When you add someone else (e.g. a
+  friend), enter only a first name or nickname that person is fine with.
+</p>
+
+<h2>3. Purposes and legal bases</h2>
+<ul>
+  <li>
+    <strong>Running the list</strong> — creating it, signing up and withdrawing, the waiting list,
+    moving on to the next date: performance of the contract for using the service (Art. 6(1)(b)
+    GDPR) and, for people added by someone else, our and the organizer's legitimate interest in
+    organizing the match (Art. 6(1)(f) GDPR).
+  </li>
+  <li>
+    <strong>Protection against abuse</strong> — checking that you are not a robot, limits on
+    operations from one IP address, backups: legitimate interest in running the service securely
+    (Art. 6(1)(f) GDPR).
+  </li>
+  <li>
+    <strong>Answering messages</strong> and handling complaints: legitimate interest (Art. 6(1)(f)
+    GDPR) and, for complaints, a legal obligation (Art. 6(1)(c) GDPR).
+  </li>
+</ul>
+<p>
+  Giving a name is voluntary, but you cannot sign up without one. We make no automated decisions and
+  do no profiling.
+</p>
+
+<h2>4. Who receives the data</h2>
+<ul>
+  <li>
+    <strong>A hosting provider</strong> — the server and the backup storage in the European Union;
+    processes the data only on our instructions. We will name it on request.
+  </li>
+  <li>
+    <strong>Cloudflare, Inc.</strong> — the Turnstile service checks that a human sends the form. It
+    runs only on the page for creating a list and when signing up: your browser then connects to
+    Cloudflare, which processes e.g. the IP address and the browser header solely to detect robots.
+    Cloudflare may transfer data to the USA under the EU-U.S. Data Privacy Framework (or, should
+    that lapse, standard contractual clauses). Details:
+    <a class="underline" href="https://www.cloudflare.com/turnstile-privacy-policy/"
+      >Turnstile Privacy Addendum</a
+    >.
+  </li>
+</ul>
+<p>We do not sell data or pass it to advertisers.</p>
+
+<h2>5. Cookies and browser storage</h2>
+<ul>
+  <li>
+    <code>orlik_browser</code> — a random browser identifier, created only when you create a list,
+    sign up or open an organizer link. It lets you withdraw your entry and lets the organizer manage
+    the list without the link. Valid for 400 days, extended on use; not readable by the page's
+    scripts (<code>HttpOnly</code>).
+  </li>
+  <li>
+    The language you pick — in your browser's storage (<code>localStorage</code>); it is not sent to
+    us.
+  </li>
+</ul>
+<p>
+  These are strictly necessary for a feature you ask for, so we do not ask for consent. We use no
+  analytics or advertising cookies. If you delete cookies, this browser can no longer withdraw its
+  entries (the organizer still can) or open the organizer panel without the organizer link.
+</p>
+
+<h2>6. How long we keep data</h2>
+<ul>
+  <li>
+    <strong>The list and its entries</strong> — while the list is used. A one-off list (or one with
+    repeating turned off) expires 30 days after its last match, a weekly list after 4 dates in a row
+    nobody signed up for. Expiry deletes the list with all entries. Only the random code from the
+    link and the expiry date remain (no names or dates), so that the old link says "expired" —
+    deleted after a year.
+  </li>
+  <li>
+    Entries withdrawn or removed by the organizer are no longer shown to anyone but stay in the
+    database until the list expires.
+  </li>
+  <li>
+    <strong>IP addresses</strong> in operation limits — in the server's memory, for at most an hour.
+  </li>
+  <li>
+    Data deleted from the service may remain in encrypted <strong>backups</strong> for at most 30
+    more days, after which it is gone.
+  </li>
+  <li><strong>E-mails</strong> — until the matter is closed, at most a year.</li>
+</ul>
+
+<h2>7. Your rights</h2>
+<p>
+  You have the right to access your data, to rectification, erasure, restriction of processing,
+  portability (for data processed under the contract) and to object to processing based on
+  legitimate interest. You can withdraw your own entry from the browser that added it; for anything
+  else, write to <app-contact-email />. As we do not know who you are, include the link to the list
+  and the name your request is about.
+</p>
+<p>
+  You may also lodge a complaint with a supervisory authority — in Poland the President of the
+  Personal Data Protection Office (ul. Stawki 2, 00-193 Warszawa,
+  <a class="underline" href="https://uodo.gov.pl">uodo.gov.pl</a>) or the authority of the country
+  where you live.
+</p>
+
+<h2>8. Children</h2>
+<p>
+  The service is intended for adults. If you put a child's name on a list (e.g. for a training
+  session), do so with the consent of their parent or guardian.
+</p>
+
+<h2>9. Changes</h2>
+<p>If this policy changes, the new version will be published on this page with a new date.</p>
+
+<p class="legal-updated">This is a translation; the Polish version is binding.</p>

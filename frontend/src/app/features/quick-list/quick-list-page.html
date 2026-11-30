@@ -109,6 +109,10 @@
           <p id="ql-browser-limit" class="text-sm text-muted-foreground">
             {{ t('page.browserLimit') }}
           </p>
+          <p class="text-sm text-muted-foreground">
+            {{ t('page.privacyNote') }}
+            <a class="underline" routerLink="/privacy">{{ t('legal.privacy') }}</a>
+          </p>
         </form>
       } @else {
         <p class="font-medium" data-testid="closed">

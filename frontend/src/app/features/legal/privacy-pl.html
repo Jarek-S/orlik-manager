@@ -1,0 +1,151 @@
+<h1>Polityka prywatności</h1>
+<p class="legal-updated">Obowiązuje od: {{ legal.effectiveDate }}</p>
+
+<p>
+  Orlik Manager pozwala zrobić listę na mecz bez zakładania konta: organizator tworzy szybką listę,
+  wysyła link na grupę, a gracze dopisują się imieniem. Ta polityka wyjaśnia, jakie dane przy tym
+  przetwarzamy, po co, jak długo i jakie masz prawa.
+</p>
+<p>
+  <strong>W skrócie:</strong> nie ma kont, reklam ani analityki. Przechowujemy tylko to, co jest
+  potrzebne do działania listy — imiona wpisane na listę, dane meczu i losowy identyfikator
+  przeglądarki w ciasteczku — i kasujemy listę, gdy przestaje być używana.
+</p>
+
+<h2>1. Administrator danych</h2>
+<p>
+  Administratorem danych jest {{ provider('NIP') }}. Kontakt we wszystkich sprawach dotyczących
+  danych: <app-contact-email />.
+</p>
+
+<h2>2. Jakie dane przetwarzamy</h2>
+<ul>
+  <li>
+    <strong>Dane listy</strong> wpisane przez organizatora: dzień i godzina meczu, miejsce, liczba
+    miejsc, notatka, ustawienie „powtarzaj co tydzień”.
+  </li>
+  <li>
+    <strong>Wpisy na liście:</strong> imię (albo pseudonim) wpisane przez gracza lub organizatora,
+    czas dopisania, miejsce na liście lub rezerwie, a po wypisaniu lub usunięciu — czas wypisania.
+    Imiona widzi każdy, kto ma link do listy.
+  </li>
+  <li>
+    <strong>Identyfikator przeglądarki</strong> z ciasteczka <code>orlik_browser</code> (punkt 5) —
+    w bazie zapisujemy tylko jego skrót (SHA-256), po którym rozpoznajemy, które wpisy dodała ta
+    przeglądarka i czy zarządza listą. Podobnie z linku organizatora zapisujemy tylko skrót.
+  </li>
+  <li>
+    <strong>Adres IP</strong>: do ograniczenia liczby operacji z jednego adresu i do weryfikacji
+    Cloudflare Turnstile (punkt 4). Adresu IP nie zapisujemy w bazie danych ani w dziennikach; nie
+    prowadzimy dziennika odwiedzin.
+  </li>
+  <li><strong>Treść wiadomości</strong>, jeśli napiszesz do nas e-mail.</li>
+</ul>
+<p>
+  Nie prosimy o e-mail, telefon ani nazwisko. Wpisując kogoś innego (np. kolegę), wpisuj tylko imię
+  lub pseudonim, które ta osoba akceptuje.
+</p>
+
+<h2>3. Cele i podstawy prawne</h2>
+<ul>
+  <li>
+    <strong>Prowadzenie listy</strong> — utworzenie listy, dopisywanie i wypisywanie, rezerwa,
+    przejście na kolejny termin: wykonanie umowy o korzystanie z serwisu (art. 6 ust. 1 lit. b
+    RODO), a dla osób wpisanych przez kogoś innego — nasz i organizatora prawnie uzasadniony interes
+    w zorganizowaniu meczu (art. 6 ust. 1 lit. f RODO).
+  </li>
+  <li>
+    <strong>Ochrona przed nadużyciami</strong> — weryfikacja, że nie jesteś robotem, limity operacji
+    z jednego adresu IP, kopie zapasowe: prawnie uzasadniony interes w bezpiecznym działaniu serwisu
+    (art. 6 ust. 1 lit. f RODO).
+  </li>
+  <li>
+    <strong>Odpowiedzi na wiadomości</strong> i obsługa reklamacji: prawnie uzasadniony interes
+    (art. 6 ust. 1 lit. f RODO), a przy reklamacjach — obowiązek prawny (art. 6 ust. 1 lit. c RODO).
+  </li>
+</ul>
+<p>
+  Podanie imienia jest dobrowolne, ale bez niego nie można dopisać się do listy. Nie podejmujemy
+  decyzji automatycznie i nie profilujemy.
+</p>
+
+<h2>4. Komu przekazujemy dane</h2>
+<ul>
+  <li>
+    <strong>Dostawca usług hostingowych</strong> — serwer i miejsce na kopie zapasowe w Unii
+    Europejskiej; przetwarza dane wyłącznie na nasze polecenie. Na prośbę podamy jego nazwę.
+  </li>
+  <li>
+    <strong>Cloudflare, Inc.</strong> — usługa Turnstile sprawdza, że formularz wysyła człowiek.
+    Działa tylko na stronie tworzenia listy i przy dopisywaniu się: przeglądarka łączy się wtedy z
+    Cloudflare, który przetwarza m.in. adres IP i nagłówek przeglądarki wyłącznie do wykrywania
+    robotów. Cloudflare może przekazywać dane do USA na podstawie EU-U.S. Data Privacy Framework (a
+    gdyby ta podstawa wygasła — standardowych klauzul umownych). Szczegóły:
+    <a class="underline" href="https://www.cloudflare.com/turnstile-privacy-policy/"
+      >Turnstile Privacy Addendum</a
+    >.
+  </li>
+</ul>
+<p>Nie sprzedajemy danych i nie przekazujemy ich reklamodawcom.</p>
+
+<h2>5. Ciasteczka i pamięć przeglądarki</h2>
+<ul>
+  <li>
+    <code>orlik_browser</code> — losowy identyfikator przeglądarki, tworzony dopiero wtedy, gdy
+    tworzysz listę, dopisujesz się albo otwierasz link organizatora. Dzięki niemu możesz wypisać
+    swój wpis, a organizator zarządza listą bez linku. Ważne 400 dni, przedłużane przy użyciu;
+    niedostępne dla skryptów strony (<code>HttpOnly</code>).
+  </li>
+  <li>
+    Wybrany język strony — w pamięci przeglądarki (<code>localStorage</code>), nie trafia do nas.
+  </li>
+</ul>
+<p>
+  To dane niezbędne do działania funkcji, o którą prosisz, więc nie pytamy o zgodę. Nie używamy
+  ciasteczek analitycznych ani reklamowych. Usunięcie ciasteczek oznacza, że ta przeglądarka nie
+  wypisze już swoich wpisów (może to zrobić organizator) i nie otworzy panelu bez linku
+  organizatora.
+</p>
+
+<h2>6. Jak długo przechowujemy dane</h2>
+<ul>
+  <li>
+    <strong>Lista i wpisy</strong> — dopóki lista jest używana. Lista jednorazowa (albo z wyłączonym
+    powtarzaniem) wygasa 30 dni po ostatnim meczu, lista cotygodniowa — po 4 kolejnych terminach, na
+    które nikt się nie dopisał. Wygaśnięcie kasuje listę ze wszystkimi wpisami. Zostaje tylko losowy
+    kod z linku i data wygaśnięcia (bez imion i terminów), żeby stary link mówił „lista wygasła” —
+    kasowane po roku.
+  </li>
+  <li>
+    Wpisy wypisane lub usunięte przez organizatora nie są już nikomu pokazywane, ale pozostają w
+    bazie do wygaśnięcia listy.
+  </li>
+  <li><strong>Adres IP</strong> w limitach operacji — w pamięci serwera, najwyżej godzinę.</li>
+  <li>
+    Dane skasowane z serwisu mogą jeszcze przez najwyżej 30 dni pozostawać w zaszyfrowanych
+    <strong>kopiach zapasowych</strong>, po czym znikają.
+  </li>
+  <li><strong>Wiadomości e-mail</strong> — do zakończenia sprawy, nie dłużej niż rok.</li>
+</ul>
+
+<h2>7. Twoje prawa</h2>
+<p>
+  Masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania,
+  przeniesienia (dla danych przetwarzanych na podstawie umowy) oraz sprzeciwu wobec przetwarzania
+  opartego na prawnie uzasadnionym interesie. Swój wpis wypiszesz sam z przeglądarki, z której go
+  dodano; w pozostałych sprawach napisz na <app-contact-email />. Ponieważ nie znamy Twojej
+  tożsamości, podaj link do listy i imię, którego dotyczy prośba.
+</p>
+<p>
+  Masz też prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193
+  Warszawa, <a class="underline" href="https://uodo.gov.pl">uodo.gov.pl</a>).
+</p>
+
+<h2>8. Dzieci</h2>
+<p>
+  Serwis jest przeznaczony dla dorosłych. Wpisując na listę imię dziecka (np. na trening), rób to za
+  zgodą jego rodzica lub opiekuna.
+</p>
+
+<h2>9. Zmiany</h2>
+<p>Gdy ta polityka się zmieni, nowa wersja pojawi się na tej stronie z nową datą.</p>

@@ -8,7 +8,9 @@
     </a>
     <div class="flex items-center gap-3">
       <app-language-switcher />
-      @if (session.signedIn()) {
+      @if (!signInEnabled) {
+        <!-- No accounts yet (environment.signInEnabled) -->
+      } @else if (session.signedIn()) {
         <span class="text-sm text-muted-foreground">{{
           t('auth.signedInAs', { name: session.displayName() })
         }}</span>
@@ -31,4 +33,12 @@
   <main class="flex flex-1 flex-col">
     <router-outlet />
   </main>
+  <footer
+    class="flex flex-wrap justify-center gap-x-6 gap-y-2 border-t bg-(--navy-900)/70 px-6 py-4 text-sm text-muted-foreground"
+  >
+    <a routerLink="/privacy" class="hover:text-foreground hover:underline">{{
+      t('footer.privacy')
+    }}</a>
+    <a routerLink="/terms" class="hover:text-foreground hover:underline">{{ t('footer.terms') }}</a>
+  </footer>
 </div>

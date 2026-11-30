@@ -3,6 +3,7 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Session } from './core/auth/session';
+import { environment } from '../environments/environment';
 import { LanguageSwitcher } from './core/i18n/language-switcher';
 
 @Component({
@@ -12,4 +13,5 @@ import { LanguageSwitcher } from './core/i18n/language-switcher';
 })
 export class App {
   protected readonly session = inject(Session);
+  protected readonly signInEnabled = environment.signInEnabled;
 }

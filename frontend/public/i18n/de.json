@@ -34,7 +34,8 @@
       "repeatsWeeklyHint": "Nach dem Spiel springt die Liste auf denselben Tag und dieselbe Uhrzeit eine Woche später.",
       "warning": "Speichere dir den Organisator-Link, den du gleich bekommst. Mit ihm kannst du die Liste von einem anderen Gerät aus verwalten oder nach dem Löschen der Browserdaten wieder zu ihr gelangen.",
       "submit": "Liste erstellen",
-      "creating": "Wird erstellt…"
+      "creating": "Wird erstellt…",
+      "legalNote": "Mit dem Erstellen der Liste akzeptierst du die Nutzungsbedingungen."
     },
     "created": {
       "title": "Die Liste ist fertig",
@@ -69,7 +70,8 @@
       "removeLabel": "Entfernen: {{ name }}",
       "removeConfirm": "Ja, entfernen",
       "removeConfirmLabel": "Ja, entfernen: {{ name }}",
-      "removeCancel": "Nein"
+      "removeCancel": "Nein",
+      "privacyNote": "Deinen Namen sieht jeder, der den Link zur Liste hat."
     },
     "panel": {
       "title": "Organisator-Bereich",
@@ -95,6 +97,10 @@
     "claim": {
       "loading": "Liste wird als Organisator geöffnet…",
       "error": "Die Liste konnte nicht als Organisator geöffnet werden."
+    },
+    "legal": {
+      "terms": "Nutzungsbedingungen",
+      "privacy": "Datenschutz"
     }
   },
   "humanCheck": {
@@ -147,5 +153,9 @@
     "ORGANIZER_LINK_INVALID": "Dieser Organisator-Link ist ungültig oder wurde durch einen neuen ersetzt.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."
+  },
+  "footer": {
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen"
   }
 }

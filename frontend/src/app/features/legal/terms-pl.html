@@ -1,0 +1,169 @@
+<h1>Regulamin serwisu Orlik Manager</h1>
+<p class="legal-updated">Obowiązuje od: {{ legal.effectiveDate }}</p>
+
+<h2>§ 1. Usługodawca</h2>
+<ol>
+  <li>
+    Serwis Orlik Manager pod adresem orlik.net.pl („Serwis”) prowadzi
+    {{ provider('NIP') }} („Usługodawca”). Kontakt: <app-contact-email />.
+  </li>
+  <li>
+    Regulamin określa zasady korzystania z Serwisu i jest regulaminem, o którym mowa w art. 8 ustawy
+    z dnia 18 lipca 2002 r. o świadczeniu usług drogą elektroniczną.
+  </li>
+  <li>
+    „Użytkownik” to osoba korzystająca z Serwisu — organizator listy albo gracz. „Konsument” to
+    Użytkownik będący konsumentem; postanowienia dotyczące Konsumentów stosuje się także do
+    przedsiębiorcy będącego osobą fizyczną, gdy korzystanie z Serwisu nie ma dla niego charakteru
+    zawodowego, w zakresie przewidzianym przepisami prawa.
+  </li>
+</ol>
+
+<h2>§ 2. Usługa</h2>
+<ol>
+  <li>
+    Serwis pozwala utworzyć szybką listę na mecz („Lista”): organizator podaje dzień i godzinę,
+    miejsce, liczbę miejsc i opcjonalną notatkę, a gracze dopisują się imieniem przez link. Osoby
+    ponad limit trafiają na rezerwę i wchodzą na listę, gdy zwolni się miejsce.
+  </li>
+  <li>
+    Organizator dostaje link dla graczy i link organizatora. Link organizatora pozwala zarządzać
+    Listą (usuwać i dopisywać osoby, zmieniać dane, zamykać zapisy, wygenerować nowy link
+    organizatora); przeglądarka, w której utworzono Listę albo otwarto link organizatora, zarządza
+    nią także bez linku.
+  </li>
+  <li>
+    Lista może powtarzać się co tydzień: po meczu przechodzi na kolejny termin. Lista wygasa i jest
+    usuwana na zasadach opisanych w polityce prywatności (30 dni po ostatnim meczu albo po 4
+    kolejnych terminach bez dopisań).
+  </li>
+  <li>Korzystanie z Serwisu jest <strong>bezpłatne</strong> i nie wymaga zakładania konta.</li>
+</ol>
+
+<h2>§ 3. Wymagania techniczne</h2>
+<ol>
+  <li>
+    Urządzenie z dostępem do internetu i aktualną przeglądarką internetową z włączonym JavaScriptem
+    i ciasteczkami.
+  </li>
+  <li>
+    Utworzenie Listy i dopisanie się wymaga połączenia z usługą Cloudflare Turnstile (sprawdzenie,
+    że nie jesteś robotem).
+  </li>
+</ol>
+
+<h2>§ 4. Zawarcie i rozwiązanie umowy</h2>
+<ol>
+  <li>
+    Umowa o świadczenie usługi drogą elektroniczną zostaje zawarta, gdy Użytkownik tworzy Listę albo
+    dopisuje się do niej, i trwa, dopóki z niej korzysta.
+  </li>
+  <li>
+    Użytkownik może w każdej chwili, bez podania przyczyny i bez kosztów, rozwiązać umowę —
+    wypisując się z Listy albo przestając z niej korzystać; może też poprosić o usunięcie swoich
+    danych (<app-contact-email />). Organizator może zamknąć zapisy i wyłączyć powtarzanie Listy, po
+    czym Lista wygaśnie.
+  </li>
+  <li>
+    Konsument może odstąpić od umowy w terminie 14 dni od jej zawarcia bez podania przyczyny,
+    wysyłając oświadczenie na <app-contact-email />. Usługa jest bezpłatna, więc odstąpienie nie
+    wiąże się z żadnymi kosztami.
+  </li>
+  <li>
+    Usługodawca może zakończyć działanie Serwisu, informując o tym na stronie Serwisu z co najmniej
+    30-dniowym wyprzedzeniem.
+  </li>
+</ol>
+
+<h2>§ 5. Zasady korzystania</h2>
+<ol>
+  <li>
+    Użytkownik korzysta z Serwisu zgodnie z prawem, Regulaminem i dobrymi obyczajami. Zabronione
+    jest dostarczanie treści o charakterze bezprawnym, w szczególności obraźliwych, naruszających
+    dobra osobiste innych osób albo reklamowych — w imionach, nazwie miejsca i notatce.
+  </li>
+  <li>
+    Imiona na Liście widzi każdy, kto ma link do niej. Dopisując inną osobę, Użytkownik podaje tylko
+    imię lub pseudonim, które ta osoba akceptuje, i odpowiada za to, że ma do tego prawo (przy
+    dzieciach — zgodę rodzica lub opiekuna).
+  </li>
+  <li>
+    Organizator zarządza swoją Listą i decyduje o jej składzie. Link organizatora należy chronić jak
+    hasło: każdy, kto go ma, może zarządzać Listą. Gdy link trafi do niepowołanych osób, organizator
+    generuje nowy, a stary przestaje działać.
+  </li>
+  <li>
+    Zabronione jest działanie utrudniające pracę Serwisu, w tym automatyczne tworzenie list i
+    wpisów.
+  </li>
+  <li>
+    Usługodawca może usunąć treści sprzeczne z ust. 1 albo całą Listę używaną z naruszeniem
+    Regulaminu, po zgłoszeniu albo z własnej inicjatywy. Treści bezprawne można zgłaszać na
+    <app-contact-email />.
+  </li>
+</ol>
+
+<h2>§ 6. Usługi podmiotów trzecich</h2>
+<p>
+  Weryfikacja, że formularz wysyła człowiek, działa przez usługę Cloudflare Turnstile, na warunkach
+  Cloudflare. Usługodawca nie odpowiada za jej dostępność.
+</p>
+
+<h2>§ 7. Dane osobowe</h2>
+<p>
+  Zasady przetwarzania danych osobowych i używania ciasteczek opisuje
+  <a class="underline" routerLink="/privacy">polityka prywatności</a>.
+</p>
+
+<h2>§ 8. Reklamacje</h2>
+<ol>
+  <li>
+    Reklamacje dotyczące Serwisu, w tym jego niezgodności z umową, można składać na
+    <app-contact-email />. Prosimy opisać problem i podać link do Listy, jeśli dotyczy konkretnej
+    Listy.
+  </li>
+  <li>Usługodawca odpowiada na reklamację w ciągu 14 dni od jej otrzymania.</li>
+  <li>
+    Konsumentowi przysługują uprawnienia z tytułu niezgodności usługi cyfrowej z umową określone w
+    ustawie z dnia 30 maja 2014 r. o prawach konsumenta.
+  </li>
+</ol>
+
+<h2>§ 9. Odpowiedzialność</h2>
+<ol>
+  <li>
+    Serwis jest bezpłatny. Usługodawca dokłada starań, by działał bez przerw, ale nie gwarantuje
+    jego stałej dostępności; przerwy mogą wynikać m.in. z prac technicznych.
+  </li>
+  <li>
+    Usługodawca nie jest organizatorem meczów i nie odpowiada za ich przebieg ani za decyzje
+    organizatorów list.
+  </li>
+  <li>
+    Postanowienia tego paragrafu nie ograniczają uprawnień Konsumentów wynikających z bezwzględnie
+    obowiązujących przepisów prawa.
+  </li>
+</ol>
+
+<h2>§ 10. Zmiany Regulaminu</h2>
+<p>
+  Usługodawca może zmienić Regulamin z ważnych przyczyn, w szczególności zmiany przepisów albo
+  funkcji Serwisu. Nowa wersja zostanie opublikowana w Serwisie z co najmniej 14-dniowym
+  wyprzedzeniem; Użytkownik, który się z nią nie zgadza, może rozwiązać umowę zgodnie z § 4.
+</p>
+
+<h2>§ 11. Postanowienia końcowe</h2>
+<ol>
+  <li>
+    Regulamin podlega prawu polskiemu. Wybór prawa nie pozbawia Konsumenta ochrony przepisów
+    bezwzględnie obowiązujących w państwie jego zwykłego pobytu.
+  </li>
+  <li>
+    Konsument może skorzystać z pozasądowych sposobów rozwiązywania sporów, np. zwrócić się do
+    miejskiego lub powiatowego rzecznika konsumentów albo do wojewódzkiego inspektoratu Inspekcji
+    Handlowej.
+  </li>
+  <li>
+    Wersją wiążącą Regulaminu jest wersja polska; wersje angielska i niemiecka są tłumaczeniami.
+  </li>
+</ol>

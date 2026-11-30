@@ -25,7 +25,7 @@ Integracja z notatnikiem CoachPad: najpierw `~/AndroidStudioProjects/CoachPad/do
 
 - Rozmowa i dokumentacja (`orlik-manager-docs`) — po polsku.
 - Kod, identyfikatory, komentarze, nazwy tabel i kolumn, komunikaty commitów — po angielsku.
-- Teksty w interfejsie — przez Transloco (PL / EN / DE), nigdy na sztywno w szablonie.
+- Teksty w interfejsie — przez Transloco (PL / EN / DE), nigdy na sztywno w szablonie. Wyjątek: dokumenty prawne (`features/legal/`, polityka prywatności i regulamin) — osobny szablon na każdy język, dane usługodawcy w `legal-details.ts`; zmiana dokumentu = wszystkie trzy języki i nowa data.
 
 ## Sposób pracy
 

@@ -1,0 +1,170 @@
+<h1>Datenschutzerklärung</h1>
+<p class="legal-updated">Gültig ab: {{ legal.effectiveDate }}</p>
+
+<p>
+  Mit Orlik Manager machst du eine Liste für ein Spiel, ohne ein Konto anzulegen: Der Organisator
+  erstellt eine Schnellliste, schickt den Link an die Gruppe, und die Spieler tragen sich mit ihrem
+  Namen ein. Diese Erklärung beschreibt, welche Daten dabei verarbeitet werden, wozu, wie lange und
+  welche Rechte du hast.
+</p>
+<p>
+  <strong>Kurz gesagt:</strong> keine Konten, keine Werbung, keine Analyse. Wir speichern nur, was
+  die Liste zum Funktionieren braucht – die eingetragenen Namen, die Spieldaten und eine zufällige
+  Browser-Kennung in einem Cookie – und löschen die Liste, sobald sie nicht mehr genutzt wird.
+</p>
+
+<h2>1. Verantwortlicher</h2>
+<p>
+  Verantwortlich ist {{ provider('Steuernummer (NIP)') }}. Kontakt in allen Datenschutzfragen:
+  <app-contact-email />.
+</p>
+
+<h2>2. Welche Daten wir verarbeiten</h2>
+<ul>
+  <li>
+    <strong>Listendaten</strong>, die der Organisator eingibt: Tag und Uhrzeit des Spiels, Ort,
+    Anzahl der Plätze, Notiz, die Einstellung „jede Woche wiederholen“.
+  </li>
+  <li>
+    <strong>Einträge auf der Liste:</strong> der Name (oder Spitzname), den ein Spieler oder der
+    Organisator eingibt, der Zeitpunkt des Eintrags, der Platz auf der Liste oder Warteliste und
+    nach dem Austragen oder Entfernen dessen Zeitpunkt. Die Namen sieht jeder, der den Link zur
+    Liste hat.
+  </li>
+  <li>
+    <strong>Eine Browser-Kennung</strong> aus dem Cookie <code>orlik_browser</code> (Abschnitt 5) –
+    in der Datenbank speichern wir nur ihren Hash (SHA-256), an dem wir erkennen, welche Einträge
+    dieser Browser hinzugefügt hat und ob er die Liste verwaltet. Ebenso speichern wir vom
+    Organisator-Link nur einen Hash.
+  </li>
+  <li>
+    <strong>IP-Adresse</strong>: zur Begrenzung der Vorgänge von einer Adresse und für die Prüfung
+    mit Cloudflare Turnstile (Abschnitt 4). Die IP-Adresse speichern wir weder in der Datenbank noch
+    in Logs; ein Besucherprotokoll führen wir nicht.
+  </li>
+  <li><strong>Der Inhalt deiner Nachricht</strong>, wenn du uns eine E-Mail schreibst.</li>
+</ul>
+<p>
+  Wir fragen nicht nach E-Mail-Adresse, Telefonnummer oder Nachnamen. Wenn du jemand anderen
+  einträgst (z. B. einen Freund), gib nur einen Vornamen oder Spitznamen ein, mit dem diese Person
+  einverstanden ist.
+</p>
+
+<h2>3. Zwecke und Rechtsgrundlagen</h2>
+<ul>
+  <li>
+    <strong>Führen der Liste</strong> – Erstellen, Eintragen und Austragen, Warteliste, Wechsel zum
+    nächsten Termin: Erfüllung des Vertrags über die Nutzung des Dienstes (Art. 6 Abs. 1 lit. b
+    DSGVO) und für Personen, die jemand anderes eingetragen hat, unser und des Organisators
+    berechtigtes Interesse an der Organisation des Spiels (Art. 6 Abs. 1 lit. f DSGVO).
+  </li>
+  <li>
+    <strong>Schutz vor Missbrauch</strong> – Prüfung, dass du kein Roboter bist, Begrenzung der
+    Vorgänge pro IP-Adresse, Sicherungskopien: berechtigtes Interesse am sicheren Betrieb des
+    Dienstes (Art. 6 Abs. 1 lit. f DSGVO).
+  </li>
+  <li>
+    <strong>Beantwortung von Nachrichten</strong> und Bearbeitung von Reklamationen: berechtigtes
+    Interesse (Art. 6 Abs. 1 lit. f DSGVO), bei Reklamationen zudem eine rechtliche Pflicht (Art. 6
+    Abs. 1 lit. c DSGVO).
+  </li>
+</ul>
+<p>
+  Die Angabe eines Namens ist freiwillig, ohne ihn kannst du dich aber nicht eintragen. Wir treffen
+  keine automatisierten Entscheidungen und erstellen keine Profile.
+</p>
+
+<h2>4. Wer die Daten erhält</h2>
+<ul>
+  <li>
+    <strong>Ein Hosting-Anbieter</strong> – Server und Speicher für Sicherungskopien in der
+    Europäischen Union; verarbeitet die Daten ausschließlich in unserem Auftrag. Auf Anfrage nennen
+    wir ihn.
+  </li>
+  <li>
+    <strong>Cloudflare, Inc.</strong> – der Dienst Turnstile prüft, dass ein Mensch das Formular
+    sendet. Er läuft nur auf der Seite zum Erstellen einer Liste und beim Eintragen: Dein Browser
+    verbindet sich dann mit Cloudflare, das u. a. die IP-Adresse und den Browser-Header
+    ausschließlich zur Erkennung von Robotern verarbeitet. Cloudflare kann Daten auf Grundlage des
+    EU-U.S. Data Privacy Framework (oder, falls dieses entfällt, von Standardvertragsklauseln) in
+    die USA übermitteln. Einzelheiten:
+    <a class="underline" href="https://www.cloudflare.com/turnstile-privacy-policy/"
+      >Turnstile Privacy Addendum</a
+    >.
+  </li>
+</ul>
+<p>Wir verkaufen keine Daten und geben sie nicht an Werbetreibende weiter.</p>
+
+<h2>5. Cookies und Browser-Speicher</h2>
+<ul>
+  <li>
+    <code>orlik_browser</code> – eine zufällige Browser-Kennung, die erst entsteht, wenn du eine
+    Liste erstellst, dich einträgst oder einen Organisator-Link öffnest. Damit kannst du deinen
+    Eintrag austragen, und der Organisator verwaltet die Liste ohne den Link. Gültig 400 Tage, bei
+    Nutzung verlängert; für Skripte der Seite nicht lesbar (<code>HttpOnly</code>).
+  </li>
+  <li>
+    Die gewählte Sprache – im Speicher deines Browsers (<code>localStorage</code>); sie wird nicht
+    an uns gesendet.
+  </li>
+</ul>
+<p>
+  Diese Daten sind für eine Funktion, die du nutzen möchtest, unbedingt erforderlich, daher fragen
+  wir nicht nach einer Einwilligung. Wir verwenden keine Analyse- oder Werbe-Cookies. Wenn du die
+  Cookies löschst, kann dieser Browser seine Einträge nicht mehr austragen (der Organisator schon)
+  und den Organisator-Bereich nicht ohne den Organisator-Link öffnen.
+</p>
+
+<h2>6. Wie lange wir Daten speichern</h2>
+<ul>
+  <li>
+    <strong>Liste und Einträge</strong> – solange die Liste genutzt wird. Eine einmalige Liste (oder
+    eine mit abgeschalteter Wiederholung) läuft 30 Tage nach dem letzten Spiel ab, eine wöchentliche
+    nach 4 Terminen hintereinander, für die sich niemand eingetragen hat. Beim Ablauf wird die Liste
+    mit allen Einträgen gelöscht. Es bleiben nur der zufällige Code aus dem Link und das Ablaufdatum
+    (ohne Namen und Termine), damit der alte Link „abgelaufen“ anzeigt – gelöscht nach einem Jahr.
+  </li>
+  <li>
+    Ausgetragene oder vom Organisator entfernte Einträge werden niemandem mehr angezeigt, bleiben
+    aber bis zum Ablauf der Liste in der Datenbank.
+  </li>
+  <li>
+    <strong>IP-Adressen</strong> in den Begrenzungen – im Speicher des Servers, höchstens eine
+    Stunde.
+  </li>
+  <li>
+    Aus dem Dienst gelöschte Daten können noch höchstens 30 Tage in verschlüsselten
+    <strong>Sicherungskopien</strong> bleiben und verschwinden dann.
+  </li>
+  <li><strong>E-Mails</strong> – bis zum Abschluss der Angelegenheit, höchstens ein Jahr.</li>
+</ul>
+
+<h2>7. Deine Rechte</h2>
+<p>
+  Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung,
+  Datenübertragbarkeit (für Daten, die auf Grundlage des Vertrags verarbeitet werden) und auf
+  Widerspruch gegen eine Verarbeitung auf Grundlage berechtigter Interessen. Deinen Eintrag trägst
+  du selbst aus dem Browser aus, mit dem er hinzugefügt wurde; in allen anderen Fällen schreib an
+  <app-contact-email />. Da wir nicht wissen, wer du bist, gib den Link zur Liste und den Namen an,
+  um den es geht.
+</p>
+<p>
+  Du kannst dich außerdem bei einer Aufsichtsbehörde beschweren – in Polen beim Präsidenten des
+  Amtes für den Schutz personenbezogener Daten (ul. Stawki 2, 00-193 Warszawa,
+  <a class="underline" href="https://uodo.gov.pl">uodo.gov.pl</a>) oder bei der Behörde deines
+  Wohnsitzlandes.
+</p>
+
+<h2>8. Kinder</h2>
+<p>
+  Der Dienst richtet sich an Erwachsene. Wenn du den Namen eines Kindes auf eine Liste setzt (z. B.
+  für ein Training), tu das mit Zustimmung seiner Eltern oder Erziehungsberechtigten.
+</p>
+
+<h2>9. Änderungen</h2>
+<p>
+  Wenn sich diese Erklärung ändert, wird die neue Fassung auf dieser Seite mit neuem Datum
+  veröffentlicht.
+</p>
+
+<p class="legal-updated">Dies ist eine Übersetzung; verbindlich ist die polnische Fassung.</p>

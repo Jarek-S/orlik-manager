@@ -43,6 +43,13 @@ describe('App', () => {
     expect(page.querySelector('header')?.textContent).toContain('Orlik Manager');
   });
 
+  it('links the privacy policy and the terms in the footer', async () => {
+    const page = await render();
+    const links = [...page.querySelectorAll('footer a')].map((link) => link.getAttribute('href'));
+
+    expect(links).toEqual(['/privacy', '/terms']);
+  });
+
   it('offers signing in to a visitor', async () => {
     const page = await render();
     const button = page.querySelector('[data-testid="auth"]') as HTMLButtonElement;

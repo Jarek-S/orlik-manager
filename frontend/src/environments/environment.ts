@@ -8,4 +8,6 @@ export const environment = {
   apiUrl: '/graphql',
   /** Cloudflare's public test key: the widget always passes (the backend's test secret accepts it). */
   turnstileSiteKey: '1x00000000000000000000AA',
+  /** Development: signing in with the local Keycloak. */
+  signInEnabled: true,
 };

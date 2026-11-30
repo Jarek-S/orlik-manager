@@ -34,7 +34,8 @@
       "repeatsWeeklyHint": "Po meczu lista sama przejdzie na ten sam dzień i godzinę za tydzień.",
       "warning": "Zapisz sobie link organizatora, który za chwilę dostaniesz. Pozwoli na zarządzanie listą z innego urządzenia lub dotarcie do niej po wyczyszczeniu danych przeglądarki.",
       "submit": "Utwórz listę",
-      "creating": "Tworzenie…"
+      "creating": "Tworzenie…",
+      "legalNote": "Tworząc listę, akceptujesz regulamin."
     },
     "created": {
       "title": "Lista gotowa",
@@ -69,7 +70,8 @@
       "removeLabel": "Usuń: {{ name }}",
       "removeConfirm": "Tak, usuń",
       "removeConfirmLabel": "Tak, usuń: {{ name }}",
-      "removeCancel": "Nie"
+      "removeCancel": "Nie",
+      "privacyNote": "Twoje imię zobaczy każdy, kto ma link do listy."
     },
     "panel": {
       "title": "Panel organizatora",
@@ -95,6 +97,10 @@
     "claim": {
       "loading": "Otwieranie listy jako organizator…",
       "error": "Nie udało się otworzyć listy jako organizator."
+    },
+    "legal": {
+      "terms": "Regulamin",
+      "privacy": "Polityka prywatności"
     }
   },
   "humanCheck": {
@@ -147,5 +153,9 @@
     "ORGANIZER_LINK_INVALID": "Ten link organizatora jest nieprawidłowy albo został zastąpiony nowym.",
     "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
     "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie."
+  },
+  "footer": {
+    "privacy": "Polityka prywatności",
+    "terms": "Regulamin"
   }
 }

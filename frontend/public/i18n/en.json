@@ -34,7 +34,8 @@
       "repeatsWeeklyHint": "After the match the list moves to the same day and time a week later.",
       "warning": "Save the organizer link you will get in a moment. It lets you manage the list from another device or get back to it after clearing your browser's data.",
       "submit": "Create the list",
-      "creating": "Creating…"
+      "creating": "Creating…",
+      "legalNote": "By creating a list, you accept the terms of service."
     },
     "created": {
       "title": "The list is ready",
@@ -69,7 +70,8 @@
       "removeLabel": "Remove: {{ name }}",
       "removeConfirm": "Yes, remove",
       "removeConfirmLabel": "Yes, remove: {{ name }}",
-      "removeCancel": "No"
+      "removeCancel": "No",
+      "privacyNote": "Anyone with the link to the list sees your name."
     },
     "panel": {
       "title": "Organizer panel",
@@ -95,6 +97,10 @@
     "claim": {
       "loading": "Opening the list as organizer…",
       "error": "The list could not be opened as organizer."
+    },
+    "legal": {
+      "terms": "Terms of service",
+      "privacy": "Privacy policy"
     }
   },
   "humanCheck": {
@@ -147,5 +153,9 @@
     "ORGANIZER_LINK_INVALID": "This organizer link is invalid or has been replaced by a new one.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",
     "UNKNOWN": "Something went wrong. Try again."
+  },
+  "footer": {
+    "privacy": "Privacy policy",
+    "terms": "Terms of service"
   }
 }

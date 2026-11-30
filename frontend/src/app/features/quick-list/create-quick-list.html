@@ -87,6 +87,11 @@
       </div>
 
       <app-human-check />
+      <p class="text-sm text-muted-foreground">
+        {{ t('create.legalNote') }}
+        <a class="underline" routerLink="/terms">{{ t('legal.terms') }}</a> ·
+        <a class="underline" routerLink="/privacy">{{ t('legal.privacy') }}</a>
+      </p>
       @if (waitingForCheck()) {
         <p role="alert" class="text-sm text-destructive">{{ t('form.waitForCheck') }}</p>
       }

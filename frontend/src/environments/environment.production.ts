@@ -8,4 +8,6 @@ export const environment = {
    * the test key — replace before the first deployment.
    */
   turnstileSiteKey: '1x00000000000000000000AA',
+  /** Phase 1a goes live with the quick list only: no accounts yet (no sign-in button). */
+  signInEnabled: false,
 };

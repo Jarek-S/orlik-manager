@@ -1,0 +1,33 @@
+@reference "../../../styles.css";
+
+/* A legal document (privacy policy, terms): headings, paragraphs and lists without a typography plugin. Loaded only
+   with these pages; not encapsulated, because the text is in the per-language child components. */
+.legal-text {
+  @apply leading-relaxed;
+}
+.legal-text h1 {
+  @apply mb-1 text-3xl font-semibold;
+}
+.legal-text h2 {
+  @apply mt-8 mb-2 border-t border-border pt-4 text-xl font-semibold;
+}
+.legal-text p,
+.legal-text ul,
+.legal-text ol {
+  @apply my-3;
+}
+.legal-text ul {
+  @apply list-disc pl-6;
+}
+.legal-text ol {
+  @apply list-decimal pl-6;
+}
+.legal-text li {
+  @apply my-1.5;
+}
+.legal-text code {
+  @apply rounded bg-(--navy-950)/60 px-1 text-sm;
+}
+.legal-text .legal-updated {
+  @apply text-sm text-muted-foreground;
+}

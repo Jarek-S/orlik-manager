@@ -18,5 +18,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/quick-list/claim-quick-list').then((page) => page.ClaimQuickList),
   },
+  {
+    path: 'privacy',
+    loadComponent: () => import('./features/legal/legal-pages').then((page) => page.PrivacyPolicy),
+  },
+  {
+    path: 'terms',
+    loadComponent: () => import('./features/legal/legal-pages').then((page) => page.Terms),
+  },
   { path: '**', redirectTo: '' },
 ];
