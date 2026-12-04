@@ -1,0 +1,15 @@
+# What a docker build may read (build context = the repository root for the frontend image, backend/ for the
+# backend image, which has its own .dockerignore). Secrets and build output never go into an image.
+**/.env
+.git
+.github
+.idea
+.claude
+**/target
+**/node_modules
+frontend/.angular
+frontend/.nx
+frontend/dist
+frontend/storybook-static
+frontend/test-results
+frontend/playwright-report

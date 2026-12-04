@@ -1,0 +1,21 @@
+# Caddy inside the frontend image: serves the Angular build from /srv on :8080, plain HTTP inside the Docker
+# network. HTTPS, compression, security headers and routing to the backend are the edge Caddy's (deploy/Caddyfile).
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+
+	# Files the build names after their content (main-KY6FAJI4.js, chunk-D-Mzf_4_.js, styles-…, fonts in
+	# media/) never change: cache for a year. Everything else (index.html, translations, images, icons) is
+	# checked with the server on every use.
+	@hashed path_regexp ^/((main|chunk|polyfills|styles)-[A-Za-z0-9_-]{8}\.(js|css)|media/.+-[A-Z0-9]{8}\.\w+)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header ?Cache-Control "no-cache"
+
+	# Angular routes (/m/<token>, /privacy, …) are not files: index.html, the router takes over
+	try_files {path} /index.html
+	file_server
+}

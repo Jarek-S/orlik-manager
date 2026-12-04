@@ -1,0 +1,89 @@
+# Production on the VPS (directory /opt/orlik): edge Caddy, frontend, backend and PostgreSQL. Phase 1a — the quick
+# list only, no Keycloak yet. Images come from GitHub Container Registry (built by CI on every push to main);
+# ORLIK_VERSION in .env picks the version (a commit hash): changing it and `up -d` deploys or rolls back.
+#
+#   sudo docker compose pull && sudo docker compose up -d
+#
+# Docker bypasses ufw: a published port is open to the internet whatever the firewall says. Only Caddy publishes
+# ports; the backend and PostgreSQL are reachable only inside their Docker networks.
+name: orlik
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates — keep, or Let's Encrypt's limits may bite after many re-issues
+      - caddy-config:/config
+    networks: [edge]
+    mem_limit: 256m
+    depends_on: [web, backend]
+
+  web:
+    image: ghcr.io/jarek-s/orlik-web:${ORLIK_VERSION:?set ORLIK_VERSION in .env}
+    restart: unless-stopped
+    networks: [edge]
+    mem_limit: 64m
+
+  backend:
+    image: ghcr.io/jarek-s/orlik-backend:${ORLIK_VERSION:?set ORLIK_VERSION in .env}
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${APP_DB_NAME:?set APP_DB_NAME in .env}
+      APP_DB_USER: ${APP_DB_USER:?set APP_DB_USER in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      ORLIK_WEB_URL: https://orlik.net.pl
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
+      # No Keycloak yet: the frontend sends no tokens; a request with one is refused (the issuer is unreachable)
+      ORLIK_ISSUER_URI: https://auth.orlik.net.pl/realms/orlik
+      ORLIK_OPERATORS: ${ORLIK_OPERATORS:-}
+    networks: [edge, db]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      APP_DB_NAME: ${APP_DB_NAME:?set APP_DB_NAME in .env}
+      APP_DB_USER: ${APP_DB_USER:?set APP_DB_USER in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      # Creates the application database and its user on the first start of an empty volume
+      - ./init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+    networks: [db]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  # Caddy, frontend and backend
+  edge:
+  # Backend and PostgreSQL only, without a way out to the internet
+  db:
+    internal: true
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

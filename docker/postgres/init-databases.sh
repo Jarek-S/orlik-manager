@@ -1,5 +1,6 @@
 #!/bin/bash
-# Creates the application and Keycloak databases, each owned by its own user.
+# Creates the application and Keycloak databases, each owned by its own user; the Keycloak one only when KC_DB_NAME
+# is set (production starts without Keycloak, deploy/compose.yml).
 # Runs once, on the first start of an empty data volume (docker-entrypoint-initdb.d).
 set -euo pipefail
 
@@ -14,4 +15,6 @@ SQL
 }
 
 create_database "$APP_DB_NAME" "$APP_DB_USER" "$APP_DB_PASSWORD"
-create_database "$KC_DB_NAME" "$KC_DB_USER" "$KC_DB_PASSWORD"
+if [[ -n "${KC_DB_NAME:-}" ]]; then
+  create_database "$KC_DB_NAME" "$KC_DB_USER" "$KC_DB_PASSWORD"
+fi

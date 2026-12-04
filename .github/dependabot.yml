@@ -38,6 +38,24 @@ updates:
       actions:
         patterns: ['*']
 
+  # Base images of the production images (JDK / JRE, Node, Caddy)
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule:
+      interval: weekly
+    groups:
+      base-images:
+        update-types: [minor, patch]
+
+  # Production compose (Caddy, PostgreSQL — the same versions as in docker-compose.yml and the Dockerfiles)
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+
   # Images in docker-compose.yml (PostgreSQL, Keycloak, Mailpit). The backend tests pin the same images in Java
   # (TestcontainersConfiguration, KeycloakTestConfiguration, Mailpit): update them by hand in the same pull request.
   - package-ecosystem: docker-compose

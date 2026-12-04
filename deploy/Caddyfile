@@ -1,0 +1,47 @@
+# Edge Caddy on the production server: HTTPS (Let's Encrypt certificates, obtained and renewed by itself), security
+# headers, compression, and routing — /graphql and link previews for messenger bots to the backend, everything
+# else to the frontend. No access log (privacy policy): never add a `log` directive to a site.
+{
+	# Caddy's own messages only from warnings up: no per-request noise with client addresses
+	log default {
+		level WARN
+	}
+}
+
+orlik.net.pl {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		# Links with a token (/m/…, /o/…) never leave the site in full: other sites see only the domain
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+
+	# Link previews of quick lists (Open Graph): messenger bots do not run JavaScript, the backend answers them.
+	# iMessage presents itself as facebookexternalhit / Twitterbot, Signal as WhatsApp, Messenger as
+	# facebookexternalhit. People get the frontend.
+	@previewBot {
+		path /m/*
+		header_regexp User-Agent (?i)(facebookexternalhit|facebookcatalog|meta-externalagent|facebot|whatsapp|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|skypeuripreview|viber|applebot|pinterest|redditbot|vkshare)
+	}
+	handle @previewBot {
+		reverse_proxy backend:8081
+	}
+
+	# The API. Nothing else of the backend is public (no /actuator from outside).
+	handle /graphql {
+		reverse_proxy backend:8081
+	}
+
+	handle {
+		reverse_proxy web:8080
+	}
+}
+
+www.orlik.net.pl {
+	redir https://orlik.net.pl{uri} permanent
+}

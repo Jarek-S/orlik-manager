@@ -1,0 +1,5 @@
+# Build context of the backend image: only the Maven project, without build output and local settings
+.env
+target
+.idea
+*.iml
