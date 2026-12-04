@@ -57,7 +57,7 @@
     "@graphql-codegen/typescript-operations": "^7.0.3",
     "@playwright/test": "^1.65.1",
     "@storybook/addon-a11y": "^10.6.9",
-    "@storybook/addon-docs": "^10.6.9",
+    "@storybook/addon-docs": "^11.0.0",
     "@storybook/angular-vite": "^10.6.9",
     "@tailwindcss/postcss": "^4.1.12",
     "@types/node": "^24.19.4",
