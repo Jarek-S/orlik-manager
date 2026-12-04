@@ -2,7 +2,7 @@
 # Backend image: built by CI (`docker build backend`) after the tests have passed, so the build skips them.
 # Two stages, like a Maven build followed by a slim runtime: the JDK builds the jar, only the JRE runs it.
 
-FROM eclipse-temurin:25.0.5.1_2-jdk-alpine-3.24 AS build
+FROM eclipse-temurin:27-jdk-alpine-3.24 AS build
 WORKDIR /build
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
@@ -14,7 +14,7 @@ COPY src src
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp package -DskipTests \
     && java -Djarmode=tools -jar target/orlik-manager-*.jar extract --layers --launcher --destination /extracted
 
-FROM eclipse-temurin:25.0.5.1_2-jre-alpine-3.24
+FROM eclipse-temurin:27-jre-alpine-3.24
 RUN addgroup -S orlik && adduser -S -G orlik orlik
 WORKDIR /app
 COPY --from=build /extracted/dependencies/ ./
