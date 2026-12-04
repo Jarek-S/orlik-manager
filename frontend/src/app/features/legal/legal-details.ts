@@ -9,5 +9,5 @@ export const LEGAL = {
   taxId: '9551425987',
   email: ['jarek', 'orlik.net.pl'] as const,
   /** Day the documents take effect, yyyy-mm-dd: set on the day they are published. */
-  effectiveDate: '[DATA]',
+  effectiveDate: '2026-12-04',
 };
