@@ -1,11 +1,12 @@
-# Build and test on every push to main and every pull request: backend and frontend in parallel, then the
-# end-to-end tests on the whole local stack. Actions are pinned to commit hashes (a tag can be moved), Dependabot
-# keeps them current.
+# Build and test on every push to develop and main and every pull request: backend and frontend in parallel, then
+# the end-to-end tests on the whole local stack; production images only from main. Work goes to develop, a release
+# is a pull request develop → main. Actions are pinned to commit hashes (a tag can be moved), Dependabot keeps them
+# current.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 permissions:
