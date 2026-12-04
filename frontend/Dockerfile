@@ -3,7 +3,7 @@
 # HTTPS is the edge Caddy's job, deploy/Caddyfile). Built from the repository root (`docker build -f
 # frontend/Dockerfile .`): code generation reads the backend's GraphQL schema.
 
-FROM node:24.22.3-alpine3.24 AS build
+FROM node:26.14.0-alpine3.24 AS build
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 # Dependencies in their own layer: changing the code does not install them again
