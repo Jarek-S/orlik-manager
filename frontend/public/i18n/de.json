@@ -14,8 +14,7 @@
   "quickList": {
     "form": {
       "required": "Fülle dieses Feld aus.",
-      "limitRange": "2 bis 50 Plätze.",
-      "waitForCheck": "Warte kurz auf die Prüfung, dass du kein Roboter bist, und versuche es erneut."
+      "limitRange": "2 bis 50 Plätze."
     },
     "create": {
       "title": "Neue Schnellliste",
@@ -104,7 +103,9 @@
     }
   },
   "humanCheck": {
-    "unavailable": "Die Prüfung, dass du kein Roboter bist, konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu."
+    "unavailable": "Die Prüfung, dass du kein Roboter bist, konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.",
+    "checking": "Einen Moment — wir prüfen, dass du kein Roboter bist. Das Formular wird von selbst gesendet.",
+    "confirm": "Bestätige oben, dass du kein Roboter bist — das Formular wird dann von selbst gesendet."
   },
   "copyLink": {
     "copied": "Kopiert"

@@ -99,10 +99,7 @@
           @if (full()) {
             <p class="text-sm text-muted-foreground">{{ t('page.full') }}</p>
           }
-          <app-human-check />
-          @if (waitingForCheck()) {
-            <p role="alert" class="text-sm text-destructive">{{ t('form.waitForCheck') }}</p>
-          }
+          <app-human-check [waiting]="waitingForCheck()" />
           <button hlmBtn type="submit" class="self-start" [disabled]="busy()">
             {{ t('page.signUp') }}
           </button>

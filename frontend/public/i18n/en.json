@@ -14,8 +14,7 @@
   "quickList": {
     "form": {
       "required": "Fill in this field.",
-      "limitRange": "From 2 to 50 places.",
-      "waitForCheck": "Wait a moment for the check that you are not a robot, then try again."
+      "limitRange": "From 2 to 50 places."
     },
     "create": {
       "title": "New quick list",
@@ -104,7 +103,9 @@
     }
   },
   "humanCheck": {
-    "unavailable": "The check that you are not a robot could not be loaded. Check your connection and reload the page."
+    "unavailable": "The check that you are not a robot could not be loaded. Check your connection and reload the page.",
+    "checking": "One moment — we are checking that you are not a robot. The form will be sent by itself.",
+    "confirm": "Confirm above that you are not a robot — the form will then be sent by itself."
   },
   "copyLink": {
     "copied": "Copied"

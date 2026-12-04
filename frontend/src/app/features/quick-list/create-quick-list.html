@@ -86,15 +86,12 @@
         <p class="font-medium">{{ t('create.warning') }}</p>
       </div>
 
-      <app-human-check />
+      <app-human-check [waiting]="waitingForCheck()" />
       <p class="text-sm text-muted-foreground">
         {{ t('create.legalNote') }}
         <a class="underline" routerLink="/terms">{{ t('legal.terms') }}</a> ·
         <a class="underline" routerLink="/privacy">{{ t('legal.privacy') }}</a>
       </p>
-      @if (waitingForCheck()) {
-        <p role="alert" class="text-sm text-destructive">{{ t('form.waitForCheck') }}</p>
-      }
       @if (error()) {
         <app-api-error [error]="error()" />
       }

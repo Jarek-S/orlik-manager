@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, inject, signal, viewChild } from '@angular/core';
+import { Component, DOCUMENT, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -58,11 +58,21 @@ export class CreateQuickList {
   protected readonly waitingForCheck = signal(false);
   protected readonly created = signal<Created | null>(null);
 
+  constructor() {
+    // Sent before the human check passed: send once it has
+    effect(() => {
+      if (this.waitingForCheck() && this.humanCheck()?.token()) {
+        untracked(() => this.submit());
+      }
+    });
+  }
+
   protected submit(): void {
     this.form.markAllAsTouched();
     const humanCheck = this.humanCheck();
     const token = humanCheck?.token();
     if (this.form.invalid || this.saving()) {
+      this.waitingForCheck.set(false);
       return;
     }
     if (!token) {

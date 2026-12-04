@@ -14,8 +14,7 @@
   "quickList": {
     "form": {
       "required": "Uzupełnij to pole.",
-      "limitRange": "Od 2 do 50 miejsc.",
-      "waitForCheck": "Poczekaj chwilę na weryfikację, że nie jesteś robotem, i spróbuj ponownie."
+      "limitRange": "Od 2 do 50 miejsc."
     },
     "create": {
       "title": "Nowa szybka lista",
@@ -104,7 +103,9 @@
     }
   },
   "humanCheck": {
-    "unavailable": "Nie udało się wczytać weryfikacji, że nie jesteś robotem. Sprawdź internet i odśwież stronę."
+    "unavailable": "Nie udało się wczytać weryfikacji, że nie jesteś robotem. Sprawdź internet i odśwież stronę.",
+    "checking": "Jeszcze chwila — sprawdzamy, czy nie jesteś robotem. Formularz wyśle się sam.",
+    "confirm": "Potwierdź powyżej, że nie jesteś robotem — formularz wyśle się sam."
   },
   "copyLink": {
     "copied": "Skopiowano"

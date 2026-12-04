@@ -2,10 +2,12 @@ import {
   Component,
   computed,
   DOCUMENT,
+  effect,
   inject,
   input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -116,16 +118,27 @@ export class QuickListPage {
   /** The entry whose "remove" the organizer pressed: it asks once more before removing. */
   protected readonly confirmingRemoval = signal<string | null>(null);
 
+  constructor() {
+    // Signed up before the human check passed: send once it has
+    effect(() => {
+      if (this.waitingForCheck() && this.humanCheck()?.token()) {
+        untracked(() => this.signUp());
+      }
+    });
+  }
+
   protected signUp(): void {
     const name = this.name.value.trim();
     const humanCheck = this.humanCheck();
     const token = humanCheck?.token();
     if (!name) {
+      this.waitingForCheck.set(false);
       this.name.setValue('');
       this.name.markAsTouched();
       return;
     }
     if (this.busy()) {
+      this.waitingForCheck.set(false);
       return;
     }
     if (!token) {
