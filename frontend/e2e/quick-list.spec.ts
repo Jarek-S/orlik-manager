@@ -121,10 +121,12 @@ test('organizer adds and removes people, edits the list, closes sign-ups and rep
   const { playerLink, organizerLink } = await createList(organizer, 'Orlik Panel', 2);
   const panel = organizer.getByTestId('organizer-panel');
 
-  // Someone without a phone, added by the organizer: no "withdraw" for anybody, only "remove" for the organizer
-  await panel.getByLabel('Dopisz osobę', { exact: true }).fill('Kuba');
-  await panel.getByRole('button', { name: 'Dopisz', exact: true }).click();
+  // Someone without a phone, added by the organizer with the same form as players but without the anti-bot check:
+  // no "withdraw" for anybody, only "remove" for the organizer
+  await organizer.getByLabel('Imię', { exact: true }).fill('Kuba');
+  await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
   await expect(organizer.getByTestId('confirmed')).toContainText('Kuba');
+  await expect(organizer.getByRole('button', { name: 'Wypisz' })).toHaveCount(0);
 
   const anna = await newPerson(browser);
   await anna.goto(playerLink);
@@ -152,12 +154,18 @@ test('organizer adds and removes people, edits the list, closes sign-ups and rep
   await anna.reload();
   await expect(anna.getByTestId('closed')).toHaveText('Zapisy są zamknięte.');
 
+  // The organizer still adds people while the sign-ups are closed
+  await expect(organizer.getByTestId('closed')).toContainText('zamknięte dla graczy');
+  await organizer.getByLabel('Imię', { exact: true }).fill('Bartek');
+  await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
+  await expect(organizer.getByTestId('confirmed')).toContainText('Bartek');
+
   // A co-organizer loses the panel when the organizer replaces the link; the old link stops working
   const coOrganizer = await newPerson(browser);
   await coOrganizer.goto(organizerLink);
   await expect(coOrganizer.getByTestId('organizer-panel')).toBeVisible();
 
-  await panel.getByRole('button', { name: 'Nowy link organizatora' }).click();
+  await panel.getByRole('button', { name: 'Resetuj link organizatora' }).click();
   await panel.getByRole('button', { name: 'Utwórz nowy link' }).click();
   const newOrganizerLink = await panel.getByLabel('Kopiuj link organizatora').inputValue();
   expect(newOrganizerLink).toMatch(/\/o\/[A-Za-z0-9_-]{43}$/);

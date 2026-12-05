@@ -23,6 +23,15 @@
     </div>
   </div>
 
+  <div class="flex flex-col gap-2">
+    <app-copy-link [url]="link()" [label]="t('copyLink')" />
+    @if (canShare) {
+      <button hlmBtn variant="secondary" type="button" class="self-start" (click)="share()">
+        {{ t('share') }}
+      </button>
+    }
+  </div>
+
   @if (started()) {
     <p class="text-muted-foreground">{{ t('started') }}</p>
   } @else if (editing()) {
@@ -44,25 +53,6 @@
       </div>
     </form>
   } @else {
-    <form class="flex flex-col gap-2" novalidate [formGroup]="addForm" (ngSubmit)="add()">
-      <label for="qp-name">{{ t('addName') }}</label>
-      <div class="flex flex-col gap-2 sm:flex-row">
-        <input
-          id="qp-name"
-          class="form-input min-w-0 flex-1"
-          maxlength="40"
-          autocomplete="off"
-          formControlName="name"
-          aria-describedby="qp-name-hint"
-          [attr.aria-invalid]="name.invalid && name.touched"
-        />
-        <button hlmBtn type="submit" variant="secondary" [disabled]="busy()">
-          {{ t('add') }}
-        </button>
-      </div>
-      <p id="qp-name-hint" class="text-sm text-muted-foreground">{{ t('addHint') }}</p>
-    </form>
-
     <div class="flex flex-wrap gap-2">
       <button hlmBtn variant="secondary" type="button" [disabled]="busy()" (click)="startEditing()">
         {{ t('edit') }}
@@ -117,15 +107,18 @@
         </button>
       </div>
     } @else {
-      <button
-        hlmBtn
-        variant="ghost"
-        type="button"
-        class="self-start"
-        (click)="confirmingRenewal.set(true)"
-      >
-        {{ t('renew') }}
-      </button>
+      <div class="flex flex-col items-start gap-1">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          aria-describedby="qp-renew-hint"
+          (click)="confirmingRenewal.set(true)"
+        >
+          {{ t('renew') }}
+        </button>
+        <p id="qp-renew-hint" class="text-sm text-muted-foreground">{{ t('renewHint') }}</p>
+      </div>
     }
   </div>
 

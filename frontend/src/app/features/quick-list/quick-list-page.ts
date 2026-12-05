@@ -1,7 +1,6 @@
 import {
   Component,
   computed,
-  DOCUMENT,
   effect,
   inject,
   input,
@@ -19,6 +18,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { catchError, map, type Observable, of } from 'rxjs';
 import {
+  AddToQuickListDocument,
   QuickListDocument,
   type QuickListFieldsFragment,
   RemoveFromQuickListDocument,
@@ -26,9 +26,7 @@ import {
   WithdrawFromQuickListDocument,
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
-import { CopyLink } from '../../shared/copy-link/copy-link';
 import { HumanCheck } from '../../shared/human-check/human-check';
-import { playerLink } from './links';
 import { formatMatchDate } from './match-date';
 import { OrganizerPanel } from './organizer-panel';
 
@@ -37,7 +35,8 @@ type Signup = QuickListFieldsFragment['match']['signups'][number];
 /**
  * The page behind the public link (`/m/<token>`): the current date, who is on the list and on the waiting list,
  * signing up with a name and withdrawing this browser's own entries. The browser is recognized by its cookie; a
- * browser that manages the list also gets the organizer panel and removes any entry.
+ * browser that manages the list also gets the organizer panel, removes any entry, and adds people with the same form
+ * but without the anti-bot check and the per-browser limit, also when the sign-ups are closed.
  */
 @Component({
   selector: 'app-quick-list-page',
@@ -47,7 +46,6 @@ type Signup = QuickListFieldsFragment['match']['signups'][number];
     RouterLink,
     HlmButton,
     ApiError,
-    CopyLink,
     HumanCheck,
     NgTemplateOutlet,
     OrganizerPanel,
@@ -57,7 +55,6 @@ type Signup = QuickListFieldsFragment['match']['signups'][number];
 export class QuickListPage {
   private readonly apollo = inject(Apollo);
   private readonly transloco = inject(TranslocoService);
-  private readonly document = inject(DOCUMENT);
   private readonly humanCheck = viewChild(HumanCheck);
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
@@ -99,13 +96,16 @@ export class QuickListPage {
     const list = this.list();
     return list ? new Date(list.match.startsAt).getTime() <= Date.now() : false;
   });
-  protected readonly open = computed(() => !this.started() && !this.list()?.match.signupsClosed);
+  protected readonly organizer = computed(() => this.list()?.organizer ?? false);
+  protected readonly closed = computed(() => this.list()?.match.signupsClosed ?? false);
+  /** The sign-up form is there: until the kick-off, for players only while the sign-ups are open. */
+  protected readonly canAdd = computed(
+    () => !this.started() && (this.organizer() || !this.closed()),
+  );
   protected readonly full = computed(() => {
     const list = this.list();
     return list ? this.confirmed().length >= list.match.signupLimit : false;
   });
-  protected readonly link = computed(() => playerLink(this.document.location.origin, this.token()));
-  protected readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
   protected readonly name = new FormControl('', {
     nonNullable: true,
@@ -141,6 +141,10 @@ export class QuickListPage {
       this.waitingForCheck.set(false);
       return;
     }
+    if (this.organizer()) {
+      this.add(name);
+      return;
+    }
     if (!token) {
       this.waitingForCheck.set(true);
       return;
@@ -158,6 +162,20 @@ export class QuickListPage {
         humanCheck?.reset();
       },
       () => humanCheck?.reset(),
+    );
+  }
+
+  /** The organizer adds anybody: no anti-bot check, no per-browser limit; only the organizer removes the entry. */
+  private add(name: string): void {
+    this.run(
+      this.apollo
+        .mutate({
+          mutation: AddToQuickListDocument,
+          fetchPolicy: 'no-cache',
+          variables: { token: this.token(), name },
+        })
+        .pipe(map((result) => result.data?.addToQuickList ?? null)),
+      () => this.name.reset(),
     );
   }
 
@@ -196,13 +214,6 @@ export class QuickListPage {
   protected updated(list: QuickListFieldsFragment): void {
     this.list.set(list);
     this.actionError.set(null);
-  }
-
-  protected share(): void {
-    const list = this.list();
-    navigator
-      .share({ title: list ? `${list.match.venue} — ${this.when()}` : undefined, url: this.link() })
-      .catch(() => undefined);
   }
 
   private signups(): readonly Signup[] {

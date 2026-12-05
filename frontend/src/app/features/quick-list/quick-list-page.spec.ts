@@ -4,6 +4,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
 import {
+  AddToQuickListDocument,
   QuickListDocument,
   RemoveFromQuickListDocument,
   SignUpForQuickListDocument,
@@ -133,25 +134,55 @@ describe('QuickListPage', () => {
     );
   });
 
-  it('shows the organizer panel and hides the sign-up form when sign-ups are closed', async () => {
-    const fixture = await render(quickList({ organizer: true, match: { signupsClosed: true } }));
+  it('hides the sign-up form from players when sign-ups are closed', async () => {
+    const fixture = await render(quickList({ match: { signupsClosed: true } }));
     const page = fixture.nativeElement as HTMLElement;
 
-    expect(page.querySelector('[data-testid="organizer-panel"]')?.textContent).toContain(
-      'Otwórz zapisy',
-    );
     expect(page.querySelector('#ql-name')).toBeNull();
     expect(page.querySelector('[data-testid="closed"]')?.textContent).toContain(
       'Zapisy są zamknięte.',
     );
   });
 
-  it('shows players no panel and no removing', async () => {
+  it('lets the organizer add people without the anti-bot check, also when sign-ups are closed', async () => {
+    const fixture = await render(quickList({ organizer: true, match: { signupsClosed: true } }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('[data-testid="organizer-panel"]')?.textContent).toContain(
+      'Otwórz zapisy',
+    );
+    expect(page.querySelector('[data-testid="closed"]')?.textContent).toContain(
+      'zamknięte dla graczy',
+    );
+    expect(page.querySelector('app-human-check')).toBeNull();
+    expect(page.textContent).not.toContain('max 3 osoby');
+
+    const input = page.querySelector<HTMLInputElement>('#ql-name')!;
+    input.value = ' Kuba ';
+    input.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+
+    const operation = apollo.expectOne(AddToQuickListDocument);
+    expect(operation.operation.variables).toEqual({ token: 'k7Qx2vLp9aBc', name: 'Kuba' });
+    operation.flushData({
+      addToQuickList: quickList({
+        organizer: true,
+        match: { signupsClosed: true, signups: [signup({ name: 'Kuba' })] },
+      }),
+    });
+    await settle(fixture);
+
+    expect(page.querySelector('[data-testid="confirmed"]')?.textContent).toContain('Kuba');
+    expect(input.value).toBe('');
+  });
+
+  it('shows players no panel, no link to copy and no removing', async () => {
     const fixture = await render(quickList({ match: { signups: [signup({ name: 'Anna' })] } }));
     const page = fixture.nativeElement as HTMLElement;
 
     expect(page.querySelector('[data-testid="organizer-panel"]')).toBeNull();
     expect(page.querySelector('li button')).toBeNull();
+    expect(page.querySelector('app-copy-link')).toBeNull();
   });
 
   it('lets the organizer remove an entry after confirming', async () => {

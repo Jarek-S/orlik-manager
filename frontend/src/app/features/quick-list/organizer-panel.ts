@@ -1,11 +1,11 @@
-import { Component, DOCUMENT, inject, input, output, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { Component, computed, DOCUMENT, inject, input, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map, type Observable } from 'rxjs';
 import {
-  AddToQuickListDocument,
   CloseQuickListSignupsDocument,
   type QuickListFieldsFragment,
   RenewQuickListOrganizerLinkDocument,
@@ -13,19 +13,19 @@ import {
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { CopyLink } from '../../shared/copy-link/copy-link';
-import { organizerLink } from './links';
-import { dayOf } from './match-date';
+import { organizerLink, playerLink } from './links';
+import { dayOf, formatMatchDate } from './match-date';
 import {
   MatchDetailsFields,
   matchDetailsControls,
   matchDetailsInput,
-  notBlank,
 } from './match-details-fields';
 
 /**
- * What the organizer does with the list (the browser manages it — `QuickList.organizer`): add a person by name,
- * close or open the sign-ups, change the details and get a new organizer link. Removing entries is at the entries
- * themselves, on the page. Each change gives the whole list back through `changed`.
+ * What the organizer does with the list (the browser manages it — `QuickList.organizer`): send the link to the
+ * players, close or open the sign-ups, change the details and get a new organizer link. Adding people (the page's sign-up form, without limits
+ * for the organizer) and removing entries are on the page itself. Each change gives the whole list back through
+ * `changed`.
  */
 @Component({
   selector: 'app-organizer-panel',
@@ -42,20 +42,22 @@ import {
 export class OrganizerPanel {
   private readonly apollo = inject(Apollo);
   private readonly origin = inject(DOCUMENT).location.origin;
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
 
   readonly list = input.required<QuickListFieldsFragment>();
   /** The match has started: the list cannot be changed any more. */
   readonly started = input(false);
   readonly changed = output<QuickListFieldsFragment>();
 
+  /** The link for players: copy it or share it (the phone's share sheet, where there is one). */
+  protected readonly link = computed(() => playerLink(this.origin, this.list().token));
+  protected readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+
   protected readonly busy = signal(false);
   protected readonly error = signal<unknown>(null);
-
-  protected readonly name = new FormControl('', {
-    nonNullable: true,
-    validators: [notBlank, Validators.maxLength(40)],
-  });
-  protected readonly addForm = new FormGroup({ name: this.name });
 
   protected readonly editing = signal(false);
   protected readonly editForm = new FormGroup(matchDetailsControls());
@@ -64,21 +66,14 @@ export class OrganizerPanel {
   /** The new organizer link — shown once, like after creating the list. */
   protected readonly renewedLink = signal<string | null>(null);
 
-  protected add(): void {
-    if (this.name.invalid) {
-      this.name.markAsTouched();
-      return;
-    }
-    this.run(
-      this.apollo
-        .mutate({
-          mutation: AddToQuickListDocument,
-          fetchPolicy: 'no-cache',
-          variables: { token: this.list().token, name: this.name.value.trim() },
-        })
-        .pipe(map((result) => result.data?.addToQuickList)),
-      () => this.name.reset(),
-    );
+  protected share(): void {
+    const match = this.list().match;
+    navigator
+      .share({
+        title: `${match.venue} — ${formatMatchDate(match.startsAt, this.lang())}`,
+        url: this.link(),
+      })
+      .catch(() => undefined);
   }
 
   protected closeSignups(closed: boolean): void {

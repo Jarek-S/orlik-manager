@@ -27,15 +27,6 @@
         <app-organizer-panel [list]="list" [started]="started()" (changed)="updated($event)" />
       }
 
-      <div class="flex flex-col gap-2">
-        <app-copy-link [url]="link()" [label]="t('page.copyLink')" variant="secondary" />
-        @if (canShare) {
-          <button hlmBtn variant="secondary" type="button" class="self-start" (click)="share()">
-            {{ t('page.share') }}
-          </button>
-        }
-      </div>
-
       <div>
         <h2 class="mb-2 flex items-baseline justify-between text-lg font-semibold">
           {{ t('page.confirmed') }}
@@ -81,30 +72,35 @@
         </div>
       }
 
-      @if (open()) {
+      @if (canAdd()) {
         <form class="flex flex-col gap-3" novalidate [formGroup]="signUpForm" (ngSubmit)="signUp()">
+          @if (closed()) {
+            <p class="font-medium" data-testid="closed">{{ t('page.closedForPlayers') }}</p>
+          }
           <div class="flex flex-col gap-1">
             <label for="ql-name">{{ t('page.name') }}</label>
             <input
               id="ql-name"
               class="form-input"
               maxlength="40"
-              autocomplete="given-name"
               formControlName="name"
-              aria-describedby="ql-browser-limit"
-              [placeholder]="t('page.namePlaceholder')"
+              aria-describedby="ql-name-hint"
+              [attr.autocomplete]="organizer() ? 'off' : 'given-name'"
+              [placeholder]="organizer() ? '' : t('page.namePlaceholder')"
               [attr.aria-invalid]="name.invalid && name.touched"
             />
           </div>
           @if (full()) {
             <p class="text-sm text-muted-foreground">{{ t('page.full') }}</p>
           }
-          <app-human-check [waiting]="waitingForCheck()" />
+          @if (!organizer()) {
+            <app-human-check [waiting]="waitingForCheck()" />
+          }
           <button hlmBtn type="submit" class="self-start" [disabled]="busy()">
             {{ t('page.signUp') }}
           </button>
-          <p id="ql-browser-limit" class="text-sm text-muted-foreground">
-            {{ t('page.browserLimit') }}
+          <p id="ql-name-hint" class="text-sm text-muted-foreground">
+            {{ organizer() ? t('page.organizerHint') : t('page.browserLimit') }}
           </p>
           <p class="text-sm text-muted-foreground">
             {{ t('page.privacyNote') }}
