@@ -28,6 +28,9 @@ import pl.net.orlik.quicklist.internal.QuickLists;
 @Controller
 class QuickListController {
 
+    /** Fewer is no match worth a list (decision 2026-12-05); older lists may have fewer, the database allows any. */
+    static final int MIN_PLACES = 8;
+
     private final QuickLists quickLists;
 
     QuickListController(QuickLists quickLists) {
@@ -38,7 +41,7 @@ class QuickListController {
             @NotNull LocalDate date,
             @NotNull LocalTime time,
             @NotBlank @Size(max = 120) String venue,
-            @Min(2) @Max(50) int signupLimit,
+            @Min(MIN_PLACES) @Max(50) int signupLimit,
             @Size(max = 500) String note,
             boolean repeatsWeekly,
             @Size(max = 40) String organizerName,
@@ -50,7 +53,7 @@ class QuickListController {
             @NotNull LocalDate date,
             @NotNull LocalTime time,
             @NotBlank @Size(max = 120) String venue,
-            @Min(2) @Max(50) int signupLimit,
+            @Min(MIN_PLACES) @Max(50) int signupLimit,
             @Size(max = 500) String note,
             boolean repeatsWeekly) {
     }

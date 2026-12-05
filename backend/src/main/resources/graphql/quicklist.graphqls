@@ -63,7 +63,7 @@ input CreateQuickListInput {
     time: LocalTime!
     "Place, up to 120 characters."
     venue: String!
-    "Places on the list (2–50); later sign-ups go to the waiting list."
+    "Places on the list (8–50); later sign-ups go to the waiting list."
     signupLimit: Int!
     "Up to 500 characters."
     note: String

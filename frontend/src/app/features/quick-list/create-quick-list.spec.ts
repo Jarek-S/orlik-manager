@@ -67,7 +67,7 @@ describe('CreateQuickList', () => {
         date: '2099-12-01',
         time: '20:00',
         venue: 'Orlik Słoneczna',
-        signupLimit: 12,
+        signupLimit: 14,
         note: null,
         repeatsWeekly: false,
         organizerName: 'Marek',

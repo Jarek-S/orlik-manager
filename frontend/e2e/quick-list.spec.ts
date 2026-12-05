@@ -77,11 +77,18 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   page: organizer,
   browser,
 }) => {
-  const { playerLink, organizerLink } = await createList(organizer, 'Orlik E2E', 3, 'Marek');
+  const { playerLink, organizerLink } = await createList(organizer, 'Orlik E2E', 8, 'Marek');
   await expect(organizer.getByTestId('organizer-panel')).toBeVisible();
   await expect(organizer.getByTestId('when')).toContainText('20:30');
   await expect(organizer.getByTestId('confirmed')).toContainText('Marek');
   await expect(organizer.getByRole('button', { name: 'Wypisz' })).toHaveCount(1);
+
+  // Five more from the organizer (no anti-bot check): two places left for the players
+  for (const name of ['Ola', 'Piotr', 'Kuba', 'Tomek', 'Ewa']) {
+    await organizer.getByLabel('Imię', { exact: true }).fill(name);
+    await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
+    await expect(organizer.getByTestId('confirmed')).toContainText(name);
+  }
 
   const anna = await newPerson(browser);
   await anna.goto(playerLink);
@@ -97,7 +104,7 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   await expect(jan.getByTestId('confirmed')).toContainText('Jan');
   await expect(jan.getByTestId('waitlist')).toContainText('Kolega Jana');
   await expect(jan.getByTestId('confirmed')).toContainText('Marek');
-  await expect(jan.getByTestId('places')).toContainText('3 / 3');
+  await expect(jan.getByTestId('places')).toContainText('8 / 8');
 
   // Anna sees "withdraw" only at her own entry, and her place goes to the first on the waiting list
   await anna.reload();
@@ -118,7 +125,7 @@ test('organizer adds and removes people, edits the list, closes sign-ups, picks 
   page: organizer,
   browser,
 }) => {
-  const { playerLink, organizerLink } = await createList(organizer, 'Orlik Panel', 2);
+  const { playerLink, organizerLink } = await createList(organizer, 'Orlik Panel', 8);
   const panel = organizer.getByTestId('organizer-panel');
 
   // Someone without a phone, added by the organizer with the same form as players but without the anti-bot check:
@@ -142,12 +149,12 @@ test('organizer adds and removes people, edits the list, closes sign-ups, picks 
   // A new place and a bigger limit are what the players see
   await panel.getByRole('button', { name: 'Edytuj listę' }).click();
   await panel.getByLabel('Miejsce', { exact: true }).fill('Orlik Leśna');
-  await panel.getByLabel('Liczba miejsc', { exact: true }).fill('4');
+  await panel.getByLabel('Liczba miejsc', { exact: true }).fill('10');
   await panel.getByRole('button', { name: 'Zapisz zmiany' }).click();
   await expect(organizer.getByRole('heading', { name: 'Orlik Leśna' })).toBeVisible();
   await anna.reload();
   await expect(anna.getByRole('heading', { name: 'Orlik Leśna' })).toBeVisible();
-  await expect(anna.getByTestId('places')).toContainText('1 / 4');
+  await expect(anna.getByTestId('places')).toContainText('1 / 10');
 
   await panel.getByRole('button', { name: 'Zamknij zapisy' }).click();
   await expect(panel.getByRole('button', { name: 'Otwórz zapisy' })).toBeVisible();

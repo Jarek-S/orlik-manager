@@ -34,7 +34,7 @@ export function matchDetailsControls(
     date: null,
     time: '20:00',
     venue: '',
-    signupLimit: 12,
+    signupLimit: 14,
     note: '',
     repeatsWeekly: false,
   },
@@ -48,7 +48,7 @@ export function matchDetailsControls(
     }),
     signupLimit: new FormControl(value.signupLimit, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(2), Validators.max(50)],
+      validators: [Validators.required, Validators.min(8), Validators.max(50)],
     }),
     note: new FormControl(value.note, {
       nonNullable: true,
@@ -154,7 +154,7 @@ export function matchDetailsInput(value: MatchDetailsValue) {
         <input
           class="form-input w-28"
           type="number"
-          min="2"
+          min="8"
           max="50"
           formControlName="signupLimit"
           [id]="id('limit')"

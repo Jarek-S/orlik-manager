@@ -107,7 +107,7 @@ class QuickListApiTests {
     @Test
     void organizerWhoPlaysIsTheFirstEntryAndMayWithdrawIt() {
         TestBrowser organizer = browser();
-        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 2);
+        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 8);
         input.put("organizerName", " Marek ");
 
         TestBrowser.Response created = organizer.execute(CREATE, Map.of("input", input)).withoutErrors();
@@ -124,7 +124,7 @@ class QuickListApiTests {
 
     @Test
     void organizerWhoDoesNotPlayLeavesTheListEmpty() {
-        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 2);
+        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 8);
         input.put("organizerName", "  ");
 
         assertThat(browser().execute(CREATE, Map.of("input", input)).withoutErrors()
@@ -291,12 +291,14 @@ class QuickListApiTests {
     @Test
     void organizerChangesTheDetailsAndTheLimitMovesPeople() {
         TestBrowser organizer = browser();
-        String token = createList(organizer, 3).token();
-        for (String name : List.of("Anna", "Jan", "Ola", "Piotr")) {
-            signUp(browser(), token, name);
+        String token = createList(organizer, 9).token();
+        List<String> names = List.of("Anna", "Jan", "Ola", "Piotr", "Kuba", "Tomek", "Bartek", "Marek", "Ewa",
+                "Zosia");
+        for (String name : names) {
+            organizer.execute(ADD, Map.of("token", token, "name", name)).withoutErrors();
         }
         LocalDate later = LocalDate.now(PlatformTime.ZONE).plusDays(9);
-        Map<String, Object> smaller = updateInput(token, 2);
+        Map<String, Object> smaller = updateInput(token, 8);
         smaller.put("date", later.toString());
         smaller.put("time", "18:30");
         smaller.put("venue", " Orlik Leśna ");
@@ -311,22 +313,25 @@ class QuickListApiTests {
         assertThat(updated.<String>read("$.data.updateQuickList.match.venue")).isEqualTo("Orlik Leśna");
         assertThat(updated.<String>read("$.data.updateQuickList.match.note")).isNull();
         assertThat(updated.<List<String>>read("$.data.updateQuickList.match.signups[*].name"))
-                .containsExactly("Anna", "Jan", "Ola", "Piotr");
+                .containsExactlyElementsOf(names);
         assertThat(updated.<List<String>>read("$.data.updateQuickList.match.signups[*].status"))
-                .containsExactly("CONFIRMED", "CONFIRMED", "WAITLIST", "WAITLIST");
+                .containsExactly("CONFIRMED", "CONFIRMED", "CONFIRMED", "CONFIRMED", "CONFIRMED", "CONFIRMED",
+                        "CONFIRMED", "CONFIRMED", "WAITLIST", "WAITLIST");
         assertThat(updated.<List<Integer>>read("$.data.updateQuickList.match.signups[*].waitlistPosition"))
-                .containsExactly(null, null, 1, 2);
+                .containsExactly(null, null, null, null, null, null, null, null, 1, 2);
 
-        TestBrowser.Response bigger = organizer.execute(UPDATE, Map.of("input", updateInput(token, 4)))
+        TestBrowser.Response bigger = organizer.execute(UPDATE, Map.of("input", updateInput(token, 10)))
                 .withoutErrors();
         assertThat(bigger.<List<String>>read("$.data.updateQuickList.match.signups[*].status"))
-                .containsExactly("CONFIRMED", "CONFIRMED", "CONFIRMED", "CONFIRMED");
+                .containsOnly("CONFIRMED").hasSize(10);
 
-        Map<String, Object> past = updateInput(token, 4);
+        Map<String, Object> past = updateInput(token, 10);
         past.put("date", LocalDate.now(PlatformTime.ZONE).minusDays(1).toString());
         assertThat(organizer.execute(UPDATE, Map.of("input", past)).errorCode())
                 .isEqualTo("MATCH_DATE_OUT_OF_RANGE");
         assertThat(organizer.execute(UPDATE, Map.of("input", updateInput(token, 51))).errorCode())
+                .isEqualTo("INVALID_INPUT");
+        assertThat(organizer.execute(UPDATE, Map.of("input", updateInput(token, 7))).errorCode())
                 .isEqualTo("INVALID_INPUT");
         assertThat(organizer.execute(ADD, Map.of("token", token, "name", " ")).errorCode())
                 .isEqualTo("INVALID_INPUT");
@@ -493,7 +498,7 @@ class QuickListApiTests {
     @Test
     void invalidInputIsRefused() {
         LocalDate date = LocalDate.now(PlatformTime.ZONE).plusDays(3);
-        Map<String, Object> tooSmall = input(date, 1);
+        Map<String, Object> tooSmall = input(date, 7);
         Map<String, Object> longVenue = input(date, 10);
         longVenue.put("venue", "x".repeat(121));
 
@@ -529,10 +534,18 @@ class QuickListApiTests {
         return createList(browser(), limit);
     }
 
+    /**
+     * A list for a week from now. A limit below the API's minimum of 8 is set in the database afterwards, like a
+     * list created before that minimum: tests of places and the waiting list stay short.
+     */
     private Created createList(TestBrowser organizer, int limit) {
-        TestBrowser.Response created = organizer
-                .execute(CREATE, Map.of("input", input(LocalDate.now(PlatformTime.ZONE).plusDays(7), limit)))
+        TestBrowser.Response created = organizer.execute(CREATE,
+                Map.of("input", input(LocalDate.now(PlatformTime.ZONE).plusDays(7), Math.max(limit, 8))))
                 .withoutErrors();
+        if (limit < 8) {
+            jdbc.sql("update match set signup_limit = ? where id = ?::uuid")
+                    .params(limit, created.<String>read("$.data.createQuickList.list.match.id")).update();
+        }
         return new Created(created.read("$.data.createQuickList.list.token"),
                 created.read("$.data.createQuickList.organizerToken"));
     }
