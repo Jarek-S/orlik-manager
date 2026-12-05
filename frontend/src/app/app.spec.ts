@@ -43,11 +43,11 @@ describe('App', () => {
     expect(page.querySelector('header')?.textContent).toContain('Orlik Manager');
   });
 
-  it('links the privacy policy and the terms in the footer', async () => {
+  it('links the privacy policy, the terms and the contact address in the footer', async () => {
     const page = await render();
     const links = [...page.querySelectorAll('footer a')].map((link) => link.getAttribute('href'));
 
-    expect(links).toEqual(['/privacy', '/terms']);
+    expect(links).toEqual(['/privacy', '/terms', 'mailto:jarek@orlik.net.pl']);
   });
 
   it('offers signing in to a visitor', async () => {
