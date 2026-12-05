@@ -9,7 +9,7 @@
   },
   "home": {
     "quickListIntro": "A match list without an account — players sign up themselves from a link.",
-    "createQuickList": "Create a quick list"
+    "createQuickList": "Create a player list"
   },
   "quickList": {
     "form": {
@@ -17,7 +17,7 @@
       "limitRange": "From 2 to 50 places."
     },
     "create": {
-      "title": "New quick list",
+      "title": "New player list",
       "intro": "No account, no sign-in. You get a link for players and a separate organizer link.",
       "date": "Day",
       "pickDate": "Pick a day",

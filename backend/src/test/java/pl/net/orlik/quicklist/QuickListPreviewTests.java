@@ -49,7 +49,7 @@ class QuickListPreviewTests {
                 .contains("<html lang=\"pl\">")
                 .contains("<meta property=\"og:title\" content=\"Orlik Słoneczna — ")
                 .contains(day + ", 20:00\">")
-                .contains("<meta property=\"og:description\" content=\"Szybka lista: wolne 9 z 10 miejsc.")
+                .contains("<meta property=\"og:description\" content=\"Lista graczy: wolne 9 z 10 miejsc.")
                 .contains("<meta property=\"og:url\" content=\"http://localhost:4200/m/" + token + "\">")
                 .contains("<meta property=\"og:image\" content=\"http://localhost:4200/images/og-image.jpg\">")
                 .doesNotContain("Anna")
@@ -62,9 +62,9 @@ class QuickListPreviewTests {
 
         assertThat(preview(token, "en-US,en;q=0.9")).body().asString()
                 .contains("<html lang=\"en\">")
-                .contains("Quick list: 2 of 2 places free.");
-        assertThat(preview(token, "de")).body().asString().contains("Schnellliste: 2 von 2 Plätzen frei.");
-        assertThat(preview(token, "fr-FR")).body().asString().contains("Szybka lista: wolne 2 z 2 miejsc.");
+                .contains("Player list: 2 of 2 places free.");
+        assertThat(preview(token, "de")).body().asString().contains("Spielerliste: 2 von 2 Plätzen frei.");
+        assertThat(preview(token, "fr-FR")).body().asString().contains("Lista graczy: wolne 2 z 2 miejsc.");
     }
 
     @Test
@@ -77,7 +77,7 @@ class QuickListPreviewTests {
         jdbc.sql("UPDATE match SET signups_closed = true WHERE id = "
                 + "(SELECT match_id FROM quick_list_match m JOIN quick_list l ON l.id = m.quick_list_id "
                 + "WHERE l.public_token = ?)").param(token).update();
-        assertThat(preview(token, null)).body().asString().contains("Szybka lista: zapisy są zamknięte.");
+        assertThat(preview(token, null)).body().asString().contains("Lista graczy: zapisy są zamknięte.");
     }
 
     @Test

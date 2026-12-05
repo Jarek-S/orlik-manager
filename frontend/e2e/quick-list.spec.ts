@@ -51,7 +51,7 @@ async function createList(
   organizerName?: string,
 ): Promise<Links> {
   await organizer.goto('/');
-  await organizer.getByRole('link', { name: 'Utwórz szybką listę' }).click();
+  await organizer.getByRole('link', { name: 'Utwórz listę graczy' }).click();
   await pickDayInAWeek(organizer);
   await organizer.getByLabel('Godzina', { exact: true }).click();
   await organizer.getByRole('option', { name: '20:30' }).click();

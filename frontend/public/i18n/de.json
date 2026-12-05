@@ -9,7 +9,7 @@
   },
   "home": {
     "quickListIntro": "Eine Spielliste ohne Konto – die Spieler tragen sich selbst über einen Link ein.",
-    "createQuickList": "Schnellliste erstellen"
+    "createQuickList": "Spielerliste erstellen"
   },
   "quickList": {
     "form": {
@@ -17,7 +17,7 @@
       "limitRange": "2 bis 50 Plätze."
     },
     "create": {
-      "title": "Neue Schnellliste",
+      "title": "Neue Spielerliste",
       "intro": "Ohne Konto und ohne Anmeldung. Du bekommst einen Link für die Spieler und einen eigenen Organisator-Link.",
       "date": "Tag",
       "pickDate": "Tag wählen",

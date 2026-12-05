@@ -9,7 +9,7 @@
   },
   "home": {
     "quickListIntro": "Lista na mecz bez zakładania konta — gracze dopisują się sami z linku.",
-    "createQuickList": "Utwórz szybką listę"
+    "createQuickList": "Utwórz listę graczy"
   },
   "quickList": {
     "form": {
@@ -17,7 +17,7 @@
       "limitRange": "Od 2 do 50 miejsc."
     },
     "create": {
-      "title": "Nowa szybka lista",
+      "title": "Nowa lista graczy",
       "intro": "Bez konta i bez logowania. Dostaniesz link dla graczy i osobny link organizatora.",
       "date": "Dzień",
       "pickDate": "Wybierz dzień",
