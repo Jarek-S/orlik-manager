@@ -114,7 +114,7 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   await expect(coOrganizer.getByTestId('organizer-panel')).toBeVisible();
 });
 
-test('organizer adds and removes people, edits the list, closes sign-ups and replaces the link', async ({
+test('organizer adds and removes people, edits the list, closes sign-ups, picks the teams and replaces the link', async ({
   page: organizer,
   browser,
 }) => {
@@ -159,6 +159,28 @@ test('organizer adds and removes people, edits the list, closes sign-ups and rep
   await organizer.getByLabel('Imię', { exact: true }).fill('Bartek');
   await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
   await expect(organizer.getByTestId('confirmed')).toContainText('Bartek');
+
+  // Teams: the organizer splits the list and names a team; players see the teams only once published
+  const teams = organizer.getByTestId('teams-editor');
+  await teams.getByLabel('Nazwa drużyny 1', { exact: true }).fill('Biali');
+  await teams.getByLabel('Nazwa drużyny 1', { exact: true }).blur();
+  await teams.getByRole('button', { name: 'Kuba: Biali' }).click();
+  await expect(teams.getByRole('button', { name: 'Kuba: Biali' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await teams.getByRole('button', { name: 'Bartek: Drużyna 2' }).click();
+  await expect(teams.getByRole('button', { name: 'Bartek: Drużyna 2' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await anna.reload();
+  await expect(anna.getByTestId('confirmed')).toContainText('Bartek');
+  await expect(anna.getByTestId('lineups')).toBeHidden();
+  await teams.getByRole('button', { name: 'Opublikuj składy' }).click();
+  await expect(teams.getByRole('button', { name: 'Ukryj składy' })).toBeVisible();
+  await anna.reload();
+  await expect(anna.getByTestId('lineups')).toContainText(/Biali.*Kuba.*Drużyna 2.*Bartek/s);
 
   // A co-organizer loses the panel when the organizer replaces the link; the old link stops working
   const coOrganizer = await newPerson(browser);

@@ -28,7 +28,9 @@ import {
 import { ApiError } from '../../shared/api-error/api-error';
 import { HumanCheck } from '../../shared/human-check/human-check';
 import { formatMatchDate } from './match-date';
+import { Lineups } from './lineups';
 import { OrganizerPanel } from './organizer-panel';
+import { TeamsEditor } from './teams-editor';
 
 type Signup = QuickListFieldsFragment['match']['signups'][number];
 
@@ -49,6 +51,8 @@ type Signup = QuickListFieldsFragment['match']['signups'][number];
     HumanCheck,
     NgTemplateOutlet,
     OrganizerPanel,
+    TeamsEditor,
+    Lineups,
   ],
   templateUrl: './quick-list-page.html',
 })
@@ -210,7 +214,7 @@ export class QuickListPage {
     );
   }
 
-  /** A change from the organizer panel. */
+  /** A change from the organizer panel or the teams editor. */
   protected updated(list: QuickListFieldsFragment): void {
     this.list.set(list);
     this.actionError.set(null);

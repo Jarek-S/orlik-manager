@@ -11,12 +11,18 @@ fragment QuickListFields on QuickList {
     signupLimit
     note
     signupsClosed
+    lineupsPublished
+    teams {
+      side
+      name
+    }
     signups {
       id
       name
       status
       waitlistPosition
       mine
+      team
     }
   }
 }
@@ -80,4 +86,34 @@ mutation CloseQuickListSignups($token: String!, $closed: Boolean!) {
 
 mutation RenewQuickListOrganizerLink($token: String!) {
   renewQuickListOrganizerLink(token: $token)
+}
+
+mutation AssignQuickListTeam($token: String!, $signupId: UUID!, $side: TeamSide) {
+  assignQuickListTeam(token: $token, signupId: $signupId, side: $side) {
+    ...QuickListFields
+  }
+}
+
+mutation DrawQuickListTeams($token: String!) {
+  drawQuickListTeams(token: $token) {
+    ...QuickListFields
+  }
+}
+
+mutation ClearQuickListTeams($token: String!) {
+  clearQuickListTeams(token: $token) {
+    ...QuickListFields
+  }
+}
+
+mutation RenameQuickListTeam($token: String!, $side: TeamSide!, $name: String) {
+  renameQuickListTeam(token: $token, side: $side, name: $name) {
+    ...QuickListFields
+  }
+}
+
+mutation PublishQuickListLineups($token: String!, $published: Boolean!) {
+  publishQuickListLineups(token: $token, published: $published) {
+    ...QuickListFields
+  }
 }

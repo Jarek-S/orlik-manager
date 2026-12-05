@@ -12,7 +12,7 @@ import {
 } from '../../core/graphql/generated';
 import { provideFakeTurnstile, TEST_HUMAN_CHECK_TOKEN } from '../../shared/human-check/testing';
 import { QuickListPage } from './quick-list-page';
-import { quickList, signup } from './quick-list.testing';
+import { quickList, signup, teams } from './quick-list.testing';
 
 describe('QuickListPage', () => {
   let apollo: ApolloTestingController;
@@ -183,6 +183,33 @@ describe('QuickListPage', () => {
     expect(page.querySelector('[data-testid="organizer-panel"]')).toBeNull();
     expect(page.querySelector('li button')).toBeNull();
     expect(page.querySelector('app-copy-link')).toBeNull();
+  });
+
+  it('shows players the teams only once they are published', async () => {
+    const hidden = await render(quickList({ match: { signups: [signup({ name: 'Anna' })] } }));
+    expect(
+      (hidden.nativeElement as HTMLElement).querySelector('[data-testid="lineups"]'),
+    ).toBeNull();
+    expect((hidden.nativeElement as HTMLElement).querySelector('app-teams-editor')).toBeNull();
+    hidden.destroy();
+
+    const fixture = await render(
+      quickList({
+        match: {
+          lineupsPublished: true,
+          teams: teams('Biali'),
+          signups: [signup({ name: 'Anna', team: 'AWAY' }), signup({ name: 'Jan', team: 'HOME' })],
+        },
+      }),
+    );
+    const members = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="lineups"] h3 + ul'),
+    ].map((list) => list.textContent?.trim());
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="lineups"]')?.textContent,
+    ).toMatch(/Biali.*Drużyna 2/s);
+    expect(members).toEqual(['Jan', 'Anna']);
   });
 
   it('lets the organizer remove an entry after confirming', async () => {

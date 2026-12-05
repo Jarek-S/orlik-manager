@@ -20,6 +20,7 @@ import pl.net.orlik.common.PlatformTime;
 import pl.net.orlik.common.graphql.Visitor;
 import pl.net.orlik.match.MatchDetails;
 import pl.net.orlik.match.MatchView;
+import pl.net.orlik.match.TeamSide;
 import pl.net.orlik.quicklist.internal.QuickListView;
 import pl.net.orlik.quicklist.internal.QuickLists;
 
@@ -125,6 +126,36 @@ class QuickListController {
     String renewQuickListOrganizerLink(@Argument String token,
             @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
         return quickLists.renewOrganizerLink(token, visitor);
+    }
+
+    @MutationMapping
+    QuickListView assignQuickListTeam(@Argument String token, @Argument UUID signupId, @Argument TeamSide side,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.assignToTeam(token, signupId, side, visitor);
+    }
+
+    @MutationMapping
+    QuickListView drawQuickListTeams(@Argument String token,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.drawTeams(token, visitor);
+    }
+
+    @MutationMapping
+    QuickListView clearQuickListTeams(@Argument String token,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.clearTeams(token, visitor);
+    }
+
+    @MutationMapping
+    QuickListView renameQuickListTeam(@Argument String token, @Argument @NotNull TeamSide side,
+            @Argument @Size(max = 30) String name, @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.renameTeam(token, side, name, visitor);
+    }
+
+    @MutationMapping
+    QuickListView publishQuickListLineups(@Argument String token, @Argument boolean published,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.publishLineups(token, published, visitor);
     }
 
     /** The instant with the Polish offset of that day (+01:00 in winter, +02:00 in summer). */

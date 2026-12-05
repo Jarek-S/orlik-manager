@@ -100,6 +100,25 @@
     "legal": {
       "terms": "Terms of service",
       "privacy": "Privacy policy"
+    },
+    "teams": {
+      "title": "Teams",
+      "afterClosing": "You pick the teams once the sign-ups are closed.",
+      "defaultName": "Team {{n}}",
+      "nameLabel": "Name of team {{n}}",
+      "assignLabel": "{{name}}: {{team}}",
+      "draw": "Draw",
+      "clear": "Clear",
+      "clearQuestion": "Clear the teams? Everybody leaves the teams; the team names stay.",
+      "clearConfirm": "Yes, clear",
+      "clearCancel": "No",
+      "publish": "Publish the teams",
+      "hide": "Hide the teams",
+      "hiddenHint": "Players see the teams only once you publish them.",
+      "publishedHint": "The teams are published — players see every change at once.",
+      "noPlayers": "Nobody is on the list yet.",
+      "count": "{{count}}",
+      "empty": "Nobody in this team yet."
     }
   },
   "humanCheck": {
@@ -149,6 +168,8 @@
     "SIGNUPS_CLOSED": "The organizer has closed sign-ups.",
     "MATCH_STARTED": "The match has already started — you can no longer sign up or withdraw.",
     "BROWSER_SIGNUP_LIMIT": "One browser can add at most {{max}} people.",
+    "SIGNUPS_OPEN": "Teams can be picked only once the sign-ups are closed.",
+    "NOT_ON_THE_LIST": "Only people on the list, not on the waiting list, can be put into a team.",
     "MATCH_DATE_OUT_OF_RANGE": "The match must be in the future, at most {{maxDays}} days ahead.",
     "QUICK_LIST_EXPIRED": "This list has expired. You can create a new one.",
     "ORGANIZER_LINK_INVALID": "This organizer link is invalid or has been replaced by a new one.",

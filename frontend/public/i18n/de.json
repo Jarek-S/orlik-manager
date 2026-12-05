@@ -100,6 +100,25 @@
     "legal": {
       "terms": "Nutzungsbedingungen",
       "privacy": "Datenschutz"
+    },
+    "teams": {
+      "title": "Teams",
+      "afterClosing": "Die Teams teilst du ein, sobald die Anmeldung geschlossen ist.",
+      "defaultName": "Team {{n}}",
+      "nameLabel": "Name von Team {{n}}",
+      "assignLabel": "{{name}}: {{team}}",
+      "draw": "Auslosen",
+      "clear": "Leeren",
+      "clearQuestion": "Teams leeren? Alle verlassen die Teams, die Teamnamen bleiben.",
+      "clearConfirm": "Ja, leeren",
+      "clearCancel": "Nein",
+      "publish": "Teams veröffentlichen",
+      "hide": "Teams verbergen",
+      "hiddenHint": "Die Spieler sehen die Teams erst, wenn du sie veröffentlichst.",
+      "publishedHint": "Die Teams sind veröffentlicht – die Spieler sehen jede Änderung sofort.",
+      "noPlayers": "Es steht noch niemand auf der Liste.",
+      "count": "{{count}}",
+      "empty": "Noch niemand in diesem Team."
     }
   },
   "humanCheck": {
@@ -149,6 +168,8 @@
     "SIGNUPS_CLOSED": "Der Organisator hat die Anmeldung geschlossen.",
     "MATCH_STARTED": "Das Spiel hat schon begonnen – An- und Abmelden ist nicht mehr möglich.",
     "BROWSER_SIGNUP_LIMIT": "Von einem Browser aus kannst du höchstens {{max}} Personen eintragen.",
+    "SIGNUPS_OPEN": "Teams können erst eingeteilt werden, wenn die Anmeldung geschlossen ist.",
+    "NOT_ON_THE_LIST": "Nur Personen auf der Liste, nicht auf der Warteliste, können einem Team zugeteilt werden.",
     "MATCH_DATE_OUT_OF_RANGE": "Das Spiel muss in der Zukunft liegen, höchstens {{maxDays}} Tage im Voraus.",
     "QUICK_LIST_EXPIRED": "Diese Liste ist abgelaufen. Du kannst eine neue erstellen.",
     "ORGANIZER_LINK_INVALID": "Dieser Organisator-Link ist ungültig oder wurde durch einen neuen ersetzt.",

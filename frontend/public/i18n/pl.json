@@ -100,6 +100,25 @@
     "legal": {
       "terms": "Regulamin",
       "privacy": "Polityka prywatności"
+    },
+    "teams": {
+      "title": "Składy",
+      "afterClosing": "Składy ułożysz po zamknięciu zapisów.",
+      "defaultName": "Drużyna {{n}}",
+      "nameLabel": "Nazwa drużyny {{n}}",
+      "assignLabel": "{{name}}: {{team}}",
+      "draw": "Losuj",
+      "clear": "Wyczyść",
+      "clearQuestion": "Wyczyścić składy? Wszyscy wypadną z drużyn, nazwy drużyn zostaną.",
+      "clearConfirm": "Tak, wyczyść",
+      "clearCancel": "Nie",
+      "publish": "Opublikuj składy",
+      "hide": "Ukryj składy",
+      "hiddenHint": "Gracze zobaczą składy dopiero po opublikowaniu.",
+      "publishedHint": "Składy są opublikowane — gracze widzą każdą zmianę od razu.",
+      "noPlayers": "Na liście nikogo jeszcze nie ma.",
+      "count": "{{count}} os.",
+      "empty": "Nikogo jeszcze nie ma w tej drużynie."
     }
   },
   "humanCheck": {
@@ -149,6 +168,8 @@
     "SIGNUPS_CLOSED": "Organizator zamknął zapisy.",
     "MATCH_STARTED": "Mecz już się zaczął — nie można się już dopisać ani wypisać.",
     "BROWSER_SIGNUP_LIMIT": "Z jednej przeglądarki można dopisać najwyżej {{max}} osoby.",
+    "SIGNUPS_OPEN": "Składy można układać dopiero po zamknięciu zapisów.",
+    "NOT_ON_THE_LIST": "Do składu można przydzielić tylko osoby z listy, nie z rezerwy.",
     "MATCH_DATE_OUT_OF_RANGE": "Termin meczu musi być w przyszłości, najdalej za {{maxDays}} dni.",
     "QUICK_LIST_EXPIRED": "Ta lista wygasła. Możesz utworzyć nową.",
     "ORGANIZER_LINK_INVALID": "Ten link organizatora jest nieprawidłowy albo został zastąpiony nowym.",

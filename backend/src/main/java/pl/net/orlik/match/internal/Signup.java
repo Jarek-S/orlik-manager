@@ -17,6 +17,7 @@ import org.hibernate.annotations.UuidGenerator;
 import pl.net.orlik.common.BrowserId;
 import pl.net.orlik.match.MatchView;
 import pl.net.orlik.match.SignupStatus;
+import pl.net.orlik.match.TeamSide;
 
 /** One entry of a match; changed only through {@link Match}. Withdrawn entries stay as history. */
 @Entity
@@ -103,8 +104,9 @@ class Signup {
         this.status = confirmed ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
     }
 
-    MatchView.SignupView toView(Integer waitlistPosition, Optional<BrowserId> viewer) {
-        return new MatchView.SignupView(id, name, status, waitlistPosition, viewer.map(this::addedBy).orElse(false));
+    MatchView.SignupView toView(Integer waitlistPosition, Optional<BrowserId> viewer, TeamSide team) {
+        return new MatchView.SignupView(id, name, status, waitlistPosition, viewer.map(this::addedBy).orElse(false),
+                team);
     }
 
     @Override

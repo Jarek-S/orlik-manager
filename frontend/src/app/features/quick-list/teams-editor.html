@@ -1,0 +1,117 @@
+<section
+  *transloco="let t; prefix: 'quickList.teams'"
+  aria-labelledby="teams-editor-title"
+  class="flex flex-col gap-3"
+  data-testid="teams-editor"
+>
+  <h2 id="teams-editor-title" class="text-lg font-semibold">{{ t('title') }}</h2>
+
+  @if (!editable()) {
+    <p class="text-muted-foreground" data-testid="teams-later">{{ t('afterClosing') }}</p>
+  } @else {
+    <div class="grid grid-cols-2 gap-2">
+      @for (team of teams(); track team.side) {
+        <div class="flex flex-col gap-1">
+          <input
+            class="form-input py-1.5 text-sm"
+            maxlength="30"
+            autocomplete="off"
+            [value]="team.name ?? ''"
+            [placeholder]="t('defaultName', { n: team.number })"
+            [attr.aria-label]="t('nameLabel', { n: team.number })"
+            (change)="rename(team.side, team.name, $any($event.target).value)"
+          />
+          <span class="text-center text-xs text-muted-foreground">
+            {{ t('count', { count: team.members.length }) }}
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (players().length) {
+      <ul class="flex flex-col gap-1">
+        @for (player of players(); track player.id) {
+          <li
+            class="grid grid-cols-[minmax(0,1fr)_minmax(0,5.5rem)_minmax(0,5.5rem)] items-center gap-2 rounded-md bg-(--navy-950)/40 py-1 pr-1 pl-3"
+          >
+            <span class="break-words">{{ player.name }}</span>
+            @for (team of teams(); track team.side) {
+              <button
+                hlmBtn
+                size="sm"
+                type="button"
+                class="w-full min-w-0"
+                [variant]="player.team === team.side ? 'default' : 'outline'"
+                [disabled]="busy()"
+                [attr.aria-pressed]="player.team === team.side"
+                [attr.aria-label]="
+                  t('assignLabel', {
+                    name: player.name,
+                    team: team.name ?? t('defaultName', { n: team.number }),
+                  })
+                "
+                (click)="assign(player, team.side)"
+              >
+                <span class="truncate">{{
+                  team.name ?? t('defaultName', { n: team.number })
+                }}</span>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="text-muted-foreground">{{ t('noPlayers') }}</p>
+    }
+
+    <div class="flex flex-wrap gap-2">
+      <button
+        hlmBtn
+        variant="secondary"
+        type="button"
+        [disabled]="busy() || !players().length"
+        (click)="draw()"
+      >
+        {{ t('draw') }}
+      </button>
+      <button
+        hlmBtn
+        variant="secondary"
+        type="button"
+        [disabled]="busy() || confirmingClear()"
+        (click)="confirmingClear.set(true)"
+      >
+        {{ t('clear') }}
+      </button>
+      @if (list().match.lineupsPublished) {
+        <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="publish(false)">
+          {{ t('hide') }}
+        </button>
+      } @else {
+        <button hlmBtn type="button" [disabled]="busy()" (click)="publish(true)">
+          {{ t('publish') }}
+        </button>
+      }
+    </div>
+    @if (confirmingClear()) {
+      <div class="flex flex-col gap-2" role="group" aria-labelledby="teams-clear-question">
+        <p id="teams-clear-question" class="text-sm">{{ t('clearQuestion') }}</p>
+        <div class="flex flex-wrap gap-2">
+          <button hlmBtn variant="destructive" type="button" [disabled]="busy()" (click)="clear()">
+            {{ t('clearConfirm') }}
+          </button>
+          <button hlmBtn variant="ghost" type="button" (click)="confirmingClear.set(false)">
+            {{ t('clearCancel') }}
+          </button>
+        </div>
+      </div>
+    }
+    <p class="text-sm text-muted-foreground" data-testid="lineups-state">
+      {{ list().match.lineupsPublished ? t('publishedHint') : t('hiddenHint') }}
+    </p>
+  }
+
+  @if (error()) {
+    <app-api-error [error]="error()" />
+  }
+</section>

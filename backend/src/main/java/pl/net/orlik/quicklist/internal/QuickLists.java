@@ -18,11 +18,13 @@ import pl.net.orlik.common.protection.RateLimiter;
 import pl.net.orlik.match.MatchDetails;
 import pl.net.orlik.match.MatchSignups;
 import pl.net.orlik.match.MatchView;
+import pl.net.orlik.match.TeamSide;
 import pl.net.orlik.quicklist.QuickListErrorCode;
 
 /**
  * What a visitor can do with a quick list. Who may do it comes from tokens, not accounts: the public link (anyone
- * who has it), the browser's cookie (its own entries, the lists it manages) and the organizer link.
+ * who has it), the browser's cookie (its own entries, the lists it manages) and the organizer link. Players see the
+ * teams only once the organizer has published them.
  */
 @Service
 @Transactional
@@ -95,8 +97,7 @@ public class QuickLists {
         rateLimiter.acquire("quick-list.sign-up", visitor.address(), properties.signUpLimit());
         humanCheck.verify(humanCheckToken, visitor.address());
         BrowserId browser = visitor.identifyBrowser();
-        return new QuickListView(list.publicToken(), list.repeatsWeekly(), list.managedBy(Optional.of(browser)),
-                matches.signUp(list.currentMatchId(), name, browser));
+        return seenBy(list, Optional.of(browser), matches.signUp(list.currentMatchId(), name, browser));
     }
 
     /** Only the browser that added the entry; without a cookie there is nothing to withdraw. */
@@ -105,8 +106,7 @@ public class QuickLists {
         BrowserId browser = visitor.browser()
                 .orElseThrow(() -> new DomainException(CommonErrorCode.ACCESS_DENIED));
         visitor.identifyBrowser();
-        return new QuickListView(list.publicToken(), list.repeatsWeekly(), list.managedBy(Optional.of(browser)),
-                matches.withdraw(list.currentMatchId(), signupId, browser));
+        return seenBy(list, Optional.of(browser), matches.withdraw(list.currentMatchId(), signupId, browser));
     }
 
     /** The organizer link opened: this browser manages the list from now on (the link is not needed again). */
@@ -148,6 +148,39 @@ public class QuickLists {
         return view(list, organizer, matches.closeSignups(list.currentMatchId(), closed, Optional.of(organizer)));
     }
 
+    /** A person from the list into a team; {@code null}: out of the teams. */
+    public QuickListView assignToTeam(String token, UUID signupId, TeamSide side, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        return view(list, organizer,
+                matches.assignToTeam(list.currentMatchId(), signupId, side, Optional.of(organizer)));
+    }
+
+    public QuickListView drawTeams(String token, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        return view(list, organizer, matches.drawTeams(list.currentMatchId(), Optional.of(organizer)));
+    }
+
+    public QuickListView clearTeams(String token, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        return view(list, organizer, matches.clearTeams(list.currentMatchId(), Optional.of(organizer)));
+    }
+
+    public QuickListView renameTeam(String token, TeamSide side, String name, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        return view(list, organizer, matches.renameTeam(list.currentMatchId(), side, name, Optional.of(organizer)));
+    }
+
+    public QuickListView publishLineups(String token, boolean published, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        BrowserId organizer = requireOrganizer(list, visitor);
+        return view(list, organizer,
+                matches.publishLineups(list.currentMatchId(), published, Optional.of(organizer)));
+    }
+
     /** @return the token of the new organizer link — shown once, like when the list was created */
     public String renewOrganizerLink(String token, Visitor visitor) {
         QuickList list = byPublicToken(token);
@@ -166,8 +199,14 @@ public class QuickLists {
     }
 
     private static QuickListView view(QuickList list, BrowserId organizer, MatchView match) {
-        return new QuickListView(list.publicToken(), list.repeatsWeekly(), list.managedBy(Optional.of(organizer)),
-                match);
+        return seenBy(list, Optional.of(organizer), match);
+    }
+
+    /** The organizer sees the teams always, players only once they are published. */
+    private static QuickListView seenBy(QuickList list, Optional<BrowserId> browser, MatchView match) {
+        boolean organizer = list.managedBy(browser);
+        return new QuickListView(list.publicToken(), list.repeatsWeekly(), organizer,
+                organizer || match.lineupsPublished() ? match : match.withoutLineups());
     }
 
     private QuickList byPublicToken(String token) {
@@ -181,8 +220,7 @@ public class QuickLists {
     }
 
     private QuickListView view(QuickList list, Optional<BrowserId> browser) {
-        return new QuickListView(list.publicToken(), list.repeatsWeekly(), list.managedBy(browser),
-                matches.view(list.currentMatchId(), browser));
+        return seenBy(list, browser, matches.view(list.currentMatchId(), browser));
     }
 
     /** A token not used by a list now nor by an expired one. */

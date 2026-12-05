@@ -36,6 +36,24 @@ type Mutation {
 
     "A new organizer link (the token, shown only here): the old one stops working and other browsers stop managing the list."
     renewQuickListOrganizerLink(token: String!): String! @anonymous
+
+    # The teams: once the sign-ups are closed or the match has started (SIGNUPS_OPEN before), from then on at any
+    # time, also after the match (they change at the pitch when somebody does not come).
+
+    "The organizer puts a person from the list (not the waiting list: NOT_ON_THE_LIST) into a team, out of the other one; no side: out of the teams."
+    assignQuickListTeam(token: String!, signupId: UUID!, side: TeamSide): QuickList! @anonymous
+
+    "The organizer splits everybody on the list into the two teams at random, half and half (the first one gets one more when odd); replaces the teams so far."
+    drawQuickListTeams(token: String!): QuickList! @anonymous
+
+    "The organizer takes everybody out of the teams (their names stay)."
+    clearQuickListTeams(token: String!): QuickList! @anonymous
+
+    "The organizer names a team (up to 30 characters); blank or no name: the default name in the page's language."
+    renameQuickListTeam(token: String!, side: TeamSide!, name: String): QuickList! @anonymous
+
+    "The organizer shows the teams to the players (later changes at once) or hides them again."
+    publishQuickListLineups(token: String!, published: Boolean!): QuickList! @anonymous
 }
 
 input CreateQuickListInput {
@@ -102,8 +120,25 @@ type QuickListMatch {
     signupLimit: Int!
     note: String
     signupsClosed: Boolean!
+    "The organizer has shown the teams to the players."
+    lineupsPublished: Boolean!
+    "Both teams, the first one first; for players empty until the teams are published."
+    teams: [QuickListTeam!]!
     "Confirmed first, then the waiting list, each in sign-up order."
     signups: [QuickListSignup!]!
+}
+
+type QuickListTeam {
+    side: TeamSide!
+    "Given by the organizer; null: the default name (Team 1 / Team 2) in the page's language."
+    name: String
+}
+
+enum TeamSide {
+    "The first team."
+    HOME
+    "The second team."
+    AWAY
 }
 
 type QuickListSignup {
@@ -114,6 +149,8 @@ type QuickListSignup {
     waitlistPosition: Int
     "Added by this browser: it may withdraw the entry."
     mine: Boolean!
+    "The team the person plays in; null when in none or the teams are not published."
+    team: TeamSide
 }
 
 enum QuickListSignupStatus {

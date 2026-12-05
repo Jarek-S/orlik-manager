@@ -12,6 +12,10 @@ public enum MatchErrorCode implements ErrorCode {
     MATCH_STARTED(ErrorCategory.INVALID),
     /** One browser may have at most {@code max} entries in a match (oneself and friends). */
     BROWSER_SIGNUP_LIMIT(ErrorCategory.INVALID),
+    /** Teams are picked only once the sign-ups are closed (or the match has started). */
+    SIGNUPS_OPEN(ErrorCategory.INVALID),
+    /** Only a person on the list (not on the waiting list) plays in a team. */
+    NOT_ON_THE_LIST(ErrorCategory.INVALID),
     /** The match day and hour must be in the future and at most {@code maxDays} ahead. */
     MATCH_DATE_OUT_OF_RANGE(ErrorCategory.INVALID);
 

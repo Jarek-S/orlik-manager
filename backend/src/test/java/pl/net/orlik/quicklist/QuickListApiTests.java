@@ -21,8 +21,9 @@ class QuickListApiTests {
 
     private static final String LIST_FIELDS = """
             token repeatsWeekly organizer
-            match { id date time startsAt venue signupLimit note signupsClosed
-                    signups { id name status waitlistPosition mine } }""";
+            match { id date time startsAt venue signupLimit note signupsClosed lineupsPublished
+                    teams { side name }
+                    signups { id name status waitlistPosition mine team } }""";
     private static final String CREATE = """
             mutation($input: CreateQuickListInput!) {
               createQuickList(input: $input) { organizerToken list { %s } }
@@ -56,6 +57,22 @@ class QuickListApiTests {
             }""".formatted(LIST_FIELDS);
     private static final String RENEW = """
             mutation($token: String!) { renewQuickListOrganizerLink(token: $token) }""";
+    private static final String ASSIGN = """
+            mutation($token: String!, $signupId: UUID!, $side: TeamSide) {
+              assignQuickListTeam(token: $token, signupId: $signupId, side: $side) { %s }
+            }""".formatted(LIST_FIELDS);
+    private static final String DRAW = """
+            mutation($token: String!) { drawQuickListTeams(token: $token) { %s } }""".formatted(LIST_FIELDS);
+    private static final String CLEAR = """
+            mutation($token: String!) { clearQuickListTeams(token: $token) { %s } }""".formatted(LIST_FIELDS);
+    private static final String RENAME = """
+            mutation($token: String!, $side: TeamSide!, $name: String) {
+              renameQuickListTeam(token: $token, side: $side, name: $name) { %s }
+            }""".formatted(LIST_FIELDS);
+    private static final String PUBLISH = """
+            mutation($token: String!, $published: Boolean!) {
+              publishQuickListLineups(token: $token, published: $published) { %s }
+            }""".formatted(LIST_FIELDS);
 
     @Autowired
     MockMvcTester mvc;
@@ -258,6 +275,14 @@ class QuickListApiTests {
             assertThat(outsider.execute(CLOSE, Map.of("token", token, "closed", true)).errorCode())
                     .isEqualTo("ACCESS_DENIED");
             assertThat(outsider.execute(RENEW, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(ASSIGN, Map.of("token", token, "signupId", entry, "side", "HOME"))
+                    .errorCode()).isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(CLEAR, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(RENAME, Map.of("token", token, "side", "HOME", "name", "Obcy")).errorCode())
+                    .isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(PUBLISH, Map.of("token", token, "published", true)).errorCode())
+                    .isEqualTo("ACCESS_DENIED");
         }
         assertThat(organizer.execute(QUICK_LIST, Map.of("token", token))
                 .<List<String>>read("$.data.quickList.match.signups[*].name")).containsExactly("Anna");
@@ -305,6 +330,108 @@ class QuickListApiTests {
                 .isEqualTo("INVALID_INPUT");
         assertThat(organizer.execute(ADD, Map.of("token", token, "name", " ")).errorCode())
                 .isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
+    void organizerPicksTheTeamsAndPlayersSeeThemOncePublished() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 3).token();
+        TestBrowser anna = browser();
+        String annaEntry = signupId(signUp(anna, token, "Anna"), "Anna");
+        String janEntry = signupId(signUp(browser(), token, "Jan"), "Jan");
+        signUp(browser(), token, "Ola");
+        String piotrEntry = signupId(signUp(browser(), token, "Piotr"), "Piotr");
+
+        // Teams are picked from who is on the list in the end: only after closing the sign-ups
+        assertThat(organizer.execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "HOME"))
+                .errorCode()).isEqualTo("SIGNUPS_OPEN");
+        assertThat(organizer.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("SIGNUPS_OPEN");
+        organizer.execute(CLOSE, Map.of("token", token, "closed", true)).withoutErrors();
+
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "HOME")).withoutErrors();
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", janEntry, "side", "AWAY")).withoutErrors();
+        TestBrowser.Response renamed = organizer
+                .execute(RENAME, Map.of("token", token, "side", "HOME", "name", " Biali ")).withoutErrors();
+
+        assertThat(renamed.<List<String>>read("$.data.renameQuickListTeam.match.teams[*].side"))
+                .containsExactly("HOME", "AWAY");
+        assertThat(renamed.<List<String>>read("$.data.renameQuickListTeam.match.teams[*].name"))
+                .containsExactly("Biali", null);
+        assertThat(renamed.<List<String>>read("$.data.renameQuickListTeam.match.signups[*].team"))
+                .containsExactly("HOME", "AWAY", null, null);
+        assertThat(organizer.execute(ASSIGN, Map.of("token", token, "signupId", piotrEntry, "side", "HOME"))
+                .errorCode()).isEqualTo("NOT_ON_THE_LIST");
+
+        // Players see nothing of the teams until the organizer publishes them
+        TestBrowser.Response hidden = anna.execute(QUICK_LIST, Map.of("token", token)).withoutErrors();
+        assertThat(hidden.<Boolean>read("$.data.quickList.match.lineupsPublished")).isFalse();
+        assertThat(hidden.<List<Object>>read("$.data.quickList.match.teams")).isEmpty();
+        assertThat(hidden.<List<String>>read("$.data.quickList.match.signups[*].team"))
+                .containsOnlyNulls().hasSize(4);
+
+        organizer.execute(PUBLISH, Map.of("token", token, "published", true)).withoutErrors();
+        // Moving to the other team and out of the teams; a withdrawal leaves the team, who moves up is in none
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", janEntry, "side", "HOME")).withoutErrors();
+        Map<String, Object> out = new HashMap<>(Map.of("token", token, "signupId", annaEntry));
+        out.put("side", null);
+        organizer.execute(ASSIGN, out).withoutErrors();
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "AWAY")).withoutErrors();
+        anna.execute(WITHDRAW, Map.of("token", token, "signupId", annaEntry)).withoutErrors();
+
+        TestBrowser.Response published = browser().execute(QUICK_LIST, Map.of("token", token)).withoutErrors();
+        assertThat(published.<Boolean>read("$.data.quickList.match.lineupsPublished")).isTrue();
+        assertThat(published.<List<String>>read("$.data.quickList.match.teams[*].name"))
+                .containsExactly("Biali", null);
+        assertThat(published.<List<String>>read("$.data.quickList.match.signups[*].name"))
+                .containsExactly("Jan", "Ola", "Piotr");
+        assertThat(published.<List<String>>read("$.data.quickList.match.signups[*].team"))
+                .containsExactly("HOME", null, null);
+
+        organizer.execute(RENAME, Map.of("token", token, "side", "HOME", "name", " ")).withoutErrors();
+        organizer.execute(PUBLISH, Map.of("token", token, "published", false)).withoutErrors();
+        assertThat(browser().execute(QUICK_LIST, Map.of("token", token))
+                .<List<Object>>read("$.data.quickList.match.teams")).isEmpty();
+        assertThat(organizer.execute(QUICK_LIST, Map.of("token", token))
+                .<List<String>>read("$.data.quickList.match.teams[*].name")).containsExactly(null, null);
+        assertThat(organizer.execute(RENAME, Map.of("token", token, "side", "AWAY", "name", "x".repeat(31)))
+                .errorCode()).isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
+    void drawSplitsTheListHalfAndHalfAndClearEmptiesTheTeams() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 5).token();
+        for (String name : List.of("Anna", "Jan", "Ola", "Piotr", "Kuba", "Tomek")) {
+            organizer.execute(ADD, Map.of("token", token, "name", name)).withoutErrors();
+        }
+        organizer.execute(CLOSE, Map.of("token", token, "closed", true)).withoutErrors();
+
+        TestBrowser.Response drawn = organizer.execute(DRAW, Map.of("token", token)).withoutErrors();
+
+        List<String> teams = drawn.read("$.data.drawQuickListTeams.match.signups[*].team");
+        assertThat(teams.subList(0, 5)).containsOnly("HOME", "AWAY");
+        assertThat(teams.stream().filter("HOME"::equals).count()).isEqualTo(3);
+        assertThat(teams.get(5)).as("the waiting list plays in no team").isNull();
+
+        assertThat(organizer.execute(CLEAR, Map.of("token", token)).withoutErrors()
+                .<List<String>>read("$.data.clearQuickListTeams.match.signups[*].team")).containsOnlyNulls();
+    }
+
+    @Test
+    void teamsArePickedAfterTheKickOffAndChangeAlsoAfterTheMatch() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 5).token();
+        String annaEntry = signupId(organizer.execute(ADD, Map.of("token", token, "name", "Anna")).withoutErrors(),
+                "Anna");
+        String matchId = organizer.execute(QUICK_LIST, Map.of("token", token)).read("$.data.quickList.match.id");
+
+        jdbc.sql("update match set starts_at = now() - interval '30 minutes' where id = ?::uuid")
+                .param(matchId).update();
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "HOME")).withoutErrors();
+
+        jdbc.sql("update match set status = 'PLAYED' where id = ?::uuid").param(matchId).update();
+        assertThat(organizer.execute(DRAW, Map.of("token", token)).withoutErrors()
+                .<List<String>>read("$.data.drawQuickListTeams.match.signups[*].team")).containsExactly("HOME");
     }
 
     @Test

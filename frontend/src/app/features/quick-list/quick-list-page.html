@@ -72,6 +72,18 @@
         </div>
       }
 
+      @if (list.organizer) {
+        <app-teams-editor
+          [list]="list"
+          [editable]="closed() || started()"
+          (changed)="updated($event)"
+        />
+      }
+      <!-- The organizer sees the published teams too while they cannot be changed (sign-ups open again) -->
+      @if (list.match.lineupsPublished && !(list.organizer && (closed() || started()))) {
+        <app-lineups [list]="list" />
+      }
+
       @if (canAdd()) {
         <form class="flex flex-col gap-3" novalidate [formGroup]="signUpForm" (ngSubmit)="signUp()">
           @if (closed()) {
