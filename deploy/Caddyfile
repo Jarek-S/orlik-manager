@@ -37,6 +37,13 @@ orlik.net.pl {
 		reverse_proxy backend:8081
 	}
 
+	# For the external uptime monitor: the backend's health, which also checks the database and the disk. Only
+	# {"status":"UP"}, or 503 with DOWN; no details, and no other Actuator endpoint.
+	handle /health {
+		rewrite * /actuator/health
+		reverse_proxy backend:8081
+	}
+
 	handle {
 		reverse_proxy web:8080
 	}
