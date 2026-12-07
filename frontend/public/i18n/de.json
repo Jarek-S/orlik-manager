@@ -116,6 +116,7 @@
       "hide": "Teams verbergen",
       "hiddenHint": "Veröffentliche die Teams, wenn die Spieler sie sehen sollen.",
       "publishedHint": "Die Teams sind veröffentlicht, die Spieler können sie sehen.",
+      "publishedIncompleteHint": "Die Teams sind veröffentlicht, aber unvollständig – die Spieler sehen sie so, wie sie sind.",
       "noPlayers": "Es steht noch niemand auf der Liste.",
       "count": "{{count}}",
       "empty": "Noch niemand in diesem Team.",

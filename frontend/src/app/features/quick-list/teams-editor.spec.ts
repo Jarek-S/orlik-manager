@@ -199,4 +199,26 @@ describe('TeamsEditor', () => {
       fixture.destroy();
     }
   });
+  it('warns when published teams are no longer complete', async () => {
+    const published = (...sides: ('HOME' | 'AWAY' | null)[]) =>
+      quickList({
+        organizer: true,
+        match: {
+          lineupsPublished: true,
+          signups: sides.map((team, i) => signup({ name: `Gracz ${i}`, team })),
+        },
+      });
+
+    const even = await render(published('HOME', 'AWAY'));
+    expect(even.page.querySelector('[data-testid="lineups-state"]')?.textContent).toContain(
+      'gracze mogą je zobaczyć',
+    );
+    even.fixture.destroy();
+
+    const { page } = await render(published('HOME', 'AWAY', null));
+    expect(page.querySelector('[data-testid="lineups-state"]')?.textContent).toContain(
+      'opublikowane, ale niekompletne',
+    );
+    expect(button(page, 'Ukryj składy').disabled).toBe(false);
+  });
 });

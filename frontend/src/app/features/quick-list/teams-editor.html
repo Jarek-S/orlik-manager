@@ -149,10 +149,22 @@
       </div>
     </div>
   }
-  <p id="teams-publish-hint" class="text-sm text-muted-foreground" data-testid="lineups-state">
+  <!-- Published teams that stopped being complete (moved, withdrew, moved up): players see them as they are -->
+  <p
+    id="teams-publish-hint"
+    class="text-sm"
+    data-testid="lineups-state"
+    [class]="
+      list().match.lineupsPublished && !complete()
+        ? 'font-medium text-(--notice-gold)'
+        : 'text-muted-foreground'
+    "
+  >
     {{
       list().match.lineupsPublished
-        ? t('publishedHint')
+        ? complete()
+          ? t('publishedHint')
+          : t('publishedIncompleteHint')
         : complete()
           ? t('hiddenHint')
           : t('incompleteHint')

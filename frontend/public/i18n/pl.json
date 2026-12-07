@@ -116,6 +116,7 @@
       "hide": "Ukryj składy",
       "hiddenHint": "Opublikuj składy, jeśli gracze mają je zobaczyć.",
       "publishedHint": "Składy są opublikowane, gracze mogą je zobaczyć.",
+      "publishedIncompleteHint": "Składy są opublikowane, ale niekompletne — gracze widzą je w tej postaci.",
       "noPlayers": "Na liście nikogo jeszcze nie ma.",
       "count": "{{count}} os.",
       "empty": "Nikogo jeszcze nie ma w tej drużynie.",

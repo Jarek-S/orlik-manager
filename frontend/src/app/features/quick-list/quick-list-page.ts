@@ -38,7 +38,7 @@ import { TeamsEditor } from './teams-editor';
 type Signup = QuickListFieldsFragment['match']['signups'][number];
 
 /** How often an open page fetches the list again, so changes by others show up without reloading it. */
-export const REFRESH_EVERY_MS = 5 * 60 * 1000;
+export const REFRESH_EVERY_MS = 60 * 1000;
 
 /**
  * The page behind the public link (`/m/<token>`): the current date, who is on the list and on the waiting list,
@@ -137,7 +137,7 @@ export class QuickListPage {
   private changes = 0;
 
   constructor() {
-    // Others' changes (sign-ups, the teams, closing) without reloading the page: every few minutes while the page is
+    // Others' changes (sign-ups, the teams, closing) without reloading the page: every minute while the page is
     // seen, and at once when somebody comes back to it (e.g. from the messenger the link came in)
     const document = inject(DOCUMENT);
     const refreshWhenSeen = () => {
