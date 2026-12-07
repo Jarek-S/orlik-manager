@@ -125,7 +125,13 @@
         {{ t('hide') }}
       </button>
     } @else {
-      <button hlmBtn type="button" [disabled]="busy()" (click)="publish(true)">
+      <button
+        hlmBtn
+        type="button"
+        aria-describedby="teams-publish-hint"
+        [disabled]="busy() || !complete()"
+        (click)="publish(true)"
+      >
         {{ t('publish') }}
       </button>
     }
@@ -143,8 +149,14 @@
       </div>
     </div>
   }
-  <p class="text-sm text-muted-foreground" data-testid="lineups-state">
-    {{ list().match.lineupsPublished ? t('publishedHint') : t('hiddenHint') }}
+  <p id="teams-publish-hint" class="text-sm text-muted-foreground" data-testid="lineups-state">
+    {{
+      list().match.lineupsPublished
+        ? t('publishedHint')
+        : complete()
+          ? t('hiddenHint')
+          : t('incompleteHint')
+    }}
   </p>
 
   @if (error()) {

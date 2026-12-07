@@ -114,15 +114,16 @@
       "clearCancel": "No",
       "publish": "Publish the teams",
       "hide": "Hide the teams",
-      "hiddenHint": "Players see the teams only once you publish them.",
-      "publishedHint": "The teams are published — players see every change at once.",
+      "hiddenHint": "Publish the teams if the players are to see them.",
+      "publishedHint": "The teams are published, players can see them.",
       "noPlayers": "Nobody is on the list yet.",
       "count": "{{count}}",
       "empty": "Nobody in this team yet.",
       "unassigned": "Without a team",
       "viewList": "List",
       "viewTeams": "Teams",
-      "viewLabel": "View"
+      "viewLabel": "View",
+      "incompleteHint": "The teams can be published once they are complete."
     },
     "places": {
       "fewer": "One place fewer",

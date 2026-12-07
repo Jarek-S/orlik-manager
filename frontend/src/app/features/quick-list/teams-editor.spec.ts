@@ -78,8 +78,10 @@ describe('TeamsEditor', () => {
     expect(page.querySelector('[data-testid="places"]')?.textContent).toContain('2 / 2');
     expect(button(page, 'Anna: Biali').getAttribute('aria-pressed')).toBe('true');
     expect(button(page, 'Anna: Drużyna 2').getAttribute('aria-pressed')).toBe('false');
+    // Jan is in no team yet: nothing to publish
+    expect(button(page, 'Opublikuj składy').disabled).toBe(true);
     expect(page.querySelector('[data-testid="lineups-state"]')?.textContent).toContain(
-      'dopiero po opublikowaniu',
+      'po ich skompletowaniu',
     );
   });
 
@@ -109,7 +111,15 @@ describe('TeamsEditor', () => {
   });
 
   it('names a team, draws the teams and publishes them', async () => {
-    const { page } = await render();
+    const { page } = await render(
+      quickList({
+        organizer: true,
+        match: { teams: teams('Biali'), signups: [anna, signup({ name: 'Jan', team: 'AWAY' })] },
+      }),
+    );
+    expect(page.querySelector('[data-testid="lineups-state"]')?.textContent).toContain(
+      'jeśli gracze mają je zobaczyć',
+    );
 
     const name = page.querySelector<HTMLInputElement>('input[aria-label="Nazwa drużyny 2"]')!;
     name.value = ' Znaczniki ';
@@ -167,5 +177,26 @@ describe('TeamsEditor', () => {
     button(page, 'Lista').click();
     await settle(fixture);
     expect(page.querySelector('[data-testid="confirmed"]')).not.toBeNull();
+  });
+  it('publishes only when everybody is in a team and the teams are even', async () => {
+    const people = (...sides: ('HOME' | 'AWAY' | null)[]) =>
+      quickList({
+        organizer: true,
+        match: { signups: sides.map((team, i) => signup({ name: `Gracz ${i}`, team })) },
+      });
+    const cases: [QuickListFieldsFragment, boolean][] = [
+      [people('HOME', 'AWAY', 'HOME', 'AWAY'), true],
+      [people('HOME', 'AWAY', 'HOME'), true],
+      [people('HOME', 'HOME', 'HOME', 'AWAY'), false],
+      [people('HOME', 'AWAY', 'HOME', null), false],
+      [people(), false],
+    ];
+    for (const [list, enabled] of cases) {
+      const { fixture, page } = await render(list);
+      expect(button(page, 'Opublikuj składy').disabled, JSON.stringify(list.match.signups)).toBe(
+        !enabled,
+      );
+      fixture.destroy();
+    }
   });
 });

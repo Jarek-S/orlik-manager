@@ -25,7 +25,7 @@ import { type Signup, teamLineups } from './teams';
       <div class="grid grid-cols-2 gap-3">
         @for (team of teams(); track team.side) {
           <div class="min-w-0 rounded-md bg-(--navy-950)/40 px-3 py-2">
-            <h3 class="mb-1 font-semibold break-words">
+            <h3 class="mb-2 border-b border-white/15 pb-2 font-semibold break-words">
               {{ team.name ?? t('defaultName', { n: team.number }) }}
               <span class="text-sm font-normal text-muted-foreground"
                 >({{ team.members.length }})</span
@@ -50,7 +50,7 @@ import { type Signup, teamLineups } from './teams';
       </div>
       @if (unassigned().length) {
         <div class="rounded-md bg-(--navy-950)/40 px-3 py-2" data-testid="unassigned">
-          <h3 class="mb-1 font-semibold">
+          <h3 class="mb-2 border-b border-white/15 pb-2 font-semibold">
             {{ t('unassigned') }}
             <span class="text-sm font-normal text-muted-foreground"
               >({{ unassigned().length }})</span

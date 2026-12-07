@@ -114,15 +114,16 @@
       "clearCancel": "Nie",
       "publish": "Opublikuj składy",
       "hide": "Ukryj składy",
-      "hiddenHint": "Gracze zobaczą składy dopiero po opublikowaniu.",
-      "publishedHint": "Składy są opublikowane — gracze widzą każdą zmianę od razu.",
+      "hiddenHint": "Opublikuj składy, jeśli gracze mają je zobaczyć.",
+      "publishedHint": "Składy są opublikowane, gracze mogą je zobaczyć.",
       "noPlayers": "Na liście nikogo jeszcze nie ma.",
       "count": "{{count}} os.",
       "empty": "Nikogo jeszcze nie ma w tej drużynie.",
       "unassigned": "Bez drużyny",
       "viewList": "Lista",
       "viewTeams": "Składy",
-      "viewLabel": "Widok"
+      "viewLabel": "Widok",
+      "incompleteHint": "Składy będzie można opublikować po ich skompletowaniu."
     },
     "places": {
       "fewer": "Jedno miejsce mniej",

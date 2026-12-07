@@ -57,6 +57,16 @@ export class TeamsEditor {
   protected readonly players = computed(() =>
     this.list().match.signups.filter((signup) => signup.status === 'CONFIRMED'),
   );
+  /**
+   * The teams are picked: everybody on the list is in a team and the teams are even (one more in one of them when
+   * the number is odd). Only then can they be published.
+   */
+  protected readonly complete = computed(() => {
+    const players = this.players();
+    const home = players.filter((player) => player.team === 'HOME').length;
+    const away = players.filter((player) => player.team === 'AWAY').length;
+    return players.length > 0 && home + away === players.length && Math.abs(home - away) <= 1;
+  });
   /** A tap on the team the person is in takes them out of it. */
   protected assign(signup: Signup, side: TeamSide): void {
     this.run(
