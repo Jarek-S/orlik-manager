@@ -37,6 +37,7 @@ describe('translations', () => {
       'SIGNUPS_CLOSED',
       'MATCH_STARTED',
       'BROWSER_SIGNUP_LIMIT',
+      'NAME_TAKEN',
       'SIGNUPS_OPEN',
       'NOT_ON_THE_LIST',
       'MATCH_DATE_OUT_OF_RANGE',

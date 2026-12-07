@@ -15,7 +15,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { catchError, map, type Observable, of } from 'rxjs';
@@ -38,6 +38,12 @@ import { TeamsEditor } from './teams-editor';
 
 type Signup = QuickListFieldsFragment['match']['signups'][number];
 
+/** One person by the name, as the API compares them: case and extra spaces aside. */
+function sameName(a: string, b: string): boolean {
+  const comparable = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+  return comparable(a) === comparable(b);
+}
+
 /** How often an open page fetches the list again, so changes by others show up without reloading it. */
 export const REFRESH_EVERY_MS = 60 * 1000;
 
@@ -51,6 +57,7 @@ export const REFRESH_EVERY_MS = 60 * 1000;
   selector: 'app-quick-list-page',
   imports: [
     TranslocoDirective,
+    TranslocoPipe,
     ReactiveFormsModule,
     RouterLink,
     HlmButton,
@@ -123,6 +130,10 @@ export class QuickListPage {
     const list = this.list();
     return list ? this.confirmed().length >= list.match.signupLimit : false;
   });
+  /** This browser has an entry already, or manages the list: the form adds others, not oneself. */
+  protected readonly addsOthers = computed(
+    () => this.organizer() || this.signups().some((signup) => signup.mine),
+  );
 
   protected readonly name = new FormControl('', {
     nonNullable: true,
@@ -132,6 +143,8 @@ export class QuickListPage {
   protected readonly busy = signal(false);
   protected readonly actionError = signal<unknown>(null);
   protected readonly waitingForCheck = signal(false);
+  /** The name typed is on the list or the waiting list already: said at once, before asking the server. */
+  protected readonly nameTaken = signal<string | null>(null);
   /** The entry whose "remove" the organizer pressed: it asks once more before removing. */
   protected readonly confirmingRemoval = signal<string | null>(null);
 
@@ -170,6 +183,11 @@ export class QuickListPage {
       this.waitingForCheck.set(false);
       this.name.setValue('');
       this.name.markAsTouched();
+      return;
+    }
+    if (this.signups().some((signup) => sameName(signup.name, name))) {
+      this.waitingForCheck.set(false);
+      this.nameTaken.set(name);
       return;
     }
     if (this.busy()) {
@@ -303,6 +321,9 @@ export class QuickListPage {
         this.busy.set(false);
         this.actionError.set(error);
         failed?.();
+        // A refusal mostly means the list changed meanwhile (the name taken, the sign-ups closed, the entry gone):
+        // show it as it is now, not at the next refresh
+        this.refresh();
       },
     });
   }

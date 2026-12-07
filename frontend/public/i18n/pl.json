@@ -59,6 +59,7 @@
       "name": "Imię",
       "namePlaceholder": "Jak mają Cię widzieć inni",
       "full": "Lista jest pełna — dopiszesz się na rezerwę i wskoczysz, gdy ktoś się wypisze.",
+      "fullForOthers": "Lista jest pełna — kolejne osoby trafią na rezerwę i wskoczą, gdy ktoś się wypisze.",
       "signUp": "Dopisz",
       "browserLimit": "Możesz dopisać max 3 osoby (wliczając siebie). Usunąć swój wpis możesz tylko z tej przeglądarki, w której go dodano. W innym przypadku poproś o to organizatora.",
       "organizerHint": "Jako organizator dopisujesz graczy bez ograniczeń. Możesz też usunąć każdy wpis.",
@@ -74,7 +75,6 @@
     },
     "panel": {
       "title": "Panel organizatora",
-      "note": "Gracze widzą tę stronę bez panelu.",
       "copyLink": "Kopiuj link dla graczy",
       "share": "Udostępnij",
       "edit": "Edytuj listę",
@@ -178,6 +178,7 @@
     "SIGNUPS_CLOSED": "Organizator zamknął zapisy.",
     "MATCH_STARTED": "Mecz już się zaczął — nie można się już dopisać ani wypisać.",
     "BROWSER_SIGNUP_LIMIT": "Z jednej przeglądarki można dopisać najwyżej {{max}} osoby.",
+    "NAME_TAKEN": "„{{name}}” już jest na liście — dodaj np. pierwszą literę nazwiska.",
     "SIGNUPS_OPEN": "Składy można układać dopiero po zamknięciu zapisów.",
     "NOT_ON_THE_LIST": "Do składu można przydzielić tylko osoby z listy, nie z rezerwy.",
     "MATCH_DATE_OUT_OF_RANGE": "Termin meczu musi być w przyszłości, najdalej za {{maxDays}} dni.",

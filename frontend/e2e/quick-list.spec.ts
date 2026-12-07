@@ -89,6 +89,11 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
     await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
     await expect(organizer.getByTestId('confirmed')).toContainText(name);
   }
+  // A name already on the list is refused
+  await organizer.getByLabel('Imię', { exact: true }).fill('ola');
+  await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
+  await expect(organizer.getByTestId('name-taken')).toContainText('„ola” już jest na liście');
+  await organizer.getByLabel('Imię', { exact: true }).fill('');
 
   const anna = await newPerson(browser);
   await anna.goto(playerLink);

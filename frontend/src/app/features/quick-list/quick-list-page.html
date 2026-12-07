@@ -54,11 +54,19 @@
                 aria-describedby="ql-name-hint"
                 [attr.autocomplete]="organizer() ? 'off' : 'given-name'"
                 [placeholder]="organizer() ? '' : t('page.namePlaceholder')"
-                [attr.aria-invalid]="name.invalid && name.touched"
+                [attr.aria-invalid]="(name.invalid && name.touched) || !!nameTaken()"
+                (input)="nameTaken.set(null)"
               />
             </div>
+            @if (nameTaken(); as taken) {
+              <p role="alert" class="text-destructive" data-testid="name-taken">
+                {{ 'errors.NAME_TAKEN' | transloco: { name: taken } }}
+              </p>
+            }
             @if (full()) {
-              <p class="text-sm text-muted-foreground">{{ t('page.full') }}</p>
+              <p class="text-sm text-muted-foreground">
+                {{ addsOthers() ? t('page.fullForOthers') : t('page.full') }}
+              </p>
             }
             @if (!organizer()) {
               <app-human-check [waiting]="waitingForCheck()" />

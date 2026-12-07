@@ -200,6 +200,27 @@ class QuickListApiTests {
     }
 
     @Test
+    void aNameOnTheListOrTheWaitingListIsTakenUntilWithdrawn() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 1).token();
+        TestBrowser jan = browser();
+        String janEntry = signupId(signUp(jan, token, "Jan Kowalski"), "Jan Kowalski");
+        signUp(browser(), token, "Ola");
+
+        TestBrowser.Response again = browser().execute(SIGN_UP, Map.of("input", signUpInput(token, " jan  KOWALSKI ")));
+        assertThat(again.errorCode()).isEqualTo("NAME_TAKEN");
+        assertThat(again.<String>read("$.errors[0].extensions.parameters.name")).isEqualTo("jan  KOWALSKI");
+        assertThat(organizer.execute(ADD, Map.of("token", token, "name", "ola")).errorCode())
+                .isEqualTo("NAME_TAKEN");
+
+        jan.execute(WITHDRAW, Map.of("token", token, "signupId", janEntry)).withoutErrors();
+        TestBrowser.Response added = organizer.execute(ADD, Map.of("token", token, "name", "Jan Kowalski"))
+                .withoutErrors();
+        assertThat(added.<List<String>>read("$.data.addToQuickList.match.signups[*].name"))
+                .containsExactly("Ola", "Jan Kowalski");
+    }
+
+    @Test
     void organizerLinkMakesAnotherBrowserAnOrganizer() {
         Created list = createList(10);
         TestBrowser coOrganizer = browser();

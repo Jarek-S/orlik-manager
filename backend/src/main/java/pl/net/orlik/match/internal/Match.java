@@ -131,6 +131,7 @@ public class Match {
         if (fromBrowser >= MAX_ENTRIES_PER_BROWSER) {
             throw new DomainException(MatchErrorCode.BROWSER_SIGNUP_LIMIT, Map.of("max", MAX_ENTRIES_PER_BROWSER));
         }
+        requireNewName(name);
         SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
         signups.add(new Signup(this, name.strip(), status, browser, now));
     }
@@ -152,6 +153,7 @@ public class Match {
      */
     public void addByOrganizer(String name, Instant now) {
         requireOpen(now);
+        requireNewName(name);
         SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
         signups.add(Signup.byOrganizer(this, name.strip(), status, now));
     }
@@ -312,6 +314,13 @@ public class Match {
 
     private MatchTeam team(TeamSide side) {
         return teams.stream().filter(team -> team.side() == side).findFirst().orElseThrow();
+    }
+
+    /** Two entries with one name could not be told apart on the list and in the teams. */
+    private void requireNewName(String name) {
+        if (active().anyMatch(signup -> signup.named(name))) {
+            throw new DomainException(MatchErrorCode.NAME_TAKEN, Map.of("name", name.strip()));
+        }
     }
 
     private Signup activeEntry(UUID signupId) {

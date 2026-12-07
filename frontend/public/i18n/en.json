@@ -59,6 +59,7 @@
       "name": "Name",
       "namePlaceholder": "How others will see you",
       "full": "The list is full — you go on the waiting list and move up when someone withdraws.",
+      "fullForOthers": "The list is full — further people go on the waiting list and move up when someone withdraws.",
       "signUp": "Sign up",
       "browserLimit": "You can add up to 3 people (yourself included). You can remove your entry only from the browser you made it in. Otherwise, ask the organizer.",
       "organizerHint": "As the organizer you add players without restrictions. You can also remove any entry.",
@@ -74,7 +75,6 @@
     },
     "panel": {
       "title": "Organizer panel",
-      "note": "Players see this page without the panel.",
       "copyLink": "Copy the link for players",
       "share": "Share",
       "edit": "Edit the list",
@@ -178,6 +178,7 @@
     "SIGNUPS_CLOSED": "The organizer has closed sign-ups.",
     "MATCH_STARTED": "The match has already started — you can no longer sign up or withdraw.",
     "BROWSER_SIGNUP_LIMIT": "One browser can add at most {{max}} people.",
+    "NAME_TAKEN": "“{{name}}” is already on the list — add e.g. the first letter of the surname.",
     "SIGNUPS_OPEN": "Teams can be picked only once the sign-ups are closed.",
     "NOT_ON_THE_LIST": "Only people on the list, not on the waiting list, can be put into a team.",
     "MATCH_DATE_OUT_OF_RANGE": "The match must be in the future, at most {{maxDays}} days ahead.",

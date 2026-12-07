@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -80,6 +81,15 @@ class Signup {
 
     Instant signedAt() {
         return signedAt;
+    }
+
+    /** The same person by the name: case and extra spaces aside ("jan  kowalski" is "Jan Kowalski"). */
+    boolean named(String other) {
+        return comparable(name).equals(comparable(other));
+    }
+
+    private static String comparable(String name) {
+        return name.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     boolean active() {

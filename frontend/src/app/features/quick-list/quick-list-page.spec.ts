@@ -76,7 +76,56 @@ describe('QuickListPage', () => {
     expect([...page.querySelectorAll('li button')].map((b) => b.textContent?.trim())).toEqual([
       'Wypisz',
     ]);
-    expect(page.textContent).toContain('Lista jest pełna');
+    // Jan is on the list already: whoever this browser adds now goes on the waiting list, not Jan
+    expect(page.textContent).toContain('Lista jest pełna — kolejne osoby trafią na rezerwę');
+  });
+
+  it('tells a newcomer to a full list that they go on the waiting list', async () => {
+    const fixture = await render(
+      quickList({
+        match: {
+          signupLimit: 1,
+          signups: [signup({ name: 'Anna' })],
+        },
+      }),
+    );
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Lista jest pełna — dopiszesz się na rezerwę',
+    );
+  });
+
+  it('refuses a name already on the list or the waiting list without asking the server', async () => {
+    const fixture = await render(
+      quickList({
+        match: {
+          signups: [
+            signup({ name: 'Jan Kowalski' }),
+            signup({ name: 'Ola', status: 'WAITLIST', waitlistPosition: 1 }),
+          ],
+        },
+      }),
+    );
+    const page = fixture.nativeElement as HTMLElement;
+    const input = page.querySelector<HTMLInputElement>('form input')!;
+    const submit = page.querySelector<HTMLButtonElement>('form button[type="submit"]')!;
+
+    for (const name of [' jan   KOWALSKI', 'ola']) {
+      input.value = name;
+      input.dispatchEvent(new Event('input'));
+      submit.click();
+      await settle(fixture);
+      apollo.expectNone(SignUpForQuickListDocument);
+      expect(page.querySelector('[data-testid="name-taken"]')?.textContent).toContain(
+        `„${name.trim()}” już jest na liście`,
+      );
+    }
+
+    // Typing again hides it
+    input.value = 'Ola K.';
+    input.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(page.querySelector('[data-testid="name-taken"]')).toBeNull();
   });
 
   it('signs up with the name and the anti-bot token', async () => {
@@ -134,6 +183,36 @@ describe('QuickListPage', () => {
     expect(page.querySelector('[role="alert"]')?.textContent).toBe(
       'Z jednej przeglądarki można dopisać najwyżej 3 osoby.',
     );
+    // A refusal brings the list as it is now
+    apollo.expectOne(QuickListDocument).flushData({ quickList: quickList() });
+  });
+
+  it('shows the list as it is now when the name was taken meanwhile', async () => {
+    const fixture = await render();
+    const page = fixture.nativeElement as HTMLElement;
+    const input = page.querySelector<HTMLInputElement>('form input')!;
+    input.value = 'Marek';
+    input.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+
+    apollo
+      .expectOne(SignUpForQuickListDocument)
+      .graphqlErrors([
+        { message: 'taken', extensions: { code: 'NAME_TAKEN', parameters: { name: 'Marek' } } },
+      ]);
+    await settle(fixture);
+    const refresh = apollo.expectOne(QuickListDocument);
+    expect(refresh.operation.variables).toEqual({ token: 'k7Qx2vLp9aBc' });
+    refresh.flushData({
+      quickList: quickList({ match: { signups: [signup({ name: 'Marek' })] } }),
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle(fixture);
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      '„Marek” już jest na liście',
+    );
+    expect(page.querySelector('[data-testid="confirmed"]')?.textContent).toContain('Marek');
   });
 
   it('hides the sign-up form from players when sign-ups are closed', async () => {

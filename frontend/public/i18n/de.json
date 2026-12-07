@@ -59,6 +59,7 @@
       "name": "Name",
       "namePlaceholder": "So sehen dich die anderen",
       "full": "Die Liste ist voll – du kommst auf die Warteliste und rückst nach, wenn sich jemand austrägt.",
+      "fullForOthers": "Die Liste ist voll – weitere Personen kommen auf die Warteliste und rücken nach, wenn sich jemand austrägt.",
       "signUp": "Eintragen",
       "browserLimit": "Du kannst bis zu 3 Personen eintragen (dich eingeschlossen). Deinen Eintrag kannst du nur in dem Browser entfernen, in dem du ihn gemacht hast. Sonst bitte den Organisator darum.",
       "organizerHint": "Als Organisator trägst du Spieler ohne Einschränkungen ein. Du kannst auch jeden Eintrag entfernen.",
@@ -74,7 +75,6 @@
     },
     "panel": {
       "title": "Organisator-Bereich",
-      "note": "Die Spieler sehen diese Seite ohne diesen Bereich.",
       "copyLink": "Link für die Spieler kopieren",
       "share": "Teilen",
       "edit": "Liste bearbeiten",
@@ -178,6 +178,7 @@
     "SIGNUPS_CLOSED": "Der Organisator hat die Anmeldung geschlossen.",
     "MATCH_STARTED": "Das Spiel hat schon begonnen – An- und Abmelden ist nicht mehr möglich.",
     "BROWSER_SIGNUP_LIMIT": "Von einem Browser aus kannst du höchstens {{max}} Personen eintragen.",
+    "NAME_TAKEN": "„{{name}}“ steht schon auf der Liste – füge z. B. den ersten Buchstaben des Nachnamens hinzu.",
     "SIGNUPS_OPEN": "Teams können erst eingeteilt werden, wenn die Anmeldung geschlossen ist.",
     "NOT_ON_THE_LIST": "Nur Personen auf der Liste, nicht auf der Warteliste, können einem Team zugeteilt werden.",
     "MATCH_DATE_OUT_OF_RANGE": "Das Spiel muss in der Zukunft liegen, höchstens {{maxDays}} Tage im Voraus.",
