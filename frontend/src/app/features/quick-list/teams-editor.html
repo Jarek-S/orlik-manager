@@ -1,7 +1,7 @@
 <section
   *transloco="let t; prefix: 'quickList.teams'"
   [attr.aria-label]="t('title')"
-  class="flex flex-col gap-3"
+  class="@container flex flex-col gap-3"
   data-testid="teams-editor"
 >
   <div class="flex items-center justify-between gap-3">
@@ -63,14 +63,14 @@
     @if (players().length) {
       <ol class="flex flex-col gap-1" data-testid="confirmed">
         @for (player of players(); track player.id; let i = $index) {
-          <!-- On a phone two lines: the name with the cross, then the team buttons; one line on wider screens -->
+          <!-- In a narrow panel two lines: the name with the cross, then the team buttons; one line when wide enough -->
           <li
-            class="grid grid-cols-2 items-center gap-1.5 rounded-md bg-(--navy-950)/40 py-1.5 pr-1 pl-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,6.5rem)_minmax(0,6.5rem)_auto] sm:py-1"
+            class="grid grid-cols-2 items-center gap-1.5 rounded-md bg-(--navy-950)/40 py-1.5 pr-1 pl-3 @sm:grid-cols-[minmax(0,1fr)_minmax(0,6.5rem)_minmax(0,6.5rem)_auto] @sm:py-1"
           >
             <span class="min-w-0 break-words"
               ><span class="mr-2 text-muted-foreground">{{ i + 1 }}.</span>{{ player.name }}</span
             >
-            <span class="flex min-h-8 justify-end sm:order-last">
+            <span class="flex min-h-8 justify-end @sm:order-last">
               <ng-container
                 *ngTemplateOutlet="actions() ?? null; context: { $implicit: player, compact: true }"
               />

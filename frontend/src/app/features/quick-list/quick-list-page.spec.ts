@@ -70,7 +70,9 @@ describe('QuickListPage', () => {
     expect(page.querySelector('[data-testid="confirmed"]')?.textContent).toMatch(
       /1\.\s*Anna.*2\.\s*Jan/s,
     );
-    expect(page.querySelector('[data-testid="waitlist"]')?.textContent).toContain('Ola');
+    expect(
+      page.querySelector('[data-testid="waitlist-panel"] [data-testid="waitlist"]')?.textContent,
+    ).toContain('Ola');
     expect([...page.querySelectorAll('li button')].map((b) => b.textContent?.trim())).toEqual([
       'Wypisz',
     ]);
@@ -182,6 +184,8 @@ describe('QuickListPage', () => {
 
     expect(page.querySelector('[data-testid="organizer-panel"]')).toBeNull();
     expect(page.querySelector('li button')).toBeNull();
+    // Nobody waits: no panel for the waiting list
+    expect(page.querySelector('[data-testid="waitlist-panel"]')).toBeNull();
     expect(page.querySelector('app-copy-link')).toBeNull();
   });
 
