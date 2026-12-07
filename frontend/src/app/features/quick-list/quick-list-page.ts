@@ -1,6 +1,8 @@
 import {
   Component,
   computed,
+  DestroyRef,
+  DOCUMENT,
   effect,
   inject,
   input,
@@ -34,6 +36,9 @@ import { PlacesControl } from './places-control';
 import { TeamsEditor } from './teams-editor';
 
 type Signup = QuickListFieldsFragment['match']['signups'][number];
+
+/** How often an open page fetches the list again, so changes by others show up without reloading it. */
+export const REFRESH_EVERY_MS = 5 * 60 * 1000;
 
 /**
  * The page behind the public link (`/m/<token>`): the current date, who is on the list and on the waiting list,
@@ -128,7 +133,25 @@ export class QuickListPage {
   /** The entry whose "remove" the organizer pressed: it asks once more before removing. */
   protected readonly confirmingRemoval = signal<string | null>(null);
 
+  /** Counts the changes made on this page: a refresh asked for before one of them is out of date. */
+  private changes = 0;
+
   constructor() {
+    // Others' changes (sign-ups, the teams, closing) without reloading the page: every few minutes while the page is
+    // seen, and at once when somebody comes back to it (e.g. from the messenger the link came in)
+    const document = inject(DOCUMENT);
+    const refreshWhenSeen = () => {
+      if (document.visibilityState === 'visible') {
+        this.refresh();
+      }
+    };
+    const timer = setInterval(refreshWhenSeen, REFRESH_EVERY_MS);
+    document.addEventListener('visibilitychange', refreshWhenSeen);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshWhenSeen);
+    });
+
     // Signed up before the human check passed: send once it has
     effect(() => {
       if (this.waitingForCheck() && this.humanCheck()?.token()) {
@@ -222,8 +245,35 @@ export class QuickListPage {
 
   /** A change from the organizer panel or the teams editor. */
   protected updated(list: QuickListFieldsFragment): void {
+    this.changes++;
     this.list.set(list);
     this.actionError.set(null);
+  }
+
+  /**
+   * Fetches the list again in the background. What is typed (a name, the edit form, a team's name) stays: only the
+   * shown list changes. Failures stay quiet — the page keeps what it shows and tries again later.
+   */
+  private refresh(): void {
+    if (!this.list()) {
+      return;
+    }
+    const seen = this.changes;
+    this.apollo
+      .query({
+        query: QuickListDocument,
+        variables: { token: this.token() },
+        fetchPolicy: 'no-cache',
+      })
+      .subscribe({
+        next: (result) => {
+          const list = result.data?.quickList;
+          if (list && seen === this.changes) {
+            this.list.set(list);
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   private signups(): readonly Signup[] {
@@ -242,6 +292,7 @@ export class QuickListPage {
       next: (list) => {
         this.busy.set(false);
         if (list) {
+          this.changes++;
           this.list.set(list);
         }
         done?.();

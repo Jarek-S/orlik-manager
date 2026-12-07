@@ -11,7 +11,7 @@ import {
   WithdrawFromQuickListDocument,
 } from '../../core/graphql/generated';
 import { provideFakeTurnstile, TEST_HUMAN_CHECK_TOKEN } from '../../shared/human-check/testing';
-import { QuickListPage } from './quick-list-page';
+import { QuickListPage, REFRESH_EVERY_MS } from './quick-list-page';
 import { quickList, signup, teams } from './quick-list.testing';
 
 describe('QuickListPage', () => {
@@ -260,6 +260,51 @@ describe('QuickListPage', () => {
     const operation = apollo.expectOne(RemoveFromQuickListDocument);
     expect(operation.operation.variables).toEqual({ token: 'k7Qx2vLp9aBc', signupId: anna.id });
     operation.flushData({ removeFromQuickList: quickList({ organizer: true }) });
+    await settle(fixture);
+
+    expect(page.textContent).toContain('Nikt się jeszcze nie dopisał.');
+  });
+
+  it('fetches the list again when somebody comes back to the page', async () => {
+    const fixture = await render(quickList({ match: { signups: [signup({ name: 'Anna' })] } }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    apollo.expectOne(QuickListDocument).flushData({
+      quickList: quickList({
+        match: { signups: [signup({ name: 'Anna' }), signup({ name: 'Jan' })] },
+      }),
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle(fixture);
+
+    expect(page.querySelector('[data-testid="confirmed"]')?.textContent).toContain('Jan');
+  });
+
+  it('fetches the list again every few minutes', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval'] });
+    try {
+      await render(quickList());
+      vi.advanceTimersByTime(REFRESH_EVERY_MS);
+      apollo.expectOne(QuickListDocument).flushData({ quickList: quickList() });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a change made on the page over an older refresh', async () => {
+    const mine = signup({ name: 'Jan', mine: true });
+    const fixture = await render(quickList({ match: { signups: [mine] } }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    const refresh = apollo.expectOne(QuickListDocument);
+    page.querySelector<HTMLButtonElement>('li button')!.click();
+    apollo
+      .expectOne(WithdrawFromQuickListDocument)
+      .flushData({ withdrawFromQuickList: quickList() });
+    refresh.flushData({ quickList: quickList({ match: { signups: [mine] } }) });
+    await new Promise((resolve) => setTimeout(resolve));
     await settle(fixture);
 
     expect(page.textContent).toContain('Nikt się jeszcze nie dopisał.');
