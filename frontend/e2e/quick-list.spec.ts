@@ -188,6 +188,10 @@ test('organizer adds and removes people, edits the list, closes sign-ups, picks 
   await expect(teams.getByRole('button', { name: 'Ukryj składy' })).toBeVisible();
   await anna.reload();
   await expect(anna.getByTestId('lineups')).toContainText(/Biali.*Kuba.*Drużyna 2.*Bartek/s);
+  await expect(anna.getByTestId('confirmed')).toBeHidden();
+  // The organizer looks at the teams as the players see them
+  await teams.getByRole('button', { name: 'Składy', exact: true }).click();
+  await expect(teams.getByTestId('lineups')).toContainText(/Biali.*Kuba.*Drużyna 2.*Bartek/s);
 
   // A co-organizer loses the panel when the organizer replaces the link; the old link stops working
   const coOrganizer = await newPerson(browser);

@@ -118,7 +118,11 @@
       "publishedHint": "Składy są opublikowane — gracze widzą każdą zmianę od razu.",
       "noPlayers": "Na liście nikogo jeszcze nie ma.",
       "count": "{{count}} os.",
-      "empty": "Nikogo jeszcze nie ma w tej drużynie."
+      "empty": "Nikogo jeszcze nie ma w tej drużynie.",
+      "unassigned": "Bez drużyny",
+      "viewList": "Lista",
+      "viewTeams": "Składy",
+      "viewLabel": "Widok"
     }
   },
   "humanCheck": {

@@ -43,11 +43,9 @@ describe('TeamsEditor', () => {
         signups: [anna, jan, ola],
       },
     }),
-    editable = true,
   ) {
     const fixture = TestBed.createComponent(TeamsEditor);
     fixture.componentRef.setInput('list', list);
-    fixture.componentRef.setInput('editable', editable);
     const changes: QuickListFieldsFragment[] = [];
     fixture.componentInstance.changed.subscribe((changed) => changes.push(changed));
     await settle(fixture);
@@ -72,10 +70,12 @@ describe('TeamsEditor', () => {
   it('shows the people on the list with their teams, not the waiting list', async () => {
     const { page } = await render();
 
-    expect([...page.querySelectorAll('li > span')].map((s) => s.textContent?.trim())).toEqual([
-      'Anna',
-      'Jan',
-    ]);
+    expect(
+      [...page.querySelectorAll('[data-testid="confirmed"] > li > span:first-child')].map((s) =>
+        s.textContent?.trim(),
+      ),
+    ).toEqual(['1.Anna', '2.Jan']);
+    expect(page.querySelector('[data-testid="places"]')?.textContent).toContain('2 / 2');
     expect(button(page, 'Anna: Biali').getAttribute('aria-pressed')).toBe('true');
     expect(button(page, 'Anna: Drużyna 2').getAttribute('aria-pressed')).toBe('false');
     expect(page.querySelector('[data-testid="lineups-state"]')?.textContent).toContain(
@@ -151,16 +151,21 @@ describe('TeamsEditor', () => {
     expect(page.textContent).not.toContain('Wyczyścić składy?');
   });
 
-  it('only tells to close the sign-ups first while they are open', async () => {
-    const { page } = await render(
-      quickList({ organizer: true, match: { signups: [signup({ name: 'Jan' })] } }),
-      false,
-    );
+  it('switches to the teams in two columns and back', async () => {
+    const { fixture, page } = await render();
 
-    expect(page.querySelector('li')).toBeNull();
-    expect(page.querySelector('button')).toBeNull();
-    expect(page.querySelector('[data-testid="teams-later"]')?.textContent).toContain(
-      'po zamknięciu zapisów',
-    );
+    button(page, 'Składy').click();
+    await settle(fixture);
+    expect(page.querySelector('[data-testid="confirmed"]')).toBeNull();
+    expect(
+      [...page.querySelectorAll('[data-testid="lineups"] h3')].map((h) =>
+        h.textContent?.replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['Biali (1)', 'Drużyna 2 (0)', 'Bez drużyny (1)']);
+    expect(button(page, 'Składy').getAttribute('aria-pressed')).toBe('true');
+
+    button(page, 'Lista').click();
+    await settle(fixture);
+    expect(page.querySelector('[data-testid="confirmed"]')).not.toBeNull();
   });
 });

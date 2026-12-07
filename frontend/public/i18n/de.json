@@ -118,7 +118,11 @@
       "publishedHint": "Die Teams sind veröffentlicht – die Spieler sehen jede Änderung sofort.",
       "noPlayers": "Es steht noch niemand auf der Liste.",
       "count": "{{count}}",
-      "empty": "Noch niemand in diesem Team."
+      "empty": "Noch niemand in diesem Team.",
+      "unassigned": "Ohne Team",
+      "viewList": "Liste",
+      "viewTeams": "Teams",
+      "viewLabel": "Ansicht"
     }
   },
   "humanCheck": {

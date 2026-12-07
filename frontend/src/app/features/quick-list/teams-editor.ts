@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  type TemplateRef,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
@@ -13,28 +22,31 @@ import {
   type TeamSide,
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
+import { Lineups } from './lineups';
 import { type Signup, teamLineups } from './teams';
 
 /**
- * The organizer splits the people on the list (not the waiting list) into two teams: a tap on a team's button puts
- * the person into it, a tap on the pressed one takes them out. Names of the teams, a random split, clearing (after
- * a confirmation), and publishing for the players. Only once the sign-ups are closed or the match has started
- * (`editable`) — before that just a note; from then on at any time, also after the match.
+ * The organizer's list once the sign-ups are closed or the match has started — from then on at any time, also after
+ * the match: the people on the list (not the waiting list) with a button per team, a tap puts the person into it,
+ * a tap on the pressed one takes them out. A switch shows the teams in two columns instead, as players see them.
+ * Names of the teams, a random split, clearing (after a confirmation), and publishing for the players.
  * Each change gives the whole list back through `changed`.
  */
 @Component({
   selector: 'app-teams-editor',
-  imports: [TranslocoDirective, HlmButton, ApiError],
+  imports: [TranslocoDirective, NgTemplateOutlet, HlmButton, ApiError, Lineups],
   templateUrl: './teams-editor.html',
 })
 export class TeamsEditor {
   private readonly apollo = inject(Apollo);
 
   readonly list = input.required<QuickListFieldsFragment>();
-  /** The sign-ups are closed or the match has started: the teams can be picked. */
-  readonly editable = input(false);
+  /** Buttons next to each person (removing an entry), from the page; `compact` asks for a small one. */
+  readonly actions = input<TemplateRef<{ $implicit: Signup; compact: boolean }> | null>(null);
   readonly changed = output<QuickListFieldsFragment>();
 
+  /** The list with the team buttons, or the teams in two columns. */
+  protected readonly view = signal<'list' | 'teams'>('list');
   protected readonly busy = signal(false);
   protected readonly error = signal<unknown>(null);
   /** "Clear" asks once more: it undoes the whole split. */

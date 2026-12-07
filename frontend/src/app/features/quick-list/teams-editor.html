@@ -1,14 +1,46 @@
 <section
   *transloco="let t; prefix: 'quickList.teams'"
-  aria-labelledby="teams-editor-title"
+  [attr.aria-label]="t('title')"
   class="flex flex-col gap-3"
   data-testid="teams-editor"
 >
-  <h2 id="teams-editor-title" class="text-lg font-semibold">{{ t('title') }}</h2>
+  <div class="flex items-center justify-between gap-3">
+    <div
+      class="inline-flex rounded-md bg-(--navy-950)/40 p-0.5"
+      role="group"
+      [attr.aria-label]="t('viewLabel')"
+    >
+      <button
+        hlmBtn
+        size="sm"
+        type="button"
+        [variant]="view() === 'list' ? 'default' : 'ghost'"
+        [attr.aria-pressed]="view() === 'list'"
+        (click)="view.set('list')"
+      >
+        {{ t('viewList') }}
+      </button>
+      <button
+        hlmBtn
+        size="sm"
+        type="button"
+        [variant]="view() === 'teams' ? 'default' : 'ghost'"
+        [attr.aria-pressed]="view() === 'teams'"
+        (click)="view.set('teams')"
+      >
+        {{ t('viewTeams') }}
+      </button>
+    </div>
+    <span
+      *transloco="let tp; prefix: 'quickList.page'"
+      class="text-sm text-muted-foreground"
+      data-testid="places"
+    >
+      {{ tp('places', { confirmed: players().length, limit: list().match.signupLimit }) }}
+    </span>
+  </div>
 
-  @if (!editable()) {
-    <p class="text-muted-foreground" data-testid="teams-later">{{ t('afterClosing') }}</p>
-  } @else {
+  @if (view() === 'list') {
     <div class="grid grid-cols-2 gap-2">
       @for (team of teams(); track team.side) {
         <div class="flex flex-col gap-1">
@@ -29,12 +61,20 @@
     </div>
 
     @if (players().length) {
-      <ul class="flex flex-col gap-1">
-        @for (player of players(); track player.id) {
+      <ol class="flex flex-col gap-1" data-testid="confirmed">
+        @for (player of players(); track player.id; let i = $index) {
+          <!-- On a phone two lines: the name with the cross, then the team buttons; one line on wider screens -->
           <li
-            class="grid grid-cols-[minmax(0,1fr)_minmax(0,5.5rem)_minmax(0,5.5rem)] items-center gap-2 rounded-md bg-(--navy-950)/40 py-1 pr-1 pl-3"
+            class="grid grid-cols-2 items-center gap-1.5 rounded-md bg-(--navy-950)/40 py-1.5 pr-1 pl-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,6.5rem)_minmax(0,6.5rem)_auto] sm:py-1"
           >
-            <span class="break-words">{{ player.name }}</span>
+            <span class="min-w-0 break-words"
+              ><span class="mr-2 text-muted-foreground">{{ i + 1 }}.</span>{{ player.name }}</span
+            >
+            <span class="flex min-h-8 justify-end sm:order-last">
+              <ng-container
+                *ngTemplateOutlet="actions() ?? null; context: { $implicit: player, compact: true }"
+              />
+            </span>
             @for (team of teams(); track team.side) {
               <button
                 hlmBtn
@@ -59,57 +99,59 @@
             }
           </li>
         }
-      </ul>
+      </ol>
     } @else {
       <p class="text-muted-foreground">{{ t('noPlayers') }}</p>
     }
-
-    <div class="flex flex-wrap gap-2">
-      <button
-        hlmBtn
-        variant="secondary"
-        type="button"
-        [disabled]="busy() || !players().length"
-        (click)="draw()"
-      >
-        {{ t('draw') }}
-      </button>
-      <button
-        hlmBtn
-        variant="secondary"
-        type="button"
-        [disabled]="busy() || confirmingClear()"
-        (click)="confirmingClear.set(true)"
-      >
-        {{ t('clear') }}
-      </button>
-      @if (list().match.lineupsPublished) {
-        <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="publish(false)">
-          {{ t('hide') }}
-        </button>
-      } @else {
-        <button hlmBtn type="button" [disabled]="busy()" (click)="publish(true)">
-          {{ t('publish') }}
-        </button>
-      }
-    </div>
-    @if (confirmingClear()) {
-      <div class="flex flex-col gap-2" role="group" aria-labelledby="teams-clear-question">
-        <p id="teams-clear-question" class="text-sm">{{ t('clearQuestion') }}</p>
-        <div class="flex flex-wrap gap-2">
-          <button hlmBtn variant="destructive" type="button" [disabled]="busy()" (click)="clear()">
-            {{ t('clearConfirm') }}
-          </button>
-          <button hlmBtn variant="ghost" type="button" (click)="confirmingClear.set(false)">
-            {{ t('clearCancel') }}
-          </button>
-        </div>
-      </div>
-    }
-    <p class="text-sm text-muted-foreground" data-testid="lineups-state">
-      {{ list().match.lineupsPublished ? t('publishedHint') : t('hiddenHint') }}
-    </p>
+  } @else {
+    <app-lineups [list]="list()" [titled]="false" />
   }
+
+  <div class="flex flex-wrap gap-2">
+    <button
+      hlmBtn
+      variant="secondary"
+      type="button"
+      [disabled]="busy() || !players().length"
+      (click)="draw()"
+    >
+      {{ t('draw') }}
+    </button>
+    <button
+      hlmBtn
+      variant="secondary"
+      type="button"
+      [disabled]="busy() || confirmingClear()"
+      (click)="confirmingClear.set(true)"
+    >
+      {{ t('clear') }}
+    </button>
+    @if (list().match.lineupsPublished) {
+      <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="publish(false)">
+        {{ t('hide') }}
+      </button>
+    } @else {
+      <button hlmBtn type="button" [disabled]="busy()" (click)="publish(true)">
+        {{ t('publish') }}
+      </button>
+    }
+  </div>
+  @if (confirmingClear()) {
+    <div class="flex flex-col gap-2" role="group" aria-labelledby="teams-clear-question">
+      <p id="teams-clear-question" class="text-sm">{{ t('clearQuestion') }}</p>
+      <div class="flex flex-wrap gap-2">
+        <button hlmBtn variant="destructive" type="button" [disabled]="busy()" (click)="clear()">
+          {{ t('clearConfirm') }}
+        </button>
+        <button hlmBtn variant="ghost" type="button" (click)="confirmingClear.set(false)">
+          {{ t('clearCancel') }}
+        </button>
+      </div>
+    </div>
+  }
+  <p class="text-sm text-muted-foreground" data-testid="lineups-state">
+    {{ list().match.lineupsPublished ? t('publishedHint') : t('hiddenHint') }}
+  </p>
 
   @if (error()) {
     <app-api-error [error]="error()" />

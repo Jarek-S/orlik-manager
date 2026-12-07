@@ -102,6 +102,10 @@ export class QuickListPage {
   });
   protected readonly organizer = computed(() => this.list()?.organizer ?? false);
   protected readonly closed = computed(() => this.list()?.match.signupsClosed ?? false);
+  /** The organizer picks the teams: once the sign-ups are closed or the match has started. */
+  protected readonly teamsMode = computed(
+    () => this.organizer() && (this.closed() || this.started()),
+  );
   /** The sign-up form is there: until the kick-off, for players only while the sign-ups are open. */
   protected readonly canAdd = computed(
     () => !this.started() && (this.organizer() || !this.closed()),

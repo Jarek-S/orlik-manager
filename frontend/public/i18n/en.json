@@ -118,7 +118,11 @@
       "publishedHint": "The teams are published — players see every change at once.",
       "noPlayers": "Nobody is on the list yet.",
       "count": "{{count}}",
-      "empty": "Nobody in this team yet."
+      "empty": "Nobody in this team yet.",
+      "unassigned": "Without a team",
+      "viewList": "List",
+      "viewTeams": "Teams",
+      "viewLabel": "View"
     }
   },
   "humanCheck": {

@@ -210,6 +210,37 @@ describe('QuickListPage', () => {
       (fixture.nativeElement as HTMLElement).querySelector('[data-testid="lineups"]')?.textContent,
     ).toMatch(/Biali.*Drużyna 2/s);
     expect(members).toEqual(['Jan', 'Anna']);
+    // The teams take the list's place
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="confirmed"]'),
+    ).toBeNull();
+  });
+
+  it('gives the organizer the list with the teams once the sign-ups are closed', async () => {
+    const open = await render(
+      quickList({ organizer: true, match: { signups: [signup({ name: 'Anna' })] } }),
+    );
+    const before = open.nativeElement as HTMLElement;
+    expect(before.querySelector('app-teams-editor')).toBeNull();
+    expect(before.querySelector('[data-testid="teams-later"]')?.textContent).toContain(
+      'po zamknięciu zapisów',
+    );
+    open.destroy();
+
+    const fixture = await render(
+      quickList({
+        organizer: true,
+        match: { signupsClosed: true, signups: [signup({ name: 'Anna' })] },
+      }),
+    );
+    const page = fixture.nativeElement as HTMLElement;
+
+    // One list: the team buttons and the remove cross in the same row
+    expect(page.querySelectorAll('[data-testid="confirmed"]')).toHaveLength(1);
+    const row = page.querySelector('app-teams-editor [data-testid="confirmed"] li')!;
+    expect(row.querySelector('button[aria-label="Anna: Drużyna 1"]')).not.toBeNull();
+    expect(row.querySelector('button[aria-label="Usuń: Anna"]')?.textContent?.trim()).toBe('×');
+    expect(page.querySelector('[data-testid="teams-later"]')).toBeNull();
   });
 
   it('lets the organizer remove an entry after confirming', async () => {
