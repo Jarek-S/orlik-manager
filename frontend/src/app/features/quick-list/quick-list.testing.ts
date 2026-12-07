@@ -25,6 +25,8 @@ export function quickList(
       signupLimit: 2,
       note: null,
       signupsClosed: false,
+      lineupsPublished: false,
+      teams: teams(),
       signups: [],
       ...match,
     },
@@ -41,6 +43,18 @@ export function signup(overrides: Partial<Signup> = {}): Signup {
     status: 'CONFIRMED',
     waitlistPosition: null,
     mine: false,
+    team: null,
     ...overrides,
   } as Signup;
+}
+
+/** Both teams of a match with the organizer's names ({@code null}: the default name). */
+export function teams(
+  home: string | null = null,
+  away: string | null = null,
+): QuickListFieldsFragment['match']['teams'] {
+  return [
+    { side: 'HOME', name: home },
+    { side: 'AWAY', name: away },
+  ];
 }

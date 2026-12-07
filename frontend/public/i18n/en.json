@@ -9,16 +9,16 @@
   },
   "home": {
     "quickListIntro": "A match list without an account — players sign up themselves from a link.",
-    "createQuickList": "Create a quick list"
+    "createQuickList": "Create a player list"
   },
   "quickList": {
     "form": {
       "required": "Fill in this field.",
-      "limitRange": "From 2 to 50 places.",
-      "waitForCheck": "Wait a moment for the check that you are not a robot, then try again."
+      "limitRange": "From 8 to 50 places.",
+      "letter": "Type at least one letter."
     },
     "create": {
-      "title": "New quick list",
+      "title": "New player list",
       "intro": "No account, no sign-in. You get a link for players and a separate organizer link.",
       "date": "Day",
       "pickDate": "Pick a day",
@@ -52,8 +52,6 @@
       "error": "The list could not be loaded.",
       "newList": "Create a new list",
       "repeats": "Every week at this time",
-      "copyLink": "Copy link",
-      "share": "Share",
       "confirmed": "List",
       "places": "{{ confirmed }} / {{ limit }} places",
       "empty": "Nobody has signed up yet.",
@@ -62,9 +60,12 @@
       "name": "Name",
       "namePlaceholder": "How others will see you",
       "full": "The list is full — you go on the waiting list and move up when someone withdraws.",
+      "fullForOthers": "The list is full — further people go on the waiting list and move up when someone withdraws.",
       "signUp": "Sign up",
-      "browserLimit": "From one browser you can add up to 3 people — yourself and friends. An entry can be withdrawn only from this browser.",
+      "browserLimit": "You can add up to 3 people (yourself included). You can remove your entry only from the browser you made it in. Otherwise, ask the organizer.",
+      "organizerHint": "As the organizer you add players without restrictions. You can also remove any entry.",
       "closed": "Sign-ups are closed.",
+      "closedForPlayers": "Sign-ups are closed for players — as the organizer you can still add people.",
       "started": "The match has started — sign-ups are closed.",
       "remove": "Remove",
       "removeLabel": "Remove: {{ name }}",
@@ -75,10 +76,8 @@
     },
     "panel": {
       "title": "Organizer panel",
-      "note": "You see it because you manage this list on this device. Players see the same page without the panel — you can send them the link from the address bar.",
-      "addName": "Add a person",
-      "add": "Add",
-      "addHint": "E.g. someone without a phone. Works also when the sign-ups are closed; only you can remove such an entry.",
+      "copyLink": "Copy the link for players",
+      "share": "Share",
       "edit": "Edit the list",
       "close": "Close sign-ups",
       "open": "Open sign-ups",
@@ -87,7 +86,8 @@
       "save": "Save changes",
       "cancel": "Cancel",
       "started": "The match has started — the list cannot be changed any more.",
-      "renew": "New organizer link",
+      "renew": "Reset the organizer link",
+      "renewHint": "Creates a new link, and the old one stops working.",
       "renewWarning": "The current organizer link will stop working, and other devices and co-organizers will lose the panel. This device keeps it.",
       "renewConfirm": "Create a new link",
       "renewedTitle": "New organizer link",
@@ -101,10 +101,41 @@
     "legal": {
       "terms": "Terms of service",
       "privacy": "Privacy policy"
+    },
+    "teams": {
+      "title": "Teams",
+      "afterClosing": "You pick the teams once the sign-ups are closed.",
+      "defaultName": "Team {{n}}",
+      "nameLabel": "Name of team {{n}}",
+      "assignLabel": "{{name}}: {{team}}",
+      "draw": "Draw",
+      "clear": "Clear",
+      "clearQuestion": "Clear the teams? Everybody leaves the teams; the team names stay.",
+      "clearConfirm": "Yes, clear",
+      "clearCancel": "No",
+      "publish": "Publish the teams",
+      "hide": "Hide the teams",
+      "hiddenHint": "Publish the teams if the players are to see them.",
+      "publishedHint": "The teams are published, players can see them.",
+      "publishedIncompleteHint": "The teams are published but incomplete — players see them as they are.",
+      "noPlayers": "Nobody is on the list yet.",
+      "count": "{{count}}",
+      "empty": "Nobody in this team yet.",
+      "unassigned": "Without a team",
+      "viewList": "List",
+      "viewTeams": "Teams",
+      "viewLabel": "View",
+      "incompleteHint": "The teams can be published once they are complete."
+    },
+    "places": {
+      "fewer": "One place fewer",
+      "more": "One place more"
     }
   },
   "humanCheck": {
-    "unavailable": "The check that you are not a robot could not be loaded. Check your connection and reload the page."
+    "unavailable": "The check that you are not a robot could not be loaded. Check your connection and reload the page.",
+    "checking": "One moment — we are checking that you are not a robot. The form will be sent by itself.",
+    "confirm": "Confirm above that you are not a robot — the form will then be sent by itself."
   },
   "copyLink": {
     "copied": "Copied"
@@ -148,6 +179,9 @@
     "SIGNUPS_CLOSED": "The organizer has closed sign-ups.",
     "MATCH_STARTED": "The match has already started — you can no longer sign up or withdraw.",
     "BROWSER_SIGNUP_LIMIT": "One browser can add at most {{max}} people.",
+    "NAME_TAKEN": "“{{name}}” is already on the list — add e.g. the first letter of the surname.",
+    "SIGNUPS_OPEN": "Teams can be picked only once the sign-ups are closed.",
+    "NOT_ON_THE_LIST": "Only people on the list, not on the waiting list, can be put into a team.",
     "MATCH_DATE_OUT_OF_RANGE": "The match must be in the future, at most {{maxDays}} days ahead.",
     "QUICK_LIST_EXPIRED": "This list has expired. You can create a new one.",
     "ORGANIZER_LINK_INVALID": "This organizer link is invalid or has been replaced by a new one.",
@@ -156,6 +190,7 @@
   },
   "footer": {
     "privacy": "Privacy policy",
-    "terms": "Terms of service"
+    "terms": "Terms of service",
+    "contact": "Contact"
   }
 }

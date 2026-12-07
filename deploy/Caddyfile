@@ -1,6 +1,6 @@
 # Edge Caddy on the production server: HTTPS (Let's Encrypt certificates, obtained and renewed by itself), security
-# headers, compression, and routing — /graphql and link previews for messenger bots to the backend, everything
-# else to the frontend. No access log (privacy policy): never add a `log` directive to a site.
+# headers, compression, and routing — /graphql, the manifests of quick lists and link previews for messenger bots to
+# the backend, everything else to the frontend. No access log (privacy policy): never add a `log` directive to a site.
 {
 	# Caddy's own messages only from warnings up: no per-request noise with client addresses
 	log default {
@@ -21,6 +21,12 @@ orlik.net.pl {
 		-Server
 	}
 
+	# The manifest of one quick list, made by the backend: added to a home screen, its icon opens the list
+	@listManifest path_regexp ^/m/[^/]+/manifest\.webmanifest$
+	handle @listManifest {
+		reverse_proxy backend:8081
+	}
+
 	# Link previews of quick lists (Open Graph): messenger bots do not run JavaScript, the backend answers them.
 	# iMessage presents itself as facebookexternalhit / Twitterbot, Signal as WhatsApp, Messenger as
 	# facebookexternalhit. People get the frontend.
@@ -34,6 +40,13 @@ orlik.net.pl {
 
 	# The API. Nothing else of the backend is public (no /actuator from outside).
 	handle /graphql {
+		reverse_proxy backend:8081
+	}
+
+	# For the external uptime monitor: the backend's health, which also checks the database and the disk. Only
+	# {"status":"UP"}, or 503 with DOWN; no details, and no other Actuator endpoint.
+	handle /health {
+		rewrite * /actuator/health
 		reverse_proxy backend:8081
 	}
 

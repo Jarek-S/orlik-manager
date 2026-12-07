@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, inject, signal, viewChild } from '@angular/core';
+import { Component, DOCUMENT, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -7,6 +7,7 @@ import { Apollo } from 'apollo-angular';
 import { CreateQuickListDocument } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { CopyLink } from '../../shared/copy-link/copy-link';
+import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 import { HumanCheck } from '../../shared/human-check/human-check';
 import { organizerLink, playerLink } from './links';
 import {
@@ -28,6 +29,7 @@ interface Created {
 @Component({
   selector: 'app-create-quick-list',
   imports: [
+    AllowedText,
     TranslocoDirective,
     ReactiveFormsModule,
     RouterLink,
@@ -48,7 +50,7 @@ export class CreateQuickList {
     details: new FormGroup(matchDetailsControls()),
     organizerName: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.maxLength(40)],
+      validators: [letterRequired, Validators.maxLength(40)],
     }),
   });
 
@@ -58,11 +60,21 @@ export class CreateQuickList {
   protected readonly waitingForCheck = signal(false);
   protected readonly created = signal<Created | null>(null);
 
+  constructor() {
+    // Sent before the human check passed: send once it has
+    effect(() => {
+      if (this.waitingForCheck() && this.humanCheck()?.token()) {
+        untracked(() => this.submit());
+      }
+    });
+  }
+
   protected submit(): void {
     this.form.markAllAsTouched();
     const humanCheck = this.humanCheck();
     const token = humanCheck?.token();
     if (this.form.invalid || this.saving()) {
+      this.waitingForCheck.set(false);
       return;
     }
     if (!token) {
@@ -80,7 +92,7 @@ export class CreateQuickList {
         variables: {
           input: {
             ...matchDetailsInput(value.details),
-            organizerName: value.organizerName.trim() || null,
+            organizerName: cleanText(value.organizerName) || null,
             humanCheck: token,
           },
         },

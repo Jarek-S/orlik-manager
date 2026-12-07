@@ -9,16 +9,16 @@
   },
   "home": {
     "quickListIntro": "Eine Spielliste ohne Konto – die Spieler tragen sich selbst über einen Link ein.",
-    "createQuickList": "Schnellliste erstellen"
+    "createQuickList": "Spielerliste erstellen"
   },
   "quickList": {
     "form": {
       "required": "Fülle dieses Feld aus.",
-      "limitRange": "2 bis 50 Plätze.",
-      "waitForCheck": "Warte kurz auf die Prüfung, dass du kein Roboter bist, und versuche es erneut."
+      "limitRange": "8 bis 50 Plätze.",
+      "letter": "Gib mindestens einen Buchstaben ein."
     },
     "create": {
-      "title": "Neue Schnellliste",
+      "title": "Neue Spielerliste",
       "intro": "Ohne Konto und ohne Anmeldung. Du bekommst einen Link für die Spieler und einen eigenen Organisator-Link.",
       "date": "Tag",
       "pickDate": "Tag wählen",
@@ -52,8 +52,6 @@
       "error": "Die Liste konnte nicht geladen werden.",
       "newList": "Neue Liste erstellen",
       "repeats": "Jede Woche um diese Zeit",
-      "copyLink": "Link kopieren",
-      "share": "Teilen",
       "confirmed": "Liste",
       "places": "{{ confirmed }} / {{ limit }} Plätze",
       "empty": "Noch hat sich niemand eingetragen.",
@@ -62,9 +60,12 @@
       "name": "Name",
       "namePlaceholder": "So sehen dich die anderen",
       "full": "Die Liste ist voll – du kommst auf die Warteliste und rückst nach, wenn sich jemand austrägt.",
+      "fullForOthers": "Die Liste ist voll – weitere Personen kommen auf die Warteliste und rücken nach, wenn sich jemand austrägt.",
       "signUp": "Eintragen",
-      "browserLimit": "Von einem Browser aus kannst du bis zu 3 Personen eintragen – dich und Freunde. Austragen geht nur von diesem Browser aus.",
+      "browserLimit": "Du kannst bis zu 3 Personen eintragen (dich eingeschlossen). Deinen Eintrag kannst du nur in dem Browser entfernen, in dem du ihn gemacht hast. Sonst bitte den Organisator darum.",
+      "organizerHint": "Als Organisator trägst du Spieler ohne Einschränkungen ein. Du kannst auch jeden Eintrag entfernen.",
       "closed": "Die Anmeldung ist geschlossen.",
+      "closedForPlayers": "Die Anmeldung ist für Spieler geschlossen – als Organisator kannst du weiter eintragen.",
       "started": "Das Spiel hat begonnen – die Anmeldung ist geschlossen.",
       "remove": "Entfernen",
       "removeLabel": "Entfernen: {{ name }}",
@@ -75,10 +76,8 @@
     },
     "panel": {
       "title": "Organisator-Bereich",
-      "note": "Du siehst ihn, weil du diese Liste auf diesem Gerät verwaltest. Die Spieler sehen dieselbe Seite ohne diesen Bereich – den Link aus der Adressleiste kannst du ihnen schicken.",
-      "addName": "Person eintragen",
-      "add": "Eintragen",
-      "addHint": "Z. B. jemanden ohne Handy. Geht auch bei geschlossener Anmeldung; so einen Eintrag kannst nur du entfernen.",
+      "copyLink": "Link für die Spieler kopieren",
+      "share": "Teilen",
       "edit": "Liste bearbeiten",
       "close": "Anmeldung schließen",
       "open": "Anmeldung öffnen",
@@ -87,7 +86,8 @@
       "save": "Änderungen speichern",
       "cancel": "Abbrechen",
       "started": "Das Spiel hat schon begonnen – die Liste kann nicht mehr geändert werden.",
-      "renew": "Neuer Organisator-Link",
+      "renew": "Organisator-Link zurücksetzen",
+      "renewHint": "Erstellt einen neuen Link, der alte funktioniert nicht mehr.",
       "renewWarning": "Der jetzige Organisator-Link funktioniert dann nicht mehr, und andere Geräte und Mitorganisatoren verlieren den Zugang zum Organisator-Bereich. Dieses Gerät behält ihn.",
       "renewConfirm": "Neuen Link erstellen",
       "renewedTitle": "Neuer Organisator-Link",
@@ -101,10 +101,41 @@
     "legal": {
       "terms": "Nutzungsbedingungen",
       "privacy": "Datenschutz"
+    },
+    "teams": {
+      "title": "Teams",
+      "afterClosing": "Die Teams teilst du ein, sobald die Anmeldung geschlossen ist.",
+      "defaultName": "Team {{n}}",
+      "nameLabel": "Name von Team {{n}}",
+      "assignLabel": "{{name}}: {{team}}",
+      "draw": "Auslosen",
+      "clear": "Leeren",
+      "clearQuestion": "Teams leeren? Alle verlassen die Teams, die Teamnamen bleiben.",
+      "clearConfirm": "Ja, leeren",
+      "clearCancel": "Nein",
+      "publish": "Teams veröffentlichen",
+      "hide": "Teams verbergen",
+      "hiddenHint": "Veröffentliche die Teams, wenn die Spieler sie sehen sollen.",
+      "publishedHint": "Die Teams sind veröffentlicht, die Spieler können sie sehen.",
+      "publishedIncompleteHint": "Die Teams sind veröffentlicht, aber unvollständig – die Spieler sehen sie so, wie sie sind.",
+      "noPlayers": "Es steht noch niemand auf der Liste.",
+      "count": "{{count}}",
+      "empty": "Noch niemand in diesem Team.",
+      "unassigned": "Ohne Team",
+      "viewList": "Liste",
+      "viewTeams": "Teams",
+      "viewLabel": "Ansicht",
+      "incompleteHint": "Die Teams können veröffentlicht werden, sobald sie vollständig sind."
+    },
+    "places": {
+      "fewer": "Ein Platz weniger",
+      "more": "Ein Platz mehr"
     }
   },
   "humanCheck": {
-    "unavailable": "Die Prüfung, dass du kein Roboter bist, konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu."
+    "unavailable": "Die Prüfung, dass du kein Roboter bist, konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.",
+    "checking": "Einen Moment — wir prüfen, dass du kein Roboter bist. Das Formular wird von selbst gesendet.",
+    "confirm": "Bestätige oben, dass du kein Roboter bist — das Formular wird dann von selbst gesendet."
   },
   "copyLink": {
     "copied": "Kopiert"
@@ -148,6 +179,9 @@
     "SIGNUPS_CLOSED": "Der Organisator hat die Anmeldung geschlossen.",
     "MATCH_STARTED": "Das Spiel hat schon begonnen – An- und Abmelden ist nicht mehr möglich.",
     "BROWSER_SIGNUP_LIMIT": "Von einem Browser aus kannst du höchstens {{max}} Personen eintragen.",
+    "NAME_TAKEN": "„{{name}}“ steht schon auf der Liste – füge z. B. den ersten Buchstaben des Nachnamens hinzu.",
+    "SIGNUPS_OPEN": "Teams können erst eingeteilt werden, wenn die Anmeldung geschlossen ist.",
+    "NOT_ON_THE_LIST": "Nur Personen auf der Liste, nicht auf der Warteliste, können einem Team zugeteilt werden.",
     "MATCH_DATE_OUT_OF_RANGE": "Das Spiel muss in der Zukunft liegen, höchstens {{maxDays}} Tage im Voraus.",
     "QUICK_LIST_EXPIRED": "Diese Liste ist abgelaufen. Du kannst eine neue erstellen.",
     "ORGANIZER_LINK_INVALID": "Dieser Organisator-Link ist ungültig oder wurde durch einen neuen ersetzt.",
@@ -156,6 +190,7 @@
   },
   "footer": {
     "privacy": "Datenschutz",
-    "terms": "Nutzungsbedingungen"
+    "terms": "Nutzungsbedingungen",
+    "contact": "Kontakt"
   }
 }

@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -12,14 +13,24 @@ import { environment } from '../../../environments/environment';
 import { TURNSTILE, type Turnstile } from './turnstile';
 
 /**
- * Cloudflare Turnstile's "I am not a robot" check for public forms. Usually it passes by itself; {@link token}
- * holds the one-time token for the next request (null until the check passes). A token works once: call
- * {@link reset} after sending it.
+ * Cloudflare Turnstile's "I am not a robot" check for public forms. Invisible while it passes by itself in the
+ * background (most people never see it); the widget, as wide as the form, appears only when Cloudflare needs a
+ * click. {@link token} holds the one-time token for the next request (null until the check passes). A token works
+ * once: call {@link reset} after sending it. A form sent before the check has passed sets {@link waiting}: the
+ * component says what is going on, and the form sends itself once {@link token} is there.
  */
 @Component({
   selector: 'app-human-check',
   imports: [TranslocoDirective],
-  template: `<div #widget class="min-h-[65px]"></div>
+  // Neither the host nor the widget's container is a box of its own: while Cloudflare shows nothing, the form's
+  // spacing has no empty slot for it
+  host: { class: 'contents' },
+  template: `<div #widget class="contents"></div>
+    @if (waiting() && !unavailable()) {
+      <p *transloco="let t" role="status" class="text-sm text-muted-foreground">
+        {{ interactive() ? t('humanCheck.confirm') : t('humanCheck.checking') }}
+      </p>
+    }
     @if (unavailable()) {
       <p *transloco="let t" role="alert" class="text-sm text-destructive">
         {{ t('humanCheck.unavailable') }}
@@ -33,9 +44,14 @@ export class HumanCheck {
   private turnstile?: Turnstile;
   private widgetId?: string;
 
+  /** The form was sent before the check passed and waits for it. */
+  readonly waiting = input(false);
+
   /** The token for the next request; null while the check has not passed (or after a reset). */
   readonly token = signal<string | null>(null);
   protected readonly unavailable = signal(false);
+  /** Cloudflare shows its checkbox: the person has to click it. */
+  protected readonly interactive = signal(false);
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -50,7 +66,11 @@ export class HumanCheck {
             sitekey: environment.turnstileSiteKey,
             language: this.transloco.getActiveLang(),
             theme: 'dark',
+            appearance: 'interaction-only',
+            size: 'flexible',
             callback: (token) => this.token.set(token),
+            'before-interactive-callback': () => this.interactive.set(true),
+            'after-interactive-callback': () => this.interactive.set(false),
             'expired-callback': () => this.token.set(null),
             'error-callback': () => this.token.set(null),
           });

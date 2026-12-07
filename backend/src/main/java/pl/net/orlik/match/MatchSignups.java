@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,8 +21,9 @@ import pl.net.orlik.match.internal.Match;
 import pl.net.orlik.match.internal.MatchRepository;
 
 /**
- * The match module's API: create a match, show it, sign up and withdraw, and the organizer's changes. Callers (e.g.
- * the quick list) decide who may do it; this decides what happens — places, waiting list, closing time.
+ * The match module's API: create a match, show it, sign up and withdraw, the organizer's changes and the teams.
+ * Callers (e.g. the quick list) decide who may do it; this decides what happens — places, waiting list, closing
+ * time, who plays in which team.
  */
 @Service
 @Transactional
@@ -85,6 +87,29 @@ public class MatchSignups {
 
     public MatchView closeSignups(UUID matchId, boolean closed, Optional<BrowserId> viewer) {
         return change(matchId, viewer, (match, now) -> match.closeSignups(closed, now));
+    }
+
+    /** A confirmed person into a team ({@code NOT_ON_THE_LIST} otherwise); {@code null}: out of the teams. */
+    public MatchView assignToTeam(UUID matchId, UUID signupId, TeamSide side, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> match.assignToTeam(signupId, side, now));
+    }
+
+    /** Everybody on the list into the two teams at random, half and half. */
+    public MatchView drawTeams(UUID matchId, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> match.drawTeams(ThreadLocalRandom.current(), now));
+    }
+
+    public MatchView clearTeams(UUID matchId, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> match.clearTeams(now));
+    }
+
+    /** Blank = the default name. */
+    public MatchView renameTeam(UUID matchId, TeamSide side, String name, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> match.renameTeam(side, name, now));
+    }
+
+    public MatchView publishLineups(UUID matchId, boolean published, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> match.publishLineups(published, now));
     }
 
     /** Quick list matches still planned that kicked off before {@code cutoff}: due to be marked played. */

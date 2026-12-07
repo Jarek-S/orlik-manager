@@ -1,9 +1,11 @@
-# Weekly pull requests with dependency updates; CI tests each one. Minor and patch updates of one ecosystem come
-# together in one pull request, major updates one by one (they may need code changes).
+# Weekly pull requests with dependency updates into develop (releases go develop → main); CI tests each one.
+# Minor and patch updates of one ecosystem come together in one pull request, major updates one by one (they may
+# need code changes). Dependabot reads this file from the default branch (main): changes here apply after a release.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /frontend
+    target-branch: develop
     schedule:
       interval: weekly
     groups:
@@ -24,6 +26,7 @@ updates:
 
   - package-ecosystem: maven
     directory: /backend
+    target-branch: develop
     schedule:
       interval: weekly
     groups:
@@ -32,6 +35,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
     groups:
@@ -41,6 +45,7 @@ updates:
   # Base images of the production images (JDK / JRE, Node, Caddy)
   - package-ecosystem: docker
     directories: [/backend, /frontend]
+    target-branch: develop
     schedule:
       interval: weekly
     groups:
@@ -50,6 +55,7 @@ updates:
   # Production compose (Caddy, PostgreSQL — the same versions as in docker-compose.yml and the Dockerfiles)
   - package-ecosystem: docker-compose
     directory: /deploy
+    target-branch: develop
     schedule:
       interval: weekly
     ignore:
@@ -60,6 +66,7 @@ updates:
   # (TestcontainersConfiguration, KeycloakTestConfiguration, Mailpit): update them by hand in the same pull request.
   - package-ecosystem: docker-compose
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
     ignore:

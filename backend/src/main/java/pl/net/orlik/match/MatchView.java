@@ -7,17 +7,36 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A match as people see it: details and the active entries (withdrawn ones left out) in sign-up order.
+ * A match as people see it: details, the active entries (withdrawn ones left out) in sign-up order, and the teams.
  *
- * @param signups confirmed first, then the waiting list
+ * @param lineupsPublished the organizer has shown the teams to the players
+ * @param teams            both teams, the first one first; empty in {@link #withoutLineups()}
+ * @param signups          confirmed first, then the waiting list
  */
 public record MatchView(UUID id, LocalDate date, LocalTime time, Instant startsAt, String venue, int signupLimit,
-        String note, boolean signupsClosed, List<SignupView> signups) {
+        String note, boolean signupsClosed, boolean lineupsPublished, List<TeamView> teams,
+        List<SignupView> signups) {
+
+    /** The same match without the teams and who plays in which — for players before the teams are published. */
+    public MatchView withoutLineups() {
+        return new MatchView(id, date, time, startsAt, venue, signupLimit, note, signupsClosed, lineupsPublished,
+                List.of(), signups.stream().map(SignupView::withoutTeam).toList());
+    }
+
+    /** @param name {@code null}: the default name in the page's language */
+    public record TeamView(TeamSide side, String name) {
+    }
 
     /**
      * @param waitlistPosition 1, 2, … on the waiting list; {@code null} when confirmed
      * @param mine             added by the browser that asks (it may withdraw it)
+     * @param team             the team the person plays in; {@code null} when in none
      */
-    public record SignupView(UUID id, String name, SignupStatus status, Integer waitlistPosition, boolean mine) {
+    public record SignupView(UUID id, String name, SignupStatus status, Integer waitlistPosition, boolean mine,
+            TeamSide team) {
+
+        SignupView withoutTeam() {
+            return new SignupView(id, name, status, waitlistPosition, mine, null);
+        }
     }
 }

@@ -49,7 +49,7 @@ class QuickListPreviewTests {
                 .contains("<html lang=\"pl\">")
                 .contains("<meta property=\"og:title\" content=\"Orlik Słoneczna — ")
                 .contains(day + ", 20:00\">")
-                .contains("<meta property=\"og:description\" content=\"Szybka lista: wolne 9 z 10 miejsc.")
+                .contains("<meta property=\"og:description\" content=\"Lista graczy: wolne 9 z 10 miejsc.")
                 .contains("<meta property=\"og:url\" content=\"http://localhost:4200/m/" + token + "\">")
                 .contains("<meta property=\"og:image\" content=\"http://localhost:4200/images/og-image.jpg\">")
                 .doesNotContain("Anna")
@@ -58,13 +58,13 @@ class QuickListPreviewTests {
 
     @Test
     void previewSpeaksTheBotsLanguageWhenItSaysOne() {
-        String token = createList("Orlik", 2);
+        String token = createList("Orlik", 8);
 
         assertThat(preview(token, "en-US,en;q=0.9")).body().asString()
                 .contains("<html lang=\"en\">")
-                .contains("Quick list: 2 of 2 places free.");
-        assertThat(preview(token, "de")).body().asString().contains("Schnellliste: 2 von 2 Plätzen frei.");
-        assertThat(preview(token, "fr-FR")).body().asString().contains("Szybka lista: wolne 2 z 2 miejsc.");
+                .contains("Player list: 8 of 8 places free.");
+        assertThat(preview(token, "de")).body().asString().contains("Spielerliste: 8 von 8 Plätzen frei.");
+        assertThat(preview(token, "fr-FR")).body().asString().contains("Lista graczy: wolne 8 z 8 miejsc.");
     }
 
     @Test
@@ -77,12 +77,16 @@ class QuickListPreviewTests {
         jdbc.sql("UPDATE match SET signups_closed = true WHERE id = "
                 + "(SELECT match_id FROM quick_list_match m JOIN quick_list l ON l.id = m.quick_list_id "
                 + "WHERE l.public_token = ?)").param(token).update();
-        assertThat(preview(token, null)).body().asString().contains("Szybka lista: zapisy są zamknięte.");
+        assertThat(preview(token, null)).body().asString().contains("Lista graczy: zapisy są zamknięte.");
     }
 
     @Test
     void organizerTextIsEscaped() {
-        String token = createList("<script>alert(1)</script> \"Orlik\"", 10);
+        // The API refuses "<" and ">" now; a list from before that, or a way around the API, must not break the page
+        String token = createList("Orlik", 10);
+        jdbc.sql("UPDATE match SET venue_text = ? WHERE id = "
+                + "(SELECT match_id FROM quick_list_match m JOIN quick_list l ON l.id = m.quick_list_id "
+                + "WHERE l.public_token = ?)").params("<script>alert(1)</script> \"Orlik\"", token).update();
 
         assertThat(preview(token, null)).body().asString()
                 .contains("&lt;script&gt;alert(1)&lt;/script&gt; &quot;Orlik&quot;")
@@ -107,16 +111,23 @@ class QuickListPreviewTests {
         return request.exchange();
     }
 
+    /** A limit below the API's minimum of 8 is set in the database afterwards, like a list created before it. */
     private String createList(String venue, int limit) {
         Map<String, Object> input = new HashMap<>();
         input.put("date", LocalDate.now(PlatformTime.ZONE).plusDays(7).toString());
         input.put("time", "20:00");
         input.put("venue", venue);
-        input.put("signupLimit", limit);
+        input.put("signupLimit", Math.max(limit, 8));
         input.put("repeatsWeekly", false);
         input.put("humanCheck", TestHumanCheck.PASS);
-        return new TestBrowser(mvc).execute(CREATE, Map.of("input", input)).withoutErrors()
+        String token = new TestBrowser(mvc).execute(CREATE, Map.of("input", input)).withoutErrors()
                 .read("$.data.createQuickList.list.token");
+        if (limit < 8) {
+            jdbc.sql("UPDATE match SET signup_limit = ? WHERE id = "
+                    + "(SELECT match_id FROM quick_list_match m JOIN quick_list l ON l.id = m.quick_list_id "
+                    + "WHERE l.public_token = ?)").params(limit, token).update();
+        }
+        return token;
     }
 
     private void signUp(String token, String name) {

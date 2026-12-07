@@ -21,8 +21,9 @@ class QuickListApiTests {
 
     private static final String LIST_FIELDS = """
             token repeatsWeekly organizer
-            match { id date time startsAt venue signupLimit note signupsClosed
-                    signups { id name status waitlistPosition mine } }""";
+            match { id date time startsAt venue signupLimit note signupsClosed lineupsPublished
+                    teams { side name }
+                    signups { id name status waitlistPosition mine team } }""";
     private static final String CREATE = """
             mutation($input: CreateQuickListInput!) {
               createQuickList(input: $input) { organizerToken list { %s } }
@@ -56,6 +57,22 @@ class QuickListApiTests {
             }""".formatted(LIST_FIELDS);
     private static final String RENEW = """
             mutation($token: String!) { renewQuickListOrganizerLink(token: $token) }""";
+    private static final String ASSIGN = """
+            mutation($token: String!, $signupId: UUID!, $side: TeamSide) {
+              assignQuickListTeam(token: $token, signupId: $signupId, side: $side) { %s }
+            }""".formatted(LIST_FIELDS);
+    private static final String DRAW = """
+            mutation($token: String!) { drawQuickListTeams(token: $token) { %s } }""".formatted(LIST_FIELDS);
+    private static final String CLEAR = """
+            mutation($token: String!) { clearQuickListTeams(token: $token) { %s } }""".formatted(LIST_FIELDS);
+    private static final String RENAME = """
+            mutation($token: String!, $side: TeamSide!, $name: String) {
+              renameQuickListTeam(token: $token, side: $side, name: $name) { %s }
+            }""".formatted(LIST_FIELDS);
+    private static final String PUBLISH = """
+            mutation($token: String!, $published: Boolean!) {
+              publishQuickListLineups(token: $token, published: $published) { %s }
+            }""".formatted(LIST_FIELDS);
 
     @Autowired
     MockMvcTester mvc;
@@ -90,7 +107,7 @@ class QuickListApiTests {
     @Test
     void organizerWhoPlaysIsTheFirstEntryAndMayWithdrawIt() {
         TestBrowser organizer = browser();
-        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 2);
+        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 8);
         input.put("organizerName", " Marek ");
 
         TestBrowser.Response created = organizer.execute(CREATE, Map.of("input", input)).withoutErrors();
@@ -107,7 +124,7 @@ class QuickListApiTests {
 
     @Test
     void organizerWhoDoesNotPlayLeavesTheListEmpty() {
-        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 2);
+        Map<String, Object> input = input(LocalDate.now(PlatformTime.ZONE).plusDays(7), 8);
         input.put("organizerName", "  ");
 
         assertThat(browser().execute(CREATE, Map.of("input", input)).withoutErrors()
@@ -180,6 +197,27 @@ class QuickListApiTests {
 
         assertThat(fourth.errorCode()).isEqualTo("BROWSER_SIGNUP_LIMIT");
         assertThat(fourth.<Integer>read("$.errors[0].extensions.parameters.max")).isEqualTo(3);
+    }
+
+    @Test
+    void aNameOnTheListOrTheWaitingListIsTakenUntilWithdrawn() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 1).token();
+        TestBrowser jan = browser();
+        String janEntry = signupId(signUp(jan, token, "Jan Kowalski"), "Jan Kowalski");
+        signUp(browser(), token, "Ola");
+
+        TestBrowser.Response again = browser().execute(SIGN_UP, Map.of("input", signUpInput(token, " jan  KOWALSKI ")));
+        assertThat(again.errorCode()).isEqualTo("NAME_TAKEN");
+        assertThat(again.<String>read("$.errors[0].extensions.parameters.name")).isEqualTo("jan KOWALSKI");
+        assertThat(organizer.execute(ADD, Map.of("token", token, "name", "ola")).errorCode())
+                .isEqualTo("NAME_TAKEN");
+
+        jan.execute(WITHDRAW, Map.of("token", token, "signupId", janEntry)).withoutErrors();
+        TestBrowser.Response added = organizer.execute(ADD, Map.of("token", token, "name", "Jan Kowalski"))
+                .withoutErrors();
+        assertThat(added.<List<String>>read("$.data.addToQuickList.match.signups[*].name"))
+                .containsExactly("Ola", "Jan Kowalski");
     }
 
     @Test
@@ -258,6 +296,14 @@ class QuickListApiTests {
             assertThat(outsider.execute(CLOSE, Map.of("token", token, "closed", true)).errorCode())
                     .isEqualTo("ACCESS_DENIED");
             assertThat(outsider.execute(RENEW, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(ASSIGN, Map.of("token", token, "signupId", entry, "side", "HOME"))
+                    .errorCode()).isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(CLEAR, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(RENAME, Map.of("token", token, "side", "HOME", "name", "Obcy")).errorCode())
+                    .isEqualTo("ACCESS_DENIED");
+            assertThat(outsider.execute(PUBLISH, Map.of("token", token, "published", true)).errorCode())
+                    .isEqualTo("ACCESS_DENIED");
         }
         assertThat(organizer.execute(QUICK_LIST, Map.of("token", token))
                 .<List<String>>read("$.data.quickList.match.signups[*].name")).containsExactly("Anna");
@@ -266,12 +312,14 @@ class QuickListApiTests {
     @Test
     void organizerChangesTheDetailsAndTheLimitMovesPeople() {
         TestBrowser organizer = browser();
-        String token = createList(organizer, 3).token();
-        for (String name : List.of("Anna", "Jan", "Ola", "Piotr")) {
-            signUp(browser(), token, name);
+        String token = createList(organizer, 9).token();
+        List<String> names = List.of("Anna", "Jan", "Ola", "Piotr", "Kuba", "Tomek", "Bartek", "Marek", "Ewa",
+                "Zosia");
+        for (String name : names) {
+            organizer.execute(ADD, Map.of("token", token, "name", name)).withoutErrors();
         }
         LocalDate later = LocalDate.now(PlatformTime.ZONE).plusDays(9);
-        Map<String, Object> smaller = updateInput(token, 2);
+        Map<String, Object> smaller = updateInput(token, 8);
         smaller.put("date", later.toString());
         smaller.put("time", "18:30");
         smaller.put("venue", " Orlik Leśna ");
@@ -286,25 +334,130 @@ class QuickListApiTests {
         assertThat(updated.<String>read("$.data.updateQuickList.match.venue")).isEqualTo("Orlik Leśna");
         assertThat(updated.<String>read("$.data.updateQuickList.match.note")).isNull();
         assertThat(updated.<List<String>>read("$.data.updateQuickList.match.signups[*].name"))
-                .containsExactly("Anna", "Jan", "Ola", "Piotr");
+                .containsExactlyElementsOf(names);
         assertThat(updated.<List<String>>read("$.data.updateQuickList.match.signups[*].status"))
-                .containsExactly("CONFIRMED", "CONFIRMED", "WAITLIST", "WAITLIST");
+                .containsExactly("CONFIRMED", "CONFIRMED", "CONFIRMED", "CONFIRMED", "CONFIRMED", "CONFIRMED",
+                        "CONFIRMED", "CONFIRMED", "WAITLIST", "WAITLIST");
         assertThat(updated.<List<Integer>>read("$.data.updateQuickList.match.signups[*].waitlistPosition"))
-                .containsExactly(null, null, 1, 2);
+                .containsExactly(null, null, null, null, null, null, null, null, 1, 2);
 
-        TestBrowser.Response bigger = organizer.execute(UPDATE, Map.of("input", updateInput(token, 4)))
+        TestBrowser.Response bigger = organizer.execute(UPDATE, Map.of("input", updateInput(token, 10)))
                 .withoutErrors();
         assertThat(bigger.<List<String>>read("$.data.updateQuickList.match.signups[*].status"))
-                .containsExactly("CONFIRMED", "CONFIRMED", "CONFIRMED", "CONFIRMED");
+                .containsOnly("CONFIRMED").hasSize(10);
 
-        Map<String, Object> past = updateInput(token, 4);
+        Map<String, Object> past = updateInput(token, 10);
         past.put("date", LocalDate.now(PlatformTime.ZONE).minusDays(1).toString());
         assertThat(organizer.execute(UPDATE, Map.of("input", past)).errorCode())
                 .isEqualTo("MATCH_DATE_OUT_OF_RANGE");
         assertThat(organizer.execute(UPDATE, Map.of("input", updateInput(token, 51))).errorCode())
                 .isEqualTo("INVALID_INPUT");
+        assertThat(organizer.execute(UPDATE, Map.of("input", updateInput(token, 7))).errorCode())
+                .isEqualTo("INVALID_INPUT");
         assertThat(organizer.execute(ADD, Map.of("token", token, "name", " ")).errorCode())
                 .isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
+    void organizerPicksTheTeamsAndPlayersSeeThemOncePublished() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 3).token();
+        TestBrowser anna = browser();
+        String annaEntry = signupId(signUp(anna, token, "Anna"), "Anna");
+        String janEntry = signupId(signUp(browser(), token, "Jan"), "Jan");
+        signUp(browser(), token, "Ola");
+        String piotrEntry = signupId(signUp(browser(), token, "Piotr"), "Piotr");
+
+        // Teams are picked from who is on the list in the end: only after closing the sign-ups
+        assertThat(organizer.execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "HOME"))
+                .errorCode()).isEqualTo("SIGNUPS_OPEN");
+        assertThat(organizer.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("SIGNUPS_OPEN");
+        organizer.execute(CLOSE, Map.of("token", token, "closed", true)).withoutErrors();
+
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "HOME")).withoutErrors();
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", janEntry, "side", "AWAY")).withoutErrors();
+        TestBrowser.Response renamed = organizer
+                .execute(RENAME, Map.of("token", token, "side", "HOME", "name", " Biali ")).withoutErrors();
+
+        assertThat(renamed.<List<String>>read("$.data.renameQuickListTeam.match.teams[*].side"))
+                .containsExactly("HOME", "AWAY");
+        assertThat(renamed.<List<String>>read("$.data.renameQuickListTeam.match.teams[*].name"))
+                .containsExactly("Biali", null);
+        assertThat(renamed.<List<String>>read("$.data.renameQuickListTeam.match.signups[*].team"))
+                .containsExactly("HOME", "AWAY", null, null);
+        assertThat(organizer.execute(ASSIGN, Map.of("token", token, "signupId", piotrEntry, "side", "HOME"))
+                .errorCode()).isEqualTo("NOT_ON_THE_LIST");
+
+        // Players see nothing of the teams until the organizer publishes them
+        TestBrowser.Response hidden = anna.execute(QUICK_LIST, Map.of("token", token)).withoutErrors();
+        assertThat(hidden.<Boolean>read("$.data.quickList.match.lineupsPublished")).isFalse();
+        assertThat(hidden.<List<Object>>read("$.data.quickList.match.teams")).isEmpty();
+        assertThat(hidden.<List<String>>read("$.data.quickList.match.signups[*].team"))
+                .containsOnlyNulls().hasSize(4);
+
+        organizer.execute(PUBLISH, Map.of("token", token, "published", true)).withoutErrors();
+        // Moving to the other team and out of the teams; a withdrawal leaves the team, who moves up is in none
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", janEntry, "side", "HOME")).withoutErrors();
+        Map<String, Object> out = new HashMap<>(Map.of("token", token, "signupId", annaEntry));
+        out.put("side", null);
+        organizer.execute(ASSIGN, out).withoutErrors();
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "AWAY")).withoutErrors();
+        anna.execute(WITHDRAW, Map.of("token", token, "signupId", annaEntry)).withoutErrors();
+
+        TestBrowser.Response published = browser().execute(QUICK_LIST, Map.of("token", token)).withoutErrors();
+        assertThat(published.<Boolean>read("$.data.quickList.match.lineupsPublished")).isTrue();
+        assertThat(published.<List<String>>read("$.data.quickList.match.teams[*].name"))
+                .containsExactly("Biali", null);
+        assertThat(published.<List<String>>read("$.data.quickList.match.signups[*].name"))
+                .containsExactly("Jan", "Ola", "Piotr");
+        assertThat(published.<List<String>>read("$.data.quickList.match.signups[*].team"))
+                .containsExactly("HOME", null, null);
+
+        organizer.execute(RENAME, Map.of("token", token, "side", "HOME", "name", " ")).withoutErrors();
+        organizer.execute(PUBLISH, Map.of("token", token, "published", false)).withoutErrors();
+        assertThat(browser().execute(QUICK_LIST, Map.of("token", token))
+                .<List<Object>>read("$.data.quickList.match.teams")).isEmpty();
+        assertThat(organizer.execute(QUICK_LIST, Map.of("token", token))
+                .<List<String>>read("$.data.quickList.match.teams[*].name")).containsExactly(null, null);
+        assertThat(organizer.execute(RENAME, Map.of("token", token, "side", "AWAY", "name", "x".repeat(31)))
+                .errorCode()).isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
+    void drawSplitsTheListHalfAndHalfAndClearEmptiesTheTeams() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 5).token();
+        for (String name : List.of("Anna", "Jan", "Ola", "Piotr", "Kuba", "Tomek")) {
+            organizer.execute(ADD, Map.of("token", token, "name", name)).withoutErrors();
+        }
+        organizer.execute(CLOSE, Map.of("token", token, "closed", true)).withoutErrors();
+
+        TestBrowser.Response drawn = organizer.execute(DRAW, Map.of("token", token)).withoutErrors();
+
+        List<String> teams = drawn.read("$.data.drawQuickListTeams.match.signups[*].team");
+        assertThat(teams.subList(0, 5)).containsOnly("HOME", "AWAY");
+        assertThat(teams.stream().filter("HOME"::equals).count()).isEqualTo(3);
+        assertThat(teams.get(5)).as("the waiting list plays in no team").isNull();
+
+        assertThat(organizer.execute(CLEAR, Map.of("token", token)).withoutErrors()
+                .<List<String>>read("$.data.clearQuickListTeams.match.signups[*].team")).containsOnlyNulls();
+    }
+
+    @Test
+    void teamsArePickedAfterTheKickOffAndChangeAlsoAfterTheMatch() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 5).token();
+        String annaEntry = signupId(organizer.execute(ADD, Map.of("token", token, "name", "Anna")).withoutErrors(),
+                "Anna");
+        String matchId = organizer.execute(QUICK_LIST, Map.of("token", token)).read("$.data.quickList.match.id");
+
+        jdbc.sql("update match set starts_at = now() - interval '30 minutes' where id = ?::uuid")
+                .param(matchId).update();
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "HOME")).withoutErrors();
+
+        jdbc.sql("update match set status = 'PLAYED' where id = ?::uuid").param(matchId).update();
+        assertThat(organizer.execute(DRAW, Map.of("token", token)).withoutErrors()
+                .<List<String>>read("$.data.drawQuickListTeams.match.signups[*].team")).containsExactly("HOME");
     }
 
     @Test
@@ -366,7 +519,7 @@ class QuickListApiTests {
     @Test
     void invalidInputIsRefused() {
         LocalDate date = LocalDate.now(PlatformTime.ZONE).plusDays(3);
-        Map<String, Object> tooSmall = input(date, 1);
+        Map<String, Object> tooSmall = input(date, 7);
         Map<String, Object> longVenue = input(date, 10);
         longVenue.put("venue", "x".repeat(121));
 
@@ -382,6 +535,50 @@ class QuickListApiTests {
                 .isEqualTo("INVALID_INPUT");
         assertThat(browser().execute(SIGN_UP, Map.of("input", signUpInput(token, "x".repeat(41)))).errorCode())
                 .isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
+    void textWithCharactersOutsideTheAllowListIsRefused() {
+        LocalDate date = LocalDate.now(PlatformTime.ZONE).plusDays(3);
+        for (Map.Entry<String, String> field : Map.of("venue", "Orlik ⚽", "note", "Zbiórka\u200B 19:50",
+                "organizerName", "Jan\u00A0Kowalski").entrySet()) {
+            Map<String, Object> input = input(date, 10);
+            input.put(field.getKey(), field.getValue());
+            assertThat(browser().execute(CREATE, Map.of("input", input)).errorCode()).as(field.getKey())
+                    .isEqualTo("INVALID_INPUT");
+        }
+
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 10).token();
+        assertThat(browser().execute(SIGN_UP, Map.of("input", signUpInput(token, "Jan\u200B"))).errorCode())
+                .isEqualTo("INVALID_INPUT");
+        assertThat(organizer.execute(ADD, Map.of("token", token, "name", "<b>Jan</b>")).errorCode())
+                .isEqualTo("INVALID_INPUT");
+        Map<String, Object> update = updateInput(token, 10);
+        update.put("note", "Zbiórka 19:50 😀");
+        assertThat(organizer.execute(UPDATE, Map.of("input", update)).errorCode()).isEqualTo("INVALID_INPUT");
+        organizer.execute(CLOSE, Map.of("token", token, "closed", true)).withoutErrors();
+        assertThat(organizer.execute(RENAME, Map.of("token", token, "side", "HOME", "name", "Biali\u202E"))
+                .errorCode()).isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
+    void textIsKeptWithSingleSpacesAndAccentsJoinedToTheirLetters() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 10).token();
+        signUp(browser(), token, "  Rene\u0301   Kowalski ");
+
+        assertThat(browser().execute(SIGN_UP, Map.of("input", signUpInput(token, "René Kowalski"))).errorCode())
+                .isEqualTo("NAME_TAKEN");
+        Map<String, Object> update = updateInput(token, 10);
+        update.put("venue", " Orlik   Słoneczna ");
+        update.put("note", "Zbiórka  19:50 \n  Płatne");
+        TestBrowser.Response updated = organizer.execute(UPDATE, Map.of("input", update)).withoutErrors();
+
+        assertThat(updated.<List<String>>read("$.data.updateQuickList.match.signups[*].name"))
+                .containsExactly("René Kowalski");
+        assertThat(updated.<String>read("$.data.updateQuickList.match.venue")).isEqualTo("Orlik Słoneczna");
+        assertThat(updated.<String>read("$.data.updateQuickList.match.note")).isEqualTo("Zbiórka 19:50\nPłatne");
     }
 
     @Test
@@ -402,10 +599,18 @@ class QuickListApiTests {
         return createList(browser(), limit);
     }
 
+    /**
+     * A list for a week from now. A limit below the API's minimum of 8 is set in the database afterwards, like a
+     * list created before that minimum: tests of places and the waiting list stay short.
+     */
     private Created createList(TestBrowser organizer, int limit) {
-        TestBrowser.Response created = organizer
-                .execute(CREATE, Map.of("input", input(LocalDate.now(PlatformTime.ZONE).plusDays(7), limit)))
+        TestBrowser.Response created = organizer.execute(CREATE,
+                Map.of("input", input(LocalDate.now(PlatformTime.ZONE).plusDays(7), Math.max(limit, 8))))
                 .withoutErrors();
+        if (limit < 8) {
+            jdbc.sql("update match set signup_limit = ? where id = ?::uuid")
+                    .params(limit, created.<String>read("$.data.createQuickList.list.match.id")).update();
+        }
         return new Created(created.read("$.data.createQuickList.list.token"),
                 created.read("$.data.createQuickList.organizerToken"));
     }

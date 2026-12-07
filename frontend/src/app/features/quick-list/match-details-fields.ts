@@ -12,6 +12,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { HlmDatePickerImports } from '@spartan-ng/helm/date-picker';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { useCalendarLanguage } from '../../core/i18n/calendar-i18n';
+import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 import { dayOf, formatDay, isoDate, KICK_OFF_TIMES, todayInPoland } from './match-date';
 
 /** Text with something other than spaces. */
@@ -34,7 +35,7 @@ export function matchDetailsControls(
     date: null,
     time: '20:00',
     venue: '',
-    signupLimit: 12,
+    signupLimit: 14,
     note: '',
     repeatsWeekly: false,
   },
@@ -44,11 +45,11 @@ export function matchDetailsControls(
     time: new FormControl(value.time, { nonNullable: true, validators: [Validators.required] }),
     venue: new FormControl(value.venue, {
       nonNullable: true,
-      validators: [notBlank, Validators.maxLength(120)],
+      validators: [notBlank, letterRequired, Validators.maxLength(120)],
     }),
     signupLimit: new FormControl(value.signupLimit, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(2), Validators.max(50)],
+      validators: [Validators.required, Validators.min(8), Validators.max(50)],
     }),
     note: new FormControl(value.note, {
       nonNullable: true,
@@ -60,14 +61,14 @@ export function matchDetailsControls(
 
 export type MatchDetailsGroup = FormGroup<ReturnType<typeof matchDetailsControls>>;
 
-/** The details as the API takes them (date as yyyy-mm-dd, texts trimmed, an empty note left out). */
+/** The details as the API takes them (date as yyyy-mm-dd, texts cleaned, an empty note left out). */
 export function matchDetailsInput(value: MatchDetailsValue) {
   return {
     date: isoDate(value.date!),
     time: value.time,
-    venue: value.venue.trim(),
+    venue: cleanText(value.venue),
     signupLimit: value.signupLimit,
-    note: value.note.trim() || null,
+    note: cleanText(value.note) || null,
     repeatsWeekly: value.repeatsWeekly,
   };
 }
@@ -79,7 +80,13 @@ export function matchDetailsInput(value: MatchDetailsValue) {
  */
 @Component({
   selector: 'app-match-details-fields',
-  imports: [TranslocoDirective, ReactiveFormsModule, HlmDatePickerImports, HlmSelectImports],
+  imports: [
+    TranslocoDirective,
+    ReactiveFormsModule,
+    HlmDatePickerImports,
+    HlmSelectImports,
+    AllowedText,
+  ],
   host: { class: 'contents' },
   template: `
     <ng-container *transloco="let t; prefix: 'quickList'" [formGroup]="group()">
@@ -135,6 +142,7 @@ export function matchDetailsInput(value: MatchDetailsValue) {
         <input
           class="form-input"
           formControlName="venue"
+          appAllowedText="line"
           maxlength="120"
           autocomplete="off"
           [id]="id('venue')"
@@ -144,7 +152,7 @@ export function matchDetailsInput(value: MatchDetailsValue) {
         />
         @if (invalid('venue')) {
           <span class="text-sm text-destructive" [id]="id('venue-error')">{{
-            t('form.required')
+            group().controls.venue.hasError('letter') ? t('form.letter') : t('form.required')
           }}</span>
         }
       </div>
@@ -154,7 +162,7 @@ export function matchDetailsInput(value: MatchDetailsValue) {
         <input
           class="form-input w-28"
           type="number"
-          min="2"
+          min="8"
           max="50"
           formControlName="signupLimit"
           [id]="id('limit')"
@@ -179,6 +187,7 @@ export function matchDetailsInput(value: MatchDetailsValue) {
           rows="2"
           maxlength="500"
           formControlName="note"
+          appAllowedText="lines"
           [id]="id('note')"
         ></textarea>
       </div>

@@ -41,7 +41,8 @@ class SecurityConfiguration {
                         // (common.graphql.AnonymousAccessInstrumentation); a token, when sent, is still validated
                         .requestMatchers(HttpMethod.POST, "/graphql").permitAll()
                         // Link previews of quick lists for messenger bots (quicklist.web.QuickListPreviewController)
-                        .requestMatchers(HttpMethod.GET, "/m/*").permitAll()
+                        // and the manifest of a list added to a home screen (QuickListManifestController)
+                        .requestMatchers(HttpMethod.GET, "/m/*", "/m/*/manifest.webmanifest").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(accountConverter)))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

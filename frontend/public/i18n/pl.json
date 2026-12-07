@@ -9,16 +9,16 @@
   },
   "home": {
     "quickListIntro": "Lista na mecz bez zakładania konta — gracze dopisują się sami z linku.",
-    "createQuickList": "Utwórz szybką listę"
+    "createQuickList": "Utwórz listę graczy"
   },
   "quickList": {
     "form": {
       "required": "Uzupełnij to pole.",
-      "limitRange": "Od 2 do 50 miejsc.",
-      "waitForCheck": "Poczekaj chwilę na weryfikację, że nie jesteś robotem, i spróbuj ponownie."
+      "limitRange": "Od 8 do 50 miejsc.",
+      "letter": "Wpisz co najmniej jedną literę."
     },
     "create": {
-      "title": "Nowa szybka lista",
+      "title": "Nowa lista graczy",
       "intro": "Bez konta i bez logowania. Dostaniesz link dla graczy i osobny link organizatora.",
       "date": "Dzień",
       "pickDate": "Wybierz dzień",
@@ -52,8 +52,6 @@
       "error": "Nie udało się wczytać listy.",
       "newList": "Utwórz nową listę",
       "repeats": "Co tydzień o tej porze",
-      "copyLink": "Kopiuj link",
-      "share": "Udostępnij",
       "confirmed": "Lista",
       "places": "{{ confirmed }} / {{ limit }} miejsc",
       "empty": "Nikt się jeszcze nie dopisał.",
@@ -62,9 +60,12 @@
       "name": "Imię",
       "namePlaceholder": "Jak mają Cię widzieć inni",
       "full": "Lista jest pełna — dopiszesz się na rezerwę i wskoczysz, gdy ktoś się wypisze.",
+      "fullForOthers": "Lista jest pełna — kolejne osoby trafią na rezerwę i wskoczą, gdy ktoś się wypisze.",
       "signUp": "Dopisz",
-      "browserLimit": "Z jednej przeglądarki możesz dopisać do 3 osób — siebie i kolegów. Wypisać wpis możesz tylko z tej przeglądarki.",
+      "browserLimit": "Możesz dopisać max 3 osoby (wliczając siebie). Usunąć swój wpis możesz tylko z tej przeglądarki, w której go dodano. W innym przypadku poproś o to organizatora.",
+      "organizerHint": "Jako organizator dopisujesz graczy bez ograniczeń. Możesz też usunąć każdy wpis.",
       "closed": "Zapisy są zamknięte.",
+      "closedForPlayers": "Zapisy są zamknięte dla graczy — jako organizator nadal możesz dopisywać.",
       "started": "Mecz już się zaczął — zapisy są zamknięte.",
       "remove": "Usuń",
       "removeLabel": "Usuń: {{ name }}",
@@ -75,10 +76,8 @@
     },
     "panel": {
       "title": "Panel organizatora",
-      "note": "Widzisz go, bo zarządzasz tą listą na tym urządzeniu. Gracze widzą tę samą stronę bez panelu — link z paska adresu możesz im wysłać.",
-      "addName": "Dopisz osobę",
-      "add": "Dopisz",
-      "addHint": "Np. kogoś bez telefonu. Działa też przy zamkniętych zapisach; taki wpis usuwasz tylko Ty.",
+      "copyLink": "Kopiuj link dla graczy",
+      "share": "Udostępnij",
       "edit": "Edytuj listę",
       "close": "Zamknij zapisy",
       "open": "Otwórz zapisy",
@@ -87,7 +86,8 @@
       "save": "Zapisz zmiany",
       "cancel": "Anuluj",
       "started": "Mecz już się zaczął — listy nie można już zmieniać.",
-      "renew": "Nowy link organizatora",
+      "renew": "Resetuj link organizatora",
+      "renewHint": "Tworzy nowy link, a stary przestaje działać.",
       "renewWarning": "Obecny link organizatora przestanie działać, a inne urządzenia i współorganizatorzy stracą dostęp do panelu. To urządzenie go zachowa.",
       "renewConfirm": "Utwórz nowy link",
       "renewedTitle": "Nowy link organizatora",
@@ -101,10 +101,41 @@
     "legal": {
       "terms": "Regulamin",
       "privacy": "Polityka prywatności"
+    },
+    "teams": {
+      "title": "Składy",
+      "afterClosing": "Składy ułożysz po zamknięciu zapisów.",
+      "defaultName": "Drużyna {{n}}",
+      "nameLabel": "Nazwa drużyny {{n}}",
+      "assignLabel": "{{name}}: {{team}}",
+      "draw": "Losuj",
+      "clear": "Wyczyść",
+      "clearQuestion": "Wyczyścić składy? Wszyscy wypadną z drużyn, nazwy drużyn zostaną.",
+      "clearConfirm": "Tak, wyczyść",
+      "clearCancel": "Nie",
+      "publish": "Opublikuj składy",
+      "hide": "Ukryj składy",
+      "hiddenHint": "Opublikuj składy, jeśli gracze mają je zobaczyć.",
+      "publishedHint": "Składy są opublikowane, gracze mogą je zobaczyć.",
+      "publishedIncompleteHint": "Składy są opublikowane, ale niekompletne — gracze widzą je w tej postaci.",
+      "noPlayers": "Na liście nikogo jeszcze nie ma.",
+      "count": "{{count}} os.",
+      "empty": "Nikogo jeszcze nie ma w tej drużynie.",
+      "unassigned": "Bez drużyny",
+      "viewList": "Lista",
+      "viewTeams": "Składy",
+      "viewLabel": "Widok",
+      "incompleteHint": "Składy będzie można opublikować po ich skompletowaniu."
+    },
+    "places": {
+      "fewer": "Jedno miejsce mniej",
+      "more": "Jedno miejsce więcej"
     }
   },
   "humanCheck": {
-    "unavailable": "Nie udało się wczytać weryfikacji, że nie jesteś robotem. Sprawdź internet i odśwież stronę."
+    "unavailable": "Nie udało się wczytać weryfikacji, że nie jesteś robotem. Sprawdź internet i odśwież stronę.",
+    "checking": "Jeszcze chwila — sprawdzamy, czy nie jesteś robotem. Formularz wyśle się sam.",
+    "confirm": "Potwierdź powyżej, że nie jesteś robotem — formularz wyśle się sam."
   },
   "copyLink": {
     "copied": "Skopiowano"
@@ -148,6 +179,9 @@
     "SIGNUPS_CLOSED": "Organizator zamknął zapisy.",
     "MATCH_STARTED": "Mecz już się zaczął — nie można się już dopisać ani wypisać.",
     "BROWSER_SIGNUP_LIMIT": "Z jednej przeglądarki można dopisać najwyżej {{max}} osoby.",
+    "NAME_TAKEN": "„{{name}}” już jest na liście — dodaj np. pierwszą literę nazwiska.",
+    "SIGNUPS_OPEN": "Składy można układać dopiero po zamknięciu zapisów.",
+    "NOT_ON_THE_LIST": "Do składu można przydzielić tylko osoby z listy, nie z rezerwy.",
     "MATCH_DATE_OUT_OF_RANGE": "Termin meczu musi być w przyszłości, najdalej za {{maxDays}} dni.",
     "QUICK_LIST_EXPIRED": "Ta lista wygasła. Możesz utworzyć nową.",
     "ORGANIZER_LINK_INVALID": "Ten link organizatora jest nieprawidłowy albo został zastąpiony nowym.",
@@ -156,6 +190,7 @@
   },
   "footer": {
     "privacy": "Polityka prywatności",
-    "terms": "Regulamin"
+    "terms": "Regulamin",
+    "contact": "Kontakt"
   }
 }

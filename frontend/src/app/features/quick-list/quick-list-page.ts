@@ -1,22 +1,26 @@
 import {
   Component,
   computed,
+  DestroyRef,
   DOCUMENT,
+  effect,
   inject,
   input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { catchError, map, type Observable, of } from 'rxjs';
 import {
+  AddToQuickListDocument,
   QuickListDocument,
   type QuickListFieldsFragment,
   RemoveFromQuickListDocument,
@@ -24,38 +28,54 @@ import {
   WithdrawFromQuickListDocument,
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
-import { CopyLink } from '../../shared/copy-link/copy-link';
 import { HumanCheck } from '../../shared/human-check/human-check';
-import { playerLink } from './links';
+import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 import { formatMatchDate } from './match-date';
+import { Lineups } from './lineups';
 import { OrganizerPanel } from './organizer-panel';
+import { PersonName } from './person-name';
+import { PlacesControl } from './places-control';
+import { TeamsEditor } from './teams-editor';
 
 type Signup = QuickListFieldsFragment['match']['signups'][number];
+
+/** One person by the name, as the API compares them: case, extra spaces and the way accents are written aside. */
+function sameName(a: string, b: string): boolean {
+  return cleanText(a).toLowerCase() === cleanText(b).toLowerCase();
+}
+
+/** How often an open page fetches the list again, so changes by others show up without reloading it. */
+export const REFRESH_EVERY_MS = 60 * 1000;
 
 /**
  * The page behind the public link (`/m/<token>`): the current date, who is on the list and on the waiting list,
  * signing up with a name and withdrawing this browser's own entries. The browser is recognized by its cookie; a
- * browser that manages the list also gets the organizer panel and removes any entry.
+ * browser that manages the list also gets the organizer panel, removes any entry, and adds people with the same form
+ * but without the anti-bot check and the per-browser limit, also when the sign-ups are closed.
  */
 @Component({
   selector: 'app-quick-list-page',
   imports: [
     TranslocoDirective,
+    TranslocoPipe,
+    AllowedText,
     ReactiveFormsModule,
     RouterLink,
     HlmButton,
     ApiError,
-    CopyLink,
     HumanCheck,
     NgTemplateOutlet,
     OrganizerPanel,
+    PersonName,
+    PlacesControl,
+    TeamsEditor,
+    Lineups,
   ],
   templateUrl: './quick-list-page.html',
 })
 export class QuickListPage {
   private readonly apollo = inject(Apollo);
   private readonly transloco = inject(TranslocoService);
-  private readonly document = inject(DOCUMENT);
   private readonly humanCheck = viewChild(HumanCheck);
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
@@ -97,35 +117,100 @@ export class QuickListPage {
     const list = this.list();
     return list ? new Date(list.match.startsAt).getTime() <= Date.now() : false;
   });
-  protected readonly open = computed(() => !this.started() && !this.list()?.match.signupsClosed);
+  protected readonly organizer = computed(() => this.list()?.organizer ?? false);
+  protected readonly closed = computed(() => this.list()?.match.signupsClosed ?? false);
+  /** The organizer picks the teams: once the sign-ups are closed or the match has started. */
+  protected readonly teamsMode = computed(
+    () => this.organizer() && (this.closed() || this.started()),
+  );
+  /** The sign-up form is there: until the kick-off, for players only while the sign-ups are open. */
+  protected readonly canAdd = computed(
+    () => !this.started() && (this.organizer() || !this.closed()),
+  );
   protected readonly full = computed(() => {
     const list = this.list();
     return list ? this.confirmed().length >= list.match.signupLimit : false;
   });
-  protected readonly link = computed(() => playerLink(this.document.location.origin, this.token()));
-  protected readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+  /** This browser has an entry already, or manages the list: the form adds others, not oneself. */
+  protected readonly addsOthers = computed(
+    () => this.organizer() || this.signups().some((signup) => signup.mine),
+  );
 
   protected readonly name = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.maxLength(40)],
+    validators: [Validators.required, letterRequired, Validators.maxLength(40)],
   });
   protected readonly signUpForm = new FormGroup({ name: this.name });
   protected readonly busy = signal(false);
   protected readonly actionError = signal<unknown>(null);
   protected readonly waitingForCheck = signal(false);
+  /** The name typed is on the list or the waiting list already: said at once, before asking the server. */
+  protected readonly nameTaken = signal<string | null>(null);
   /** The entry whose "remove" the organizer pressed: it asks once more before removing. */
   protected readonly confirmingRemoval = signal<string | null>(null);
 
+  /** Counts the changes made on this page: a refresh asked for before one of them is out of date. */
+  private changes = 0;
+
+  constructor() {
+    // Others' changes (sign-ups, the teams, closing) without reloading the page: every minute while the page is
+    // seen, and at once when somebody comes back to it (e.g. from the messenger the link came in)
+    const document = inject(DOCUMENT);
+    const destroyRef = inject(DestroyRef);
+    const refreshWhenSeen = () => {
+      if (document.visibilityState === 'visible') {
+        this.refresh();
+      }
+    };
+    const timer = setInterval(refreshWhenSeen, REFRESH_EVERY_MS);
+    document.addEventListener('visibilitychange', refreshWhenSeen);
+    destroyRef.onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshWhenSeen);
+    });
+
+    // Added to a phone's home screen, the icon opens this list, not the home page: the list's own manifest
+    // (backend, QuickListManifestController) while its page is open, the site's again after leaving it
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const siteManifest = manifest?.getAttribute('href');
+    effect(() =>
+      manifest?.setAttribute('href', `/m/${encodeURIComponent(this.token())}/manifest.webmanifest`),
+    );
+    destroyRef.onDestroy(() => {
+      if (siteManifest) {
+        manifest?.setAttribute('href', siteManifest);
+      }
+    });
+
+    // Signed up before the human check passed: send once it has
+    effect(() => {
+      if (this.waitingForCheck() && this.humanCheck()?.token()) {
+        untracked(() => this.signUp());
+      }
+    });
+  }
+
   protected signUp(): void {
-    const name = this.name.value.trim();
+    const name = cleanText(this.name.value);
     const humanCheck = this.humanCheck();
     const token = humanCheck?.token();
-    if (!name) {
-      this.name.setValue('');
+    if (!name || this.name.hasError('letter')) {
+      this.waitingForCheck.set(false);
+      this.name.setValue(name);
       this.name.markAsTouched();
       return;
     }
+    if (this.signups().some((signup) => sameName(signup.name, name))) {
+      this.waitingForCheck.set(false);
+      this.nameTaken.set(name);
+      return;
+    }
     if (this.busy()) {
+      this.waitingForCheck.set(false);
+      return;
+    }
+    if (this.organizer()) {
+      this.add(name);
       return;
     }
     if (!token) {
@@ -145,6 +230,20 @@ export class QuickListPage {
         humanCheck?.reset();
       },
       () => humanCheck?.reset(),
+    );
+  }
+
+  /** The organizer adds anybody: no anti-bot check, no per-browser limit; only the organizer removes the entry. */
+  private add(name: string): void {
+    this.run(
+      this.apollo
+        .mutate({
+          mutation: AddToQuickListDocument,
+          fetchPolicy: 'no-cache',
+          variables: { token: this.token(), name },
+        })
+        .pipe(map((result) => result.data?.addToQuickList ?? null)),
+      () => this.name.reset(),
     );
   }
 
@@ -179,17 +278,37 @@ export class QuickListPage {
     );
   }
 
-  /** A change from the organizer panel. */
+  /** A change from the organizer panel or the teams editor. */
   protected updated(list: QuickListFieldsFragment): void {
+    this.changes++;
     this.list.set(list);
     this.actionError.set(null);
   }
 
-  protected share(): void {
-    const list = this.list();
-    navigator
-      .share({ title: list ? `${list.match.venue} — ${this.when()}` : undefined, url: this.link() })
-      .catch(() => undefined);
+  /**
+   * Fetches the list again in the background. What is typed (a name, the edit form, a team's name) stays: only the
+   * shown list changes. Failures stay quiet — the page keeps what it shows and tries again later.
+   */
+  private refresh(): void {
+    if (!this.list()) {
+      return;
+    }
+    const seen = this.changes;
+    this.apollo
+      .query({
+        query: QuickListDocument,
+        variables: { token: this.token() },
+        fetchPolicy: 'no-cache',
+      })
+      .subscribe({
+        next: (result) => {
+          const list = result.data?.quickList;
+          if (list && seen === this.changes) {
+            this.list.set(list);
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   private signups(): readonly Signup[] {
@@ -208,6 +327,7 @@ export class QuickListPage {
       next: (list) => {
         this.busy.set(false);
         if (list) {
+          this.changes++;
           this.list.set(list);
         }
         done?.();
@@ -216,6 +336,9 @@ export class QuickListPage {
         this.busy.set(false);
         this.actionError.set(error);
         failed?.();
+        // A refusal mostly means the list changed meanwhile (the name taken, the sign-ups closed, the entry gone):
+        // show it as it is now, not at the next refresh
+        this.refresh();
       },
     });
   }

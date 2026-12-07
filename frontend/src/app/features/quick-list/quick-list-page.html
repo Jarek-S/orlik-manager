@@ -8,122 +8,171 @@
       <a hlmBtn routerLink="/new" class="self-start">{{ t('page.newList') }}</a>
     </section>
   } @else if (list(); as list) {
-    <section
-      aria-labelledby="list-title"
-      class="glass-panel flex w-full max-w-xl flex-col gap-6 p-6"
+    <!-- Panels: the match with the sign-up form, who plays, and who waits (only when anybody does); side by side
+         on a large screen, one under another on a phone -->
+    <div
+      class="grid w-full max-w-xl gap-6 lg:items-start"
+      [class]="
+        waitlist().length
+          ? 'lg:max-w-7xl lg:grid-cols-[2fr_3fr_1.5fr]'
+          : 'lg:max-w-6xl lg:grid-cols-[2fr_3fr]'
+      "
     >
-      <header class="flex flex-col gap-1">
-        <h1 id="list-title" class="text-2xl font-semibold">{{ list.match.venue }}</h1>
-        <p class="text-lg first-letter:uppercase" data-testid="when">{{ when() }}</p>
-        @if (list.repeatsWeekly) {
-          <p class="text-sm text-muted-foreground">{{ t('page.repeats') }}</p>
-        }
-        @if (list.match.note) {
-          <p class="mt-2 whitespace-pre-line">{{ list.match.note }}</p>
-        }
-      </header>
+      <section aria-labelledby="list-title" class="glass-panel flex min-w-0 flex-col gap-6 p-6">
+        <header class="flex flex-col gap-1">
+          <h1 id="list-title" class="text-2xl font-semibold">{{ list.match.venue }}</h1>
+          <p class="text-lg first-letter:uppercase" data-testid="when">{{ when() }}</p>
+          @if (list.repeatsWeekly) {
+            <p class="text-sm text-muted-foreground">{{ t('page.repeats') }}</p>
+          }
+          @if (list.match.note) {
+            <p class="mt-2 whitespace-pre-line">{{ list.match.note }}</p>
+          }
+        </header>
 
-      @if (list.organizer) {
-        <app-organizer-panel [list]="list" [started]="started()" (changed)="updated($event)" />
-      }
-
-      <div class="flex flex-col gap-2">
-        <app-copy-link [url]="link()" [label]="t('page.copyLink')" variant="secondary" />
-        @if (canShare) {
-          <button hlmBtn variant="secondary" type="button" class="self-start" (click)="share()">
-            {{ t('page.share') }}
-          </button>
+        @if (list.organizer) {
+          <app-organizer-panel [list]="list" [started]="started()" (changed)="updated($event)" />
         }
-      </div>
 
-      <div>
-        <h2 class="mb-2 flex items-baseline justify-between text-lg font-semibold">
-          {{ t('page.confirmed') }}
-          <span class="text-sm font-normal text-muted-foreground" data-testid="places">
-            {{ t('page.places', { confirmed: confirmed().length, limit: list.match.signupLimit }) }}
-          </span>
-        </h2>
-        @if (confirmed().length) {
-          <ol class="flex flex-col gap-1" data-testid="confirmed">
-            @for (signup of confirmed(); track signup.id; let i = $index) {
-              <li
-                class="flex items-center justify-between gap-3 rounded-md bg-(--navy-950)/40 px-3 py-2"
-              >
-                <span
-                  ><span class="mr-2 text-muted-foreground">{{ i + 1 }}.</span
-                  >{{ signup.name }}</span
-                >
-                <ng-container *ngTemplateOutlet="entryActions; context: { $implicit: signup }" />
-              </li>
+        @if (canAdd()) {
+          <form
+            class="flex flex-col gap-3"
+            novalidate
+            [formGroup]="signUpForm"
+            (ngSubmit)="signUp()"
+          >
+            @if (closed()) {
+              <p class="font-medium" data-testid="closed">{{ t('page.closedForPlayers') }}</p>
             }
-          </ol>
+            <div class="flex flex-col gap-1">
+              <label for="ql-name">{{ t('page.name') }}</label>
+              <input
+                id="ql-name"
+                class="form-input"
+                maxlength="40"
+                formControlName="name"
+                appAllowedText="name"
+                aria-describedby="ql-name-hint"
+                [attr.autocomplete]="organizer() ? 'off' : 'given-name'"
+                [placeholder]="organizer() ? '' : t('page.namePlaceholder')"
+                [attr.aria-invalid]="(name.invalid && name.touched) || !!nameTaken()"
+                (input)="nameTaken.set(null)"
+              />
+            </div>
+            @if (name.hasError('letter') && name.touched) {
+              <p role="alert" class="text-destructive" data-testid="name-letter">
+                {{ t('form.letter') }}
+              </p>
+            }
+            @if (nameTaken(); as taken) {
+              <p role="alert" class="text-destructive" data-testid="name-taken">
+                {{ 'errors.NAME_TAKEN' | transloco: { name: taken } }}
+              </p>
+            }
+            @if (full()) {
+              <p class="text-sm text-muted-foreground">
+                {{ addsOthers() ? t('page.fullForOthers') : t('page.full') }}
+              </p>
+            }
+            @if (!organizer()) {
+              <app-human-check [waiting]="waitingForCheck()" />
+            }
+            <button hlmBtn type="submit" class="self-start" [disabled]="busy()">
+              {{ t('page.signUp') }}
+            </button>
+            <p id="ql-name-hint" class="text-sm text-muted-foreground">
+              {{ organizer() ? t('page.organizerHint') : t('page.browserLimit') }}
+            </p>
+            <p class="text-sm text-muted-foreground">
+              {{ t('page.privacyNote') }}
+              <a class="underline" routerLink="/privacy">{{ t('legal.privacy') }}</a>
+            </p>
+          </form>
         } @else {
-          <p class="text-muted-foreground">{{ t('page.empty') }}</p>
+          <p class="font-medium" data-testid="closed">
+            {{ started() ? t('page.started') : t('page.closed') }}
+          </p>
         }
-      </div>
+
+        @if (actionError()) {
+          <app-api-error [error]="actionError()" />
+        }
+      </section>
+
+      <section
+        [attr.aria-label]="t('page.confirmed')"
+        class="glass-panel flex min-w-0 flex-col gap-6 p-6"
+        data-testid="players-panel"
+      >
+        @if (teamsMode()) {
+          <!-- Once the sign-ups are closed the organizer's list has the team buttons, and a switch to the teams -->
+          <app-teams-editor [list]="list" [actions]="entryActions" (changed)="updated($event)" />
+        } @else if (!list.organizer && list.match.lineupsPublished) {
+          <!-- Published teams take the list's place for players -->
+          <app-lineups [list]="list" [actions]="entryActions" />
+        } @else {
+          <div>
+            <div class="mb-2 flex items-center justify-between gap-3">
+              <h2 class="text-lg font-semibold">{{ t('page.confirmed') }}</h2>
+              <app-places-control [list]="list" (changed)="updated($event)" />
+            </div>
+            @if (confirmed().length) {
+              <ol class="flex flex-col gap-1" data-testid="confirmed">
+                @for (signup of confirmed(); track signup.id; let i = $index) {
+                  <li
+                    class="flex items-center justify-between gap-3 rounded-md bg-(--navy-950)/40 px-3 py-2"
+                  >
+                    <span class="flex min-w-0"
+                      ><span class="mr-2 shrink-0 text-muted-foreground">{{ i + 1 }}.</span
+                      ><app-person-name [name]="signup.name"
+                    /></span>
+                    <ng-container
+                      *ngTemplateOutlet="entryActions; context: { $implicit: signup }"
+                    />
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="text-muted-foreground">{{ t('page.empty') }}</p>
+            }
+          </div>
+        }
+
+        @if (list.organizer && !teamsMode()) {
+          <!-- Published, then the sign-ups opened again: the organizer sees the teams players see -->
+          @if (list.match.lineupsPublished) {
+            <app-lineups [list]="list" />
+          }
+          <p class="text-sm text-muted-foreground" data-testid="teams-later">
+            {{ t('teams.afterClosing') }}
+          </p>
+        }
+      </section>
 
       @if (waitlist().length) {
-        <div>
-          <h2 class="mb-2 text-lg font-semibold">{{ t('page.waitlist') }}</h2>
+        <section
+          aria-labelledby="waitlist-title"
+          class="glass-panel flex min-w-0 flex-col gap-2 p-6"
+          data-testid="waitlist-panel"
+        >
+          <h2 id="waitlist-title" class="text-lg font-semibold">{{ t('page.waitlist') }}</h2>
           <ol class="flex flex-col gap-1" data-testid="waitlist">
             @for (signup of waitlist(); track signup.id) {
               <li
                 class="flex items-center justify-between gap-3 rounded-md bg-(--navy-950)/40 px-3 py-2"
               >
-                <span
-                  ><span class="mr-2 text-muted-foreground">{{ signup.waitlistPosition }}.</span
-                  >{{ signup.name }}</span
-                >
+                <span class="flex min-w-0"
+                  ><span class="mr-2 shrink-0 text-muted-foreground"
+                    >{{ signup.waitlistPosition }}.</span
+                  ><app-person-name [name]="signup.name"
+                /></span>
                 <ng-container *ngTemplateOutlet="entryActions; context: { $implicit: signup }" />
               </li>
             }
           </ol>
-        </div>
+        </section>
       }
-
-      @if (open()) {
-        <form class="flex flex-col gap-3" novalidate [formGroup]="signUpForm" (ngSubmit)="signUp()">
-          <div class="flex flex-col gap-1">
-            <label for="ql-name">{{ t('page.name') }}</label>
-            <input
-              id="ql-name"
-              class="form-input"
-              maxlength="40"
-              autocomplete="given-name"
-              formControlName="name"
-              aria-describedby="ql-browser-limit"
-              [placeholder]="t('page.namePlaceholder')"
-              [attr.aria-invalid]="name.invalid && name.touched"
-            />
-          </div>
-          @if (full()) {
-            <p class="text-sm text-muted-foreground">{{ t('page.full') }}</p>
-          }
-          <app-human-check />
-          @if (waitingForCheck()) {
-            <p role="alert" class="text-sm text-destructive">{{ t('form.waitForCheck') }}</p>
-          }
-          <button hlmBtn type="submit" class="self-start" [disabled]="busy()">
-            {{ t('page.signUp') }}
-          </button>
-          <p id="ql-browser-limit" class="text-sm text-muted-foreground">
-            {{ t('page.browserLimit') }}
-          </p>
-          <p class="text-sm text-muted-foreground">
-            {{ t('page.privacyNote') }}
-            <a class="underline" routerLink="/privacy">{{ t('legal.privacy') }}</a>
-          </p>
-        </form>
-      } @else {
-        <p class="font-medium" data-testid="closed">
-          {{ started() ? t('page.started') : t('page.closed') }}
-        </p>
-      }
-
-      @if (actionError()) {
-        <app-api-error [error]="actionError()" />
-      }
-    </section>
+    </div>
   }
 
   <!-- Withdraw at this browser's own entries; the organizer also removes anybody's, after a confirmation -->

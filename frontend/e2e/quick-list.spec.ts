@@ -51,7 +51,7 @@ async function createList(
   organizerName?: string,
 ): Promise<Links> {
   await organizer.goto('/');
-  await organizer.getByRole('link', { name: 'Utwórz szybką listę' }).click();
+  await organizer.getByRole('link', { name: 'Utwórz listę graczy' }).click();
   await pickDayInAWeek(organizer);
   await organizer.getByLabel('Godzina', { exact: true }).click();
   await organizer.getByRole('option', { name: '20:30' }).click();
@@ -77,11 +77,30 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   page: organizer,
   browser,
 }) => {
-  const { playerLink, organizerLink } = await createList(organizer, 'Orlik E2E', 3, 'Marek');
+  const { playerLink, organizerLink } = await createList(organizer, 'Orlik E2E', 8, 'Marek');
   await expect(organizer.getByTestId('organizer-panel')).toBeVisible();
   await expect(organizer.getByTestId('when')).toContainText('20:30');
   await expect(organizer.getByTestId('confirmed')).toContainText('Marek');
   await expect(organizer.getByRole('button', { name: 'Wypisz' })).toHaveCount(1);
+
+  // Added to a home screen, the icon opens this list: the page links the list's own manifest
+  const manifestLink = organizer.locator('link[rel="manifest"]');
+  const listPath = new URL(playerLink).pathname;
+  await expect(manifestLink).toHaveAttribute('href', `${listPath}/manifest.webmanifest`);
+  const manifest = await organizer.request.get(`${listPath}/manifest.webmanifest`);
+  expect(await manifest.json()).toMatchObject({ start_url: listPath, short_name: 'Orlik E2E' });
+
+  // Five more from the organizer (no anti-bot check): two places left for the players
+  for (const name of ['Ola', 'Piotr', 'Kuba', 'Tomek', 'Ewa']) {
+    await organizer.getByLabel('Imię', { exact: true }).fill(name);
+    await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
+    await expect(organizer.getByTestId('confirmed')).toContainText(name);
+  }
+  // A name already on the list is refused
+  await organizer.getByLabel('Imię', { exact: true }).fill('ola');
+  await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
+  await expect(organizer.getByTestId('name-taken')).toContainText('„ola” już jest na liście');
+  await organizer.getByLabel('Imię', { exact: true }).fill('');
 
   const anna = await newPerson(browser);
   await anna.goto(playerLink);
@@ -97,7 +116,7 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   await expect(jan.getByTestId('confirmed')).toContainText('Jan');
   await expect(jan.getByTestId('waitlist')).toContainText('Kolega Jana');
   await expect(jan.getByTestId('confirmed')).toContainText('Marek');
-  await expect(jan.getByTestId('places')).toContainText('3 / 3');
+  await expect(jan.getByTestId('places')).toContainText('8 / 8');
 
   // Anna sees "withdraw" only at her own entry, and her place goes to the first on the waiting list
   await anna.reload();
@@ -114,17 +133,19 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   await expect(coOrganizer.getByTestId('organizer-panel')).toBeVisible();
 });
 
-test('organizer adds and removes people, edits the list, closes sign-ups and replaces the link', async ({
+test('organizer adds and removes people, edits the list, closes sign-ups, picks the teams and replaces the link', async ({
   page: organizer,
   browser,
 }) => {
-  const { playerLink, organizerLink } = await createList(organizer, 'Orlik Panel', 2);
+  const { playerLink, organizerLink } = await createList(organizer, 'Orlik Panel', 8);
   const panel = organizer.getByTestId('organizer-panel');
 
-  // Someone without a phone, added by the organizer: no "withdraw" for anybody, only "remove" for the organizer
-  await panel.getByLabel('Dopisz osobę', { exact: true }).fill('Kuba');
-  await panel.getByRole('button', { name: 'Dopisz', exact: true }).click();
+  // Someone without a phone, added by the organizer with the same form as players but without the anti-bot check:
+  // no "withdraw" for anybody, only "remove" for the organizer
+  await organizer.getByLabel('Imię', { exact: true }).fill('Kuba');
+  await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
   await expect(organizer.getByTestId('confirmed')).toContainText('Kuba');
+  await expect(organizer.getByRole('button', { name: 'Wypisz' })).toHaveCount(0);
 
   const anna = await newPerson(browser);
   await anna.goto(playerLink);
@@ -140,24 +161,59 @@ test('organizer adds and removes people, edits the list, closes sign-ups and rep
   // A new place and a bigger limit are what the players see
   await panel.getByRole('button', { name: 'Edytuj listę' }).click();
   await panel.getByLabel('Miejsce', { exact: true }).fill('Orlik Leśna');
-  await panel.getByLabel('Liczba miejsc', { exact: true }).fill('4');
+  await panel.getByLabel('Liczba miejsc', { exact: true }).fill('10');
   await panel.getByRole('button', { name: 'Zapisz zmiany' }).click();
   await expect(organizer.getByRole('heading', { name: 'Orlik Leśna' })).toBeVisible();
   await anna.reload();
   await expect(anna.getByRole('heading', { name: 'Orlik Leśna' })).toBeVisible();
-  await expect(anna.getByTestId('places')).toContainText('1 / 4');
+  await expect(anna.getByTestId('places')).toContainText('1 / 10');
+  // One more place at once, without the edit form
+  await organizer.getByRole('button', { name: 'Jedno miejsce więcej' }).click();
+  await expect(organizer.getByTestId('places')).toContainText('1 / 11');
 
   await panel.getByRole('button', { name: 'Zamknij zapisy' }).click();
   await expect(panel.getByRole('button', { name: 'Otwórz zapisy' })).toBeVisible();
   await anna.reload();
   await expect(anna.getByTestId('closed')).toHaveText('Zapisy są zamknięte.');
 
+  // The organizer still adds people while the sign-ups are closed
+  await expect(organizer.getByTestId('closed')).toContainText('zamknięte dla graczy');
+  await organizer.getByLabel('Imię', { exact: true }).fill('Bartek');
+  await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
+  await expect(organizer.getByTestId('confirmed')).toContainText('Bartek');
+
+  // Teams: the organizer splits the list and names a team; players see the teams only once published
+  const teams = organizer.getByTestId('teams-editor');
+  await teams.getByLabel('Nazwa drużyny 1', { exact: true }).fill('Biali');
+  await teams.getByLabel('Nazwa drużyny 1', { exact: true }).blur();
+  await teams.getByRole('button', { name: 'Kuba: Biali' }).click();
+  await expect(teams.getByRole('button', { name: 'Kuba: Biali' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await teams.getByRole('button', { name: 'Bartek: Drużyna 2' }).click();
+  await expect(teams.getByRole('button', { name: 'Bartek: Drużyna 2' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await anna.reload();
+  await expect(anna.getByTestId('confirmed')).toContainText('Bartek');
+  await expect(anna.getByTestId('lineups')).toBeHidden();
+  await teams.getByRole('button', { name: 'Opublikuj składy' }).click();
+  await expect(teams.getByRole('button', { name: 'Ukryj składy' })).toBeVisible();
+  await anna.reload();
+  await expect(anna.getByTestId('lineups')).toContainText(/Biali.*Kuba.*Drużyna 2.*Bartek/s);
+  await expect(anna.getByTestId('confirmed')).toBeHidden();
+  // The organizer looks at the teams as the players see them
+  await teams.getByRole('button', { name: 'Składy', exact: true }).click();
+  await expect(teams.getByTestId('lineups')).toContainText(/Biali.*Kuba.*Drużyna 2.*Bartek/s);
+
   // A co-organizer loses the panel when the organizer replaces the link; the old link stops working
   const coOrganizer = await newPerson(browser);
   await coOrganizer.goto(organizerLink);
   await expect(coOrganizer.getByTestId('organizer-panel')).toBeVisible();
 
-  await panel.getByRole('button', { name: 'Nowy link organizatora' }).click();
+  await panel.getByRole('button', { name: 'Resetuj link organizatora' }).click();
   await panel.getByRole('button', { name: 'Utwórz nowy link' }).click();
   const newOrganizerLink = await panel.getByLabel('Kopiuj link organizatora').inputValue();
   expect(newOrganizerLink).toMatch(/\/o\/[A-Za-z0-9_-]{43}$/);

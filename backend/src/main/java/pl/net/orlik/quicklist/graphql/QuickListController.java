@@ -1,5 +1,9 @@
 package pl.net.orlik.quicklist.graphql;
 
+import static pl.net.orlik.common.UserText.Kind.LINE;
+import static pl.net.orlik.common.UserText.Kind.LINES;
+import static pl.net.orlik.common.UserText.Kind.NAME;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -16,16 +20,21 @@ import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
+import pl.net.orlik.common.AllowedText;
 import pl.net.orlik.common.PlatformTime;
 import pl.net.orlik.common.graphql.Visitor;
 import pl.net.orlik.match.MatchDetails;
 import pl.net.orlik.match.MatchView;
+import pl.net.orlik.match.TeamSide;
 import pl.net.orlik.quicklist.internal.QuickListView;
 import pl.net.orlik.quicklist.internal.QuickLists;
 
 /** {@code quicklist.graphqls}: the quick list for visitors without an account. */
 @Controller
 class QuickListController {
+
+    /** Fewer is no match worth a list (decision 2026-12-05); older lists may have fewer, the database allows any. */
+    static final int MIN_PLACES = 8;
 
     private final QuickLists quickLists;
 
@@ -36,11 +45,11 @@ class QuickListController {
     record CreateQuickListInput(
             @NotNull LocalDate date,
             @NotNull LocalTime time,
-            @NotBlank @Size(max = 120) String venue,
-            @Min(2) @Max(50) int signupLimit,
-            @Size(max = 500) String note,
+            @NotBlank @Size(max = 120) @AllowedText(LINE) String venue,
+            @Min(MIN_PLACES) @Max(50) int signupLimit,
+            @Size(max = 500) @AllowedText(LINES) String note,
             boolean repeatsWeekly,
-            @Size(max = 40) String organizerName,
+            @Size(max = 40) @AllowedText(NAME) String organizerName,
             @NotBlank String humanCheck) {
     }
 
@@ -48,15 +57,15 @@ class QuickListController {
             @NotBlank @Size(max = 16) String token,
             @NotNull LocalDate date,
             @NotNull LocalTime time,
-            @NotBlank @Size(max = 120) String venue,
-            @Min(2) @Max(50) int signupLimit,
-            @Size(max = 500) String note,
+            @NotBlank @Size(max = 120) @AllowedText(LINE) String venue,
+            @Min(MIN_PLACES) @Max(50) int signupLimit,
+            @Size(max = 500) @AllowedText(LINES) String note,
             boolean repeatsWeekly) {
     }
 
     record SignUpForQuickListInput(
             @NotBlank @Size(max = 16) String token,
-            @NotBlank @Size(max = 40) String name,
+            @NotBlank @Size(max = 40) @AllowedText(NAME) String name,
             @NotBlank String humanCheck) {
     }
 
@@ -96,7 +105,7 @@ class QuickListController {
     }
 
     @MutationMapping
-    QuickListView addToQuickList(@Argument String token, @Argument @NotBlank @Size(max = 40) String name,
+    QuickListView addToQuickList(@Argument String token, @Argument @NotBlank @Size(max = 40) @AllowedText(NAME) String name,
             @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
         return quickLists.addByOrganizer(token, name, visitor);
     }
@@ -125,6 +134,36 @@ class QuickListController {
     String renewQuickListOrganizerLink(@Argument String token,
             @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
         return quickLists.renewOrganizerLink(token, visitor);
+    }
+
+    @MutationMapping
+    QuickListView assignQuickListTeam(@Argument String token, @Argument UUID signupId, @Argument TeamSide side,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.assignToTeam(token, signupId, side, visitor);
+    }
+
+    @MutationMapping
+    QuickListView drawQuickListTeams(@Argument String token,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.drawTeams(token, visitor);
+    }
+
+    @MutationMapping
+    QuickListView clearQuickListTeams(@Argument String token,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.clearTeams(token, visitor);
+    }
+
+    @MutationMapping
+    QuickListView renameQuickListTeam(@Argument String token, @Argument @NotNull TeamSide side,
+            @Argument @Size(max = 30) @AllowedText(NAME) String name, @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.renameTeam(token, side, name, visitor);
+    }
+
+    @MutationMapping
+    QuickListView publishQuickListLineups(@Argument String token, @Argument boolean published,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.publishLineups(token, published, visitor);
     }
 
     /** The instant with the Polish offset of that day (+01:00 in winter, +02:00 in summer). */

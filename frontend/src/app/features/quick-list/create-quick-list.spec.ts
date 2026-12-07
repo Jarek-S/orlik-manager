@@ -4,7 +4,11 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
 import { CreateQuickListDocument } from '../../core/graphql/generated';
-import { provideFakeTurnstile, TEST_HUMAN_CHECK_TOKEN } from '../../shared/human-check/testing';
+import {
+  controlledFakeTurnstile,
+  provideFakeTurnstile,
+  TEST_HUMAN_CHECK_TOKEN,
+} from '../../shared/human-check/testing';
 import { CreateQuickList } from './create-quick-list';
 import { quickList } from './quick-list.testing';
 
@@ -23,12 +27,13 @@ describe('CreateQuickList', () => {
       ],
       providers: [provideRouter([]), provideFakeTurnstile()],
     });
-    apollo = TestBed.inject(ApolloTestingController);
   });
 
   afterEach(() => apollo.verify());
 
+  /** Creates the component; a test may override providers (e.g. Turnstile) before calling this. */
   async function render() {
+    apollo = TestBed.inject(ApolloTestingController);
     const fixture = TestBed.createComponent(CreateQuickList);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -62,7 +67,7 @@ describe('CreateQuickList', () => {
         date: '2099-12-01',
         time: '20:00',
         venue: 'Orlik Słoneczna',
-        signupLimit: 12,
+        signupLimit: 14,
         note: null,
         repeatsWeekly: false,
         organizerName: 'Marek',
@@ -87,6 +92,45 @@ describe('CreateQuickList', () => {
       `${location.origin}/o/secret-organizer`,
     ]);
     expect(page.textContent).toContain('później nie da się go wyświetlić ponownie');
+  });
+
+  it('sent before the human check has passed, waits for it and then sends itself', async () => {
+    const turnstile = controlledFakeTurnstile();
+    TestBed.overrideProvider(turnstile.provider.provide, { useValue: turnstile.provider.useValue });
+    const fixture = await render();
+    const page = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance['form'].controls.details.controls.date.setValue(
+      new Date(2099, 11, 1),
+    );
+    fill(page, 'venue', 'Orlik Słoneczna');
+    page.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    apollo.expectNone(CreateQuickListDocument);
+    expect(page.querySelector('[role="status"]')?.textContent).toContain(
+      'sprawdzamy, czy nie jesteś robotem',
+    );
+
+    turnstile.askForClick();
+    fixture.detectChanges();
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Potwierdź powyżej');
+
+    turnstile.pass();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const operation = apollo.expectOne(CreateQuickListDocument);
+    expect(operation.operation.variables['input'].humanCheck).toBe(TEST_HUMAN_CHECK_TOKEN);
+    operation.flushData({
+      createQuickList: {
+        __typename: 'CreatedQuickList',
+        organizerToken: 'secret-organizer',
+        list: quickList(),
+      },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.querySelector('[role="status"]')).toBeNull();
   });
 
   it('sends nothing while required fields are empty', async () => {

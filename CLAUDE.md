@@ -30,6 +30,7 @@ Integracja z notatnikiem CoachPad: najpierw `~/AndroidStudioProjects/CoachPad/do
 ## Sposób pracy
 
 - Małe kroki: po każdym kroku projekt się buduje, a testy przechodzą.
+- **Gałęzie (od 2026-12-04):** praca i commity na `develop`; `main` = to, co idzie na produkcję. Wydanie: pull request `develop` → `main` (merge robi użytkownik po zielonym CI), potem nowy hash w `ORLIK_VERSION` na serwerze. Repozytorium dokumentacji — tylko `main`.
 - **Commit tylko na wyraźne polecenie** („commituj”) — po kroku podsumuj zmiany i zaproponuj komunikat (jedno zdanie po angielsku), potem czekaj. Bez stopki `Co-Authored-By`.
 - Nie zmieniaj `.idea/` ani konfiguracji IDE.
 - Sekrety (hasła, klucze Google / Facebooka) tylko w `.env` / lokalnie — nigdy w repozytorium; w repozytorium `.env.example`.
@@ -90,9 +91,9 @@ Angular 22 (`@angular/build`, bez webpacka), Tailwind 4 jako jedyny system styl�
 - `npm run format` / `npm run format:check` — Prettier,
 - komponenty Spartana: `npm i --no-save @spartan-ng/cli@1.10.0 && npx ng g @spartan-ng/cli:ui <nazwa>` (generator nie jest zależnością projektu).
 
-**CI** (GitHub Actions, `.github/workflows/ci.yml`): przy pushu na `main` i każdym PR backend `./mvnw verify` i frontend (format, lint, testy, build, Storybook), potem E2E; na `main` po zielonych testach obrazy `ghcr.io/jarek-s/orlik-backend` i `orlik-web` (tagi: hash commita i `main`).
+**CI** (GitHub Actions, `.github/workflows/ci.yml`): przy pushu na `develop` i `main` i każdym PR backend `./mvnw verify` i frontend (format, lint, testy, build, Storybook), potem E2E; na `main` po zielonych testach obrazy `ghcr.io/jarek-s/orlik-backend` i `orlik-web` (tagi: hash commita i `main`).
 
-**Produkcja** (`deploy/`, na serwerze `/opt/orlik`, `ssh ovh-orlik`; polecenia na serwerze wykonuje użytkownik): `compose.yml` (Caddy, frontend, backend, PostgreSQL — bez Keycloaka do czasu kont), `Caddyfile` (HTTPS, nagłówki, `/graphql` i boty podglądu → backend), `.env.example`, `init-databases.sh` (dowiązanie do `docker/postgres/`). Wersja = `ORLIK_VERSION` w `.env` serwera; `sudo docker compose pull && sudo docker compose up -d`. Porty publikuje tylko Caddy (Docker omija `ufw`); bez dyrektywy `log` w Caddyfile (polityka prywatności). Obrazy: `backend/Dockerfile`, `frontend/Dockerfile` (budowany z katalogu głównego, Caddy na `:8080`, `frontend/Caddyfile`). Lokalna próba produkcji: zbudować obrazy z tagiem `local`, Compose z nakładką na `localhost` pod osobną nazwą projektu. Dependabot (`.github/dependabot.yml`) otwiera co tydzień PR z aktualizacjami; wersje obrazów w testach backendu (Java) poprawiać razem z `docker-compose.yml`.
+**Produkcja** (`deploy/`, na serwerze `/opt/orlik`, `ssh ovh-orlik`; polecenia na serwerze wykonuje użytkownik): `compose.yml` (Caddy, frontend, backend, PostgreSQL — bez Keycloaka do czasu kont), `Caddyfile` (HTTPS, nagłówki, `/graphql` i boty podglądu → backend), `.env.example`, `init-databases.sh` (dowiązanie do `docker/postgres/`). Wersja = `ORLIK_VERSION` w `.env` serwera; `sudo docker compose pull && sudo docker compose up -d`. Porty publikuje tylko Caddy (Docker omija `ufw`); bez dyrektywy `log` w Caddyfile (polityka prywatności). Obrazy: `backend/Dockerfile`, `frontend/Dockerfile` (budowany z katalogu głównego, Caddy na `:8080`, `frontend/Caddyfile`). Lokalna próba produkcji: zbudować obrazy z tagiem `local`, Compose z nakładką na `localhost` pod osobną nazwą projektu. Dependabot (`.github/dependabot.yml`) otwiera co tydzień PR z aktualizacjami do `develop`; wersje obrazów w testach backendu (Java) poprawiać razem z `docker-compose.yml`.
 
 ## Wersje infrastruktury
 

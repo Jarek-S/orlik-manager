@@ -60,13 +60,20 @@
             id="ql-organizer-name"
             class="form-input"
             formControlName="organizerName"
+            appAllowedText="name"
             maxlength="40"
             autocomplete="given-name"
             aria-describedby="ql-organizer-name-hint"
+            [attr.aria-invalid]="form.controls.organizerName.invalid"
           />
-          <span id="ql-organizer-name-hint" class="text-sm">{{
-            t('create.organizerNameHint')
-          }}</span>
+          <span
+            id="ql-organizer-name-hint"
+            class="text-sm"
+            [class.text-destructive]="form.controls.organizerName.invalid"
+            >{{
+              form.controls.organizerName.invalid ? t('form.letter') : t('create.organizerNameHint')
+            }}</span
+          >
         </div>
       </app-match-details-fields>
 
@@ -86,15 +93,12 @@
         <p class="font-medium">{{ t('create.warning') }}</p>
       </div>
 
-      <app-human-check />
+      <app-human-check [waiting]="waitingForCheck()" />
       <p class="text-sm text-muted-foreground">
         {{ t('create.legalNote') }}
         <a class="underline" routerLink="/terms">{{ t('legal.terms') }}</a> ·
         <a class="underline" routerLink="/privacy">{{ t('legal.privacy') }}</a>
       </p>
-      @if (waitingForCheck()) {
-        <p role="alert" class="text-sm text-destructive">{{ t('form.waitForCheck') }}</p>
-      }
       @if (error()) {
         <app-api-error [error]="error()" />
       }

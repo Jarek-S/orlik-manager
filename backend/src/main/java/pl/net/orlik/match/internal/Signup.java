@@ -10,13 +10,16 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 import pl.net.orlik.common.BrowserId;
+import pl.net.orlik.common.UserText;
 import pl.net.orlik.match.MatchView;
 import pl.net.orlik.match.SignupStatus;
+import pl.net.orlik.match.TeamSide;
 
 /** One entry of a match; changed only through {@link Match}. Withdrawn entries stay as history. */
 @Entity
@@ -81,6 +84,15 @@ class Signup {
         return signedAt;
     }
 
+    /** The same person by the name: case, extra spaces and the way accents are written aside. */
+    boolean named(String other) {
+        return comparable(name).equals(comparable(other));
+    }
+
+    private static String comparable(String name) {
+        return UserText.clean(name).toLowerCase(Locale.ROOT);
+    }
+
     boolean active() {
         return status != SignupStatus.WITHDRAWN;
     }
@@ -103,8 +115,9 @@ class Signup {
         this.status = confirmed ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
     }
 
-    MatchView.SignupView toView(Integer waitlistPosition, Optional<BrowserId> viewer) {
-        return new MatchView.SignupView(id, name, status, waitlistPosition, viewer.map(this::addedBy).orElse(false));
+    MatchView.SignupView toView(Integer waitlistPosition, Optional<BrowserId> viewer, TeamSide team) {
+        return new MatchView.SignupView(id, name, status, waitlistPosition, viewer.map(this::addedBy).orElse(false),
+                team);
     }
 
     @Override

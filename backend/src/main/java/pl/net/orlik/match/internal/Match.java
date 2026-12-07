@@ -13,25 +13,30 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.random.RandomGenerator;
 import org.hibernate.annotations.UuidGenerator;
 import pl.net.orlik.common.BrowserId;
 import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
 import pl.net.orlik.common.PlatformTime;
+import pl.net.orlik.common.UserText;
 import pl.net.orlik.match.MatchDetails;
 import pl.net.orlik.match.MatchErrorCode;
 import pl.net.orlik.match.MatchView;
 import pl.net.orlik.match.SignupStatus;
+import pl.net.orlik.match.TeamSide;
 
 /**
- * A match with its sign-ups — one aggregate: every change of the entries goes through here, with the row locked
- * ({@link MatchRepository#findLocked}), so two people never get the last place at the same time.
+ * A match with its sign-ups and its two teams — one aggregate: every change of the entries goes through here, with
+ * the row locked ({@link MatchRepository#findLocked}), so two people never get the last place at the same time.
+ * Only confirmed entries play in a team: an entry that leaves the list leaves its team too.
  */
 @Entity
 @Table(name = "match")
@@ -70,6 +75,9 @@ public class Match {
     @Column(name = "signups_closed", nullable = false)
     private boolean signupsClosed;
 
+    @Column(name = "lineups_published", nullable = false)
+    private boolean lineupsPublished;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -83,6 +91,12 @@ public class Match {
     @OneToMany(mappedBy = "match", cascade = CascadeType.ALL)
     private List<Signup> signups = new ArrayList<>();
 
+    @OneToMany(mappedBy = "match", cascade = CascadeType.ALL)
+    private List<MatchTeam> teams = new ArrayList<>();
+
+    @OneToMany(mappedBy = "match", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<LineupEntry> lineup = new ArrayList<>();
+
     protected Match() {
     }
 
@@ -94,15 +108,18 @@ public class Match {
         match.setDetails(details);
         match.createdAt = now;
         match.updatedAt = now;
+        for (TeamSide side : TeamSide.values()) {
+            match.teams.add(new MatchTeam(match, side));
+        }
         return match;
     }
 
     private void setDetails(MatchDetails details) {
         this.matchDate = details.date();
         this.startsAt = ZonedDateTime.of(details.date(), details.time(), PlatformTime.ZONE).toInstant();
-        this.venue = details.venue().strip();
+        this.venue = UserText.clean(details.venue());
         this.signupLimit = details.signupLimit();
-        this.note = details.note() == null || details.note().isBlank() ? null : details.note().strip();
+        this.note = details.note() == null || details.note().isBlank() ? null : UserText.clean(details.note());
     }
 
     /** Confirmed while there is a free place, otherwise on the waiting list. */
@@ -115,8 +132,9 @@ public class Match {
         if (fromBrowser >= MAX_ENTRIES_PER_BROWSER) {
             throw new DomainException(MatchErrorCode.BROWSER_SIGNUP_LIMIT, Map.of("max", MAX_ENTRIES_PER_BROWSER));
         }
+        requireNewName(name);
         SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
-        signups.add(new Signup(this, name.strip(), status, browser, now));
+        signups.add(new Signup(this, UserText.clean(name), status, browser, now));
     }
 
     /** The browser withdraws one of its own entries; the first on the waiting list takes a freed place. */
@@ -136,8 +154,9 @@ public class Match {
      */
     public void addByOrganizer(String name, Instant now) {
         requireOpen(now);
+        requireNewName(name);
         SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
-        signups.add(Signup.byOrganizer(this, name.strip(), status, now));
+        signups.add(Signup.byOrganizer(this, UserText.clean(name), status, now));
     }
 
     /** The organizer removes any entry (kept as withdrawn); the first on the waiting list takes a freed place. */
@@ -165,6 +184,60 @@ public class Match {
         updatedAt = now;
     }
 
+    /**
+     * The organizer puts a confirmed person into a team ({@code null}: out of the teams). Teams are picked once
+     * the sign-ups are closed (or the match has started) and change from then on at any time, also after the
+     * match: they are often changed at the pitch, when somebody does not come.
+     */
+    public void assignToTeam(UUID signupId, TeamSide side, Instant now) {
+        requireSignupsOver(now);
+        Signup signup = activeEntry(signupId);
+        if (side == null) {
+            lineup.removeIf(entry -> entry.signup().equals(signup));
+        } else {
+            if (!signup.confirmed()) {
+                throw new DomainException(MatchErrorCode.NOT_ON_THE_LIST);
+            }
+            putInTeam(signup, team(side));
+        }
+        updatedAt = now;
+    }
+
+    /**
+     * Everybody on the list into the two teams at random, half and half (the first team gets one more when the
+     * number is odd); replaces the teams so far.
+     */
+    public void drawTeams(RandomGenerator random, Instant now) {
+        requireSignupsOver(now);
+        List<Signup> players = new ArrayList<>(active().filter(Signup::confirmed).sorted(SIGN_UP_ORDER).toList());
+        Collections.shuffle(players, random);
+        for (int i = 0; i < players.size(); i++) {
+            putInTeam(players.get(i), team(i % 2 == 0 ? TeamSide.HOME : TeamSide.AWAY));
+        }
+        updatedAt = now;
+    }
+
+    /** Nobody in the teams (their names stay). */
+    public void clearTeams(Instant now) {
+        requireSignupsOver(now);
+        lineup.clear();
+        updatedAt = now;
+    }
+
+    /** Blank = the default name in the page's language. */
+    public void renameTeam(TeamSide side, String name, Instant now) {
+        requireSignupsOver(now);
+        team(side).rename(name);
+        updatedAt = now;
+    }
+
+    /** Published: players see the teams (and later changes at once); not published: only the organizer. */
+    public void publishLineups(boolean published, Instant now) {
+        requireSignupsOver(now);
+        lineupsPublished = published;
+        updatedAt = now;
+    }
+
     /** After the match: nothing changes any more. */
     public void markPlayed(Instant now) {
         status = MatchStatus.PLAYED;
@@ -187,18 +260,27 @@ public class Match {
         List<MatchView.SignupView> entries = new ArrayList<>();
         int waitlistPosition = 0;
         for (Signup signup : ordered.stream().filter(Signup::confirmed).toList()) {
-            entries.add(signup.toView(null, viewer));
+            entries.add(signup.toView(null, viewer, sideOf(signup)));
         }
         for (Signup signup : ordered.stream().filter(entry -> !entry.confirmed()).toList()) {
-            entries.add(signup.toView(++waitlistPosition, viewer));
+            entries.add(signup.toView(++waitlistPosition, viewer, null));
         }
         ZonedDateTime local = startsAt.atZone(PlatformTime.ZONE);
+        List<MatchView.TeamView> teamViews = teams.stream()
+                .sorted(Comparator.comparing(MatchTeam::side)).map(MatchTeam::toView).toList();
         return new MatchView(id, matchDate, local.toLocalTime(), startsAt, venue, signupLimit, note, signupsClosed,
-                List.copyOf(entries));
+                lineupsPublished, teamViews, List.copyOf(entries));
     }
 
     public UUID id() {
         return id;
+    }
+
+    /** Teams are picked from who is on the list in the end: after the sign-ups are closed or the kick-off. */
+    private void requireSignupsOver(Instant now) {
+        if (!signupsClosed && now.isBefore(startsAt)) {
+            throw new DomainException(MatchErrorCode.SIGNUPS_OPEN);
+        }
     }
 
     private void requireOpen(Instant now) {
@@ -216,6 +298,29 @@ public class Match {
         List<Signup> ordered = active().sorted(SIGN_UP_ORDER).toList();
         for (int i = 0; i < ordered.size(); i++) {
             ordered.get(i).place(i < signupLimit);
+        }
+        lineup.removeIf(entry -> !entry.signup().confirmed());
+    }
+
+    /** Into the team, out of the other one: the entry moves, so the person is never in both. */
+    private void putInTeam(Signup signup, MatchTeam team) {
+        lineup.stream().filter(entry -> entry.signup().equals(signup)).findFirst().ifPresentOrElse(
+                entry -> entry.moveTo(team), () -> lineup.add(new LineupEntry(this, team, signup)));
+    }
+
+    private TeamSide sideOf(Signup signup) {
+        return lineup.stream().filter(entry -> entry.signup().equals(signup)).findFirst()
+                .map(LineupEntry::side).orElse(null);
+    }
+
+    private MatchTeam team(TeamSide side) {
+        return teams.stream().filter(team -> team.side() == side).findFirst().orElseThrow();
+    }
+
+    /** Two entries with one name could not be told apart on the list and in the teams. */
+    private void requireNewName(String name) {
+        if (active().anyMatch(signup -> signup.named(name))) {
+            throw new DomainException(MatchErrorCode.NAME_TAKEN, Map.of("name", UserText.clean(name)));
         }
     }
 

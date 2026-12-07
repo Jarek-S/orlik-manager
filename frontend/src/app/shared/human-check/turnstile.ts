@@ -11,7 +11,13 @@ export interface TurnstileOptions {
   sitekey: string;
   language: string;
   theme: 'dark' | 'light' | 'auto';
+  /** `interaction-only`: invisible unless Cloudflare needs a click from the person. */
+  appearance: 'always' | 'execute' | 'interaction-only';
+  /** `flexible`: as wide as its container (at least 300 px). */
+  size: 'normal' | 'flexible' | 'compact';
   callback: (token: string) => void;
+  'before-interactive-callback': () => void;
+  'after-interactive-callback': () => void;
   'expired-callback': () => void;
   'error-callback': () => void;
 }

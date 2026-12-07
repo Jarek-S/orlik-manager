@@ -3,7 +3,6 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
 import {
-  AddToQuickListDocument,
   CloseQuickListSignupsDocument,
   type QuickListFieldsFragment,
   RenewQuickListOrganizerLinkDocument,
@@ -60,21 +59,12 @@ describe('OrganizerPanel', () => {
     return found!;
   }
 
-  it('adds a person by name', async () => {
-    const { fixture, page, changes } = await render();
-    const input = page.querySelector<HTMLInputElement>('#qp-name')!;
-    input.value = ' Kuba ';
-    input.dispatchEvent(new Event('input'));
-    button(page, 'Dopisz').click();
+  it('gives the link for players', async () => {
+    const { page } = await render();
 
-    const operation = apollo.expectOne(AddToQuickListDocument);
-    expect(operation.operation.variables).toEqual({ token: 'k7Qx2vLp9aBc', name: 'Kuba' });
-    const updated = quickList({ organizer: true });
-    operation.flushData({ addToQuickList: updated });
-    await settle(fixture);
-
-    expect(changes).toEqual([updated]);
-    expect(input.value).toBe('');
+    expect(
+      page.querySelector<HTMLInputElement>('input[aria-label="Kopiuj link dla graczy"]')!.value,
+    ).toMatch(/\/m\/k7Qx2vLp9aBc$/);
   });
 
   it('closes the sign-ups', async () => {
@@ -122,7 +112,7 @@ describe('OrganizerPanel', () => {
 
   it('shows the new organizer link once after confirming', async () => {
     const { fixture, page } = await render();
-    button(page, 'Nowy link organizatora').click();
+    button(page, 'Resetuj link organizatora').click();
     await settle(fixture);
     expect(page.textContent).toContain('Obecny link organizatora przestanie działać');
     button(page, 'Utwórz nowy link').click();
@@ -143,6 +133,8 @@ describe('OrganizerPanel', () => {
     await settle(fixture);
 
     expect(page.textContent).toContain('Mecz już się zaczął');
-    expect(page.querySelector('#qp-name')).toBeNull();
+    const buttons = [...page.querySelectorAll('button')].map((b) => b.textContent?.trim());
+    expect(buttons).not.toContain('Edytuj listę');
+    expect(buttons).not.toContain('Zamknij zapisy');
   });
 });
