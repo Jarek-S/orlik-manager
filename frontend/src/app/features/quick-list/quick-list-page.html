@@ -98,17 +98,10 @@
           <app-lineups [list]="list" [actions]="entryActions" />
         } @else {
           <div>
-            <h2 class="mb-2 flex items-baseline justify-between text-lg font-semibold">
-              {{ t('page.confirmed') }}
-              <span class="text-sm font-normal text-muted-foreground" data-testid="places">
-                {{
-                  t('page.places', {
-                    confirmed: confirmed().length,
-                    limit: list.match.signupLimit,
-                  })
-                }}
-              </span>
-            </h2>
+            <div class="mb-2 flex items-center justify-between gap-3">
+              <h2 class="text-lg font-semibold">{{ t('page.confirmed') }}</h2>
+              <app-places-control [list]="list" (changed)="updated($event)" />
+            </div>
             @if (confirmed().length) {
               <ol class="flex flex-col gap-1" data-testid="confirmed">
                 @for (signup of confirmed(); track signup.id; let i = $index) {

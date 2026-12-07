@@ -23,6 +23,7 @@ import {
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { Lineups } from './lineups';
+import { PlacesControl } from './places-control';
 import { type Signup, teamLineups } from './teams';
 
 /**
@@ -34,7 +35,7 @@ import { type Signup, teamLineups } from './teams';
  */
 @Component({
   selector: 'app-teams-editor',
-  imports: [TranslocoDirective, NgTemplateOutlet, HlmButton, ApiError, Lineups],
+  imports: [TranslocoDirective, NgTemplateOutlet, HlmButton, ApiError, Lineups, PlacesControl],
   templateUrl: './teams-editor.html',
 })
 export class TeamsEditor {

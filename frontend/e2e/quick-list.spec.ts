@@ -155,6 +155,9 @@ test('organizer adds and removes people, edits the list, closes sign-ups, picks 
   await anna.reload();
   await expect(anna.getByRole('heading', { name: 'Orlik Leśna' })).toBeVisible();
   await expect(anna.getByTestId('places')).toContainText('1 / 10');
+  // One more place at once, without the edit form
+  await organizer.getByRole('button', { name: 'Jedno miejsce więcej' }).click();
+  await expect(organizer.getByTestId('places')).toContainText('1 / 11');
 
   await panel.getByRole('button', { name: 'Zamknij zapisy' }).click();
   await expect(panel.getByRole('button', { name: 'Otwórz zapisy' })).toBeVisible();

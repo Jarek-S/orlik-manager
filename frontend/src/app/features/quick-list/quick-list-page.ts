@@ -30,6 +30,7 @@ import { HumanCheck } from '../../shared/human-check/human-check';
 import { formatMatchDate } from './match-date';
 import { Lineups } from './lineups';
 import { OrganizerPanel } from './organizer-panel';
+import { PlacesControl } from './places-control';
 import { TeamsEditor } from './teams-editor';
 
 type Signup = QuickListFieldsFragment['match']['signups'][number];
@@ -51,6 +52,7 @@ type Signup = QuickListFieldsFragment['match']['signups'][number];
     HumanCheck,
     NgTemplateOutlet,
     OrganizerPanel,
+    PlacesControl,
     TeamsEditor,
     Lineups,
   ],

@@ -123,6 +123,10 @@
       "viewList": "List",
       "viewTeams": "Teams",
       "viewLabel": "View"
+    },
+    "places": {
+      "fewer": "One place fewer",
+      "more": "One place more"
     }
   },
   "humanCheck": {

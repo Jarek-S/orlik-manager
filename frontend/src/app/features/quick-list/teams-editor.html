@@ -31,13 +31,7 @@
         {{ t('viewTeams') }}
       </button>
     </div>
-    <span
-      *transloco="let tp; prefix: 'quickList.page'"
-      class="text-sm text-muted-foreground"
-      data-testid="places"
-    >
-      {{ tp('places', { confirmed: players().length, limit: list().match.signupLimit }) }}
-    </span>
+    <app-places-control [list]="list()" (changed)="changed.emit($event)" />
   </div>
 
   @if (view() === 'list') {
