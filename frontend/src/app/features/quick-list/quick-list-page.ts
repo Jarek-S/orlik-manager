@@ -156,6 +156,7 @@ export class QuickListPage {
     // Others' changes (sign-ups, the teams, closing) without reloading the page: every minute while the page is
     // seen, and at once when somebody comes back to it (e.g. from the messenger the link came in)
     const document = inject(DOCUMENT);
+    const destroyRef = inject(DestroyRef);
     const refreshWhenSeen = () => {
       if (document.visibilityState === 'visible') {
         this.refresh();
@@ -163,9 +164,22 @@ export class QuickListPage {
     };
     const timer = setInterval(refreshWhenSeen, REFRESH_EVERY_MS);
     document.addEventListener('visibilitychange', refreshWhenSeen);
-    inject(DestroyRef).onDestroy(() => {
+    destroyRef.onDestroy(() => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', refreshWhenSeen);
+    });
+
+    // Added to a phone's home screen, the icon opens this list, not the home page: the list's own manifest
+    // (backend, QuickListManifestController) while its page is open, the site's again after leaving it
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const siteManifest = manifest?.getAttribute('href');
+    effect(() =>
+      manifest?.setAttribute('href', `/m/${encodeURIComponent(this.token())}/manifest.webmanifest`),
+    );
+    destroyRef.onDestroy(() => {
+      if (siteManifest) {
+        manifest?.setAttribute('href', siteManifest);
+      }
     });
 
     // Signed up before the human check passed: send once it has

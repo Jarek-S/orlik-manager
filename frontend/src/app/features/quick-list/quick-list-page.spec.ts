@@ -128,6 +128,23 @@ describe('QuickListPage', () => {
     expect(page.querySelector('[data-testid="name-taken"]')).toBeNull();
   });
 
+  it("links the list's own manifest while it is open, and the site's again after", async () => {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = 'manifest.webmanifest';
+    document.head.append(link);
+    try {
+      const fixture = await render();
+
+      expect(link.getAttribute('href')).toBe('/m/k7Qx2vLp9aBc/manifest.webmanifest');
+
+      fixture.destroy();
+      expect(link.getAttribute('href')).toBe('manifest.webmanifest');
+    } finally {
+      link.remove();
+    }
+  });
+
   it('signs up with the name and the anti-bot token', async () => {
     const fixture = await render();
     const page = fixture.nativeElement as HTMLElement;

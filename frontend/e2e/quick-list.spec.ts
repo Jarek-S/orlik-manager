@@ -83,6 +83,13 @@ test('organizer creates a list, players sign up and wait, a co-organizer joins b
   await expect(organizer.getByTestId('confirmed')).toContainText('Marek');
   await expect(organizer.getByRole('button', { name: 'Wypisz' })).toHaveCount(1);
 
+  // Added to a home screen, the icon opens this list: the page links the list's own manifest
+  const manifestLink = organizer.locator('link[rel="manifest"]');
+  const listPath = new URL(playerLink).pathname;
+  await expect(manifestLink).toHaveAttribute('href', `${listPath}/manifest.webmanifest`);
+  const manifest = await organizer.request.get(`${listPath}/manifest.webmanifest`);
+  expect(await manifest.json()).toMatchObject({ start_url: listPath, short_name: 'Orlik E2E' });
+
   // Five more from the organizer (no anti-bot check): two places left for the players
   for (const name of ['Ola', 'Piotr', 'Kuba', 'Tomek', 'Ewa']) {
     await organizer.getByLabel('Imię', { exact: true }).fill(name);
