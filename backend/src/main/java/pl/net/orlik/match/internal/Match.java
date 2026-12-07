@@ -26,6 +26,7 @@ import pl.net.orlik.common.BrowserId;
 import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
 import pl.net.orlik.common.PlatformTime;
+import pl.net.orlik.common.UserText;
 import pl.net.orlik.match.MatchDetails;
 import pl.net.orlik.match.MatchErrorCode;
 import pl.net.orlik.match.MatchView;
@@ -116,9 +117,9 @@ public class Match {
     private void setDetails(MatchDetails details) {
         this.matchDate = details.date();
         this.startsAt = ZonedDateTime.of(details.date(), details.time(), PlatformTime.ZONE).toInstant();
-        this.venue = details.venue().strip();
+        this.venue = UserText.clean(details.venue());
         this.signupLimit = details.signupLimit();
-        this.note = details.note() == null || details.note().isBlank() ? null : details.note().strip();
+        this.note = details.note() == null || details.note().isBlank() ? null : UserText.clean(details.note());
     }
 
     /** Confirmed while there is a free place, otherwise on the waiting list. */
@@ -133,7 +134,7 @@ public class Match {
         }
         requireNewName(name);
         SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
-        signups.add(new Signup(this, name.strip(), status, browser, now));
+        signups.add(new Signup(this, UserText.clean(name), status, browser, now));
     }
 
     /** The browser withdraws one of its own entries; the first on the waiting list takes a freed place. */
@@ -155,7 +156,7 @@ public class Match {
         requireOpen(now);
         requireNewName(name);
         SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
-        signups.add(Signup.byOrganizer(this, name.strip(), status, now));
+        signups.add(Signup.byOrganizer(this, UserText.clean(name), status, now));
     }
 
     /** The organizer removes any entry (kept as withdrawn); the first on the waiting list takes a freed place. */
@@ -319,7 +320,7 @@ public class Match {
     /** Two entries with one name could not be told apart on the list and in the teams. */
     private void requireNewName(String name) {
         if (active().anyMatch(signup -> signup.named(name))) {
-            throw new DomainException(MatchErrorCode.NAME_TAKEN, Map.of("name", name.strip()));
+            throw new DomainException(MatchErrorCode.NAME_TAKEN, Map.of("name", UserText.clean(name)));
         }
     }
 

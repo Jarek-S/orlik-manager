@@ -51,6 +51,7 @@
                 class="form-input"
                 maxlength="40"
                 formControlName="name"
+                appAllowedText="name"
                 aria-describedby="ql-name-hint"
                 [attr.autocomplete]="organizer() ? 'off' : 'given-name'"
                 [placeholder]="organizer() ? '' : t('page.namePlaceholder')"
@@ -58,6 +59,11 @@
                 (input)="nameTaken.set(null)"
               />
             </div>
+            @if (name.hasError('letter') && name.touched) {
+              <p role="alert" class="text-destructive" data-testid="name-letter">
+                {{ t('form.letter') }}
+              </p>
+            }
             @if (nameTaken(); as taken) {
               <p role="alert" class="text-destructive" data-testid="name-taken">
                 {{ 'errors.NAME_TAKEN' | transloco: { name: taken } }}

@@ -82,7 +82,11 @@ class QuickListPreviewTests {
 
     @Test
     void organizerTextIsEscaped() {
-        String token = createList("<script>alert(1)</script> \"Orlik\"", 10);
+        // The API refuses "<" and ">" now; a list from before that, or a way around the API, must not break the page
+        String token = createList("Orlik", 10);
+        jdbc.sql("UPDATE match SET venue_text = ? WHERE id = "
+                + "(SELECT match_id FROM quick_list_match m JOIN quick_list l ON l.id = m.quick_list_id "
+                + "WHERE l.public_token = ?)").params("<script>alert(1)</script> \"Orlik\"", token).update();
 
         assertThat(preview(token, null)).body().asString()
                 .contains("&lt;script&gt;alert(1)&lt;/script&gt; &quot;Orlik&quot;")

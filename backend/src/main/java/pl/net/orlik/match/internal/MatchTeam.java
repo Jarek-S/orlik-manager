@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
+import pl.net.orlik.common.UserText;
 import pl.net.orlik.match.MatchView;
 import pl.net.orlik.match.TeamSide;
 
@@ -50,7 +51,7 @@ class MatchTeam {
 
     /** Blank = back to the default name. */
     void rename(String name) {
-        this.name = name == null || name.isBlank() ? null : name.strip();
+        this.name = name == null || name.isBlank() ? null : UserText.clean(name);
     }
 
     MatchView.TeamView toView() {

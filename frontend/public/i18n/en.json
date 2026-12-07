@@ -14,7 +14,8 @@
   "quickList": {
     "form": {
       "required": "Fill in this field.",
-      "limitRange": "From 8 to 50 places."
+      "limitRange": "From 8 to 50 places.",
+      "letter": "Type at least one letter."
     },
     "create": {
       "title": "New player list",

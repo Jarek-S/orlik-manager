@@ -60,13 +60,20 @@
             id="ql-organizer-name"
             class="form-input"
             formControlName="organizerName"
+            appAllowedText="name"
             maxlength="40"
             autocomplete="given-name"
             aria-describedby="ql-organizer-name-hint"
+            [attr.aria-invalid]="form.controls.organizerName.invalid"
           />
-          <span id="ql-organizer-name-hint" class="text-sm">{{
-            t('create.organizerNameHint')
-          }}</span>
+          <span
+            id="ql-organizer-name-hint"
+            class="text-sm"
+            [class.text-destructive]="form.controls.organizerName.invalid"
+            >{{
+              form.controls.organizerName.invalid ? t('form.letter') : t('create.organizerNameHint')
+            }}</span
+          >
         </div>
       </app-match-details-fields>
 

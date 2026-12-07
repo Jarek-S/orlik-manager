@@ -209,7 +209,7 @@ class QuickListApiTests {
 
         TestBrowser.Response again = browser().execute(SIGN_UP, Map.of("input", signUpInput(token, " jan  KOWALSKI ")));
         assertThat(again.errorCode()).isEqualTo("NAME_TAKEN");
-        assertThat(again.<String>read("$.errors[0].extensions.parameters.name")).isEqualTo("jan  KOWALSKI");
+        assertThat(again.<String>read("$.errors[0].extensions.parameters.name")).isEqualTo("jan KOWALSKI");
         assertThat(organizer.execute(ADD, Map.of("token", token, "name", "ola")).errorCode())
                 .isEqualTo("NAME_TAKEN");
 
@@ -535,6 +535,50 @@ class QuickListApiTests {
                 .isEqualTo("INVALID_INPUT");
         assertThat(browser().execute(SIGN_UP, Map.of("input", signUpInput(token, "x".repeat(41)))).errorCode())
                 .isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
+    void textWithCharactersOutsideTheAllowListIsRefused() {
+        LocalDate date = LocalDate.now(PlatformTime.ZONE).plusDays(3);
+        for (Map.Entry<String, String> field : Map.of("venue", "Orlik ⚽", "note", "Zbiórka\u200B 19:50",
+                "organizerName", "Jan\u00A0Kowalski").entrySet()) {
+            Map<String, Object> input = input(date, 10);
+            input.put(field.getKey(), field.getValue());
+            assertThat(browser().execute(CREATE, Map.of("input", input)).errorCode()).as(field.getKey())
+                    .isEqualTo("INVALID_INPUT");
+        }
+
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 10).token();
+        assertThat(browser().execute(SIGN_UP, Map.of("input", signUpInput(token, "Jan\u200B"))).errorCode())
+                .isEqualTo("INVALID_INPUT");
+        assertThat(organizer.execute(ADD, Map.of("token", token, "name", "<b>Jan</b>")).errorCode())
+                .isEqualTo("INVALID_INPUT");
+        Map<String, Object> update = updateInput(token, 10);
+        update.put("note", "Zbiórka 19:50 😀");
+        assertThat(organizer.execute(UPDATE, Map.of("input", update)).errorCode()).isEqualTo("INVALID_INPUT");
+        organizer.execute(CLOSE, Map.of("token", token, "closed", true)).withoutErrors();
+        assertThat(organizer.execute(RENAME, Map.of("token", token, "side", "HOME", "name", "Biali\u202E"))
+                .errorCode()).isEqualTo("INVALID_INPUT");
+    }
+
+    @Test
+    void textIsKeptWithSingleSpacesAndAccentsJoinedToTheirLetters() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 10).token();
+        signUp(browser(), token, "  Rene\u0301   Kowalski ");
+
+        assertThat(browser().execute(SIGN_UP, Map.of("input", signUpInput(token, "René Kowalski"))).errorCode())
+                .isEqualTo("NAME_TAKEN");
+        Map<String, Object> update = updateInput(token, 10);
+        update.put("venue", " Orlik   Słoneczna ");
+        update.put("note", "Zbiórka  19:50 \n  Płatne");
+        TestBrowser.Response updated = organizer.execute(UPDATE, Map.of("input", update)).withoutErrors();
+
+        assertThat(updated.<List<String>>read("$.data.updateQuickList.match.signups[*].name"))
+                .containsExactly("René Kowalski");
+        assertThat(updated.<String>read("$.data.updateQuickList.match.venue")).isEqualTo("Orlik Słoneczna");
+        assertThat(updated.<String>read("$.data.updateQuickList.match.note")).isEqualTo("Zbiórka 19:50\nPłatne");
     }
 
     @Test

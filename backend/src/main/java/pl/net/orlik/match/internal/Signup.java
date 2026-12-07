@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 import pl.net.orlik.common.BrowserId;
+import pl.net.orlik.common.UserText;
 import pl.net.orlik.match.MatchView;
 import pl.net.orlik.match.SignupStatus;
 import pl.net.orlik.match.TeamSide;
@@ -83,13 +84,13 @@ class Signup {
         return signedAt;
     }
 
-    /** The same person by the name: case and extra spaces aside ("jan  kowalski" is "Jan Kowalski"). */
+    /** The same person by the name: case, extra spaces and the way accents are written aside. */
     boolean named(String other) {
         return comparable(name).equals(comparable(other));
     }
 
     private static String comparable(String name) {
-        return name.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        return UserText.clean(name).toLowerCase(Locale.ROOT);
     }
 
     boolean active() {

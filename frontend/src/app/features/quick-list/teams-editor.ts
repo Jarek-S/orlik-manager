@@ -23,6 +23,7 @@ import {
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { Lineups } from './lineups';
+import { AllowedText, cleanText } from '../../shared/user-text/user-text';
 import { PersonName } from './person-name';
 import { PlacesControl } from './places-control';
 import { type Signup, teamLineups } from './teams';
@@ -44,6 +45,7 @@ import { type Signup, teamLineups } from './teams';
     Lineups,
     PersonName,
     PlacesControl,
+    AllowedText,
   ],
   templateUrl: './teams-editor.html',
 })
@@ -93,8 +95,11 @@ export class TeamsEditor {
     );
   }
 
-  protected rename(side: TeamSide, current: string | null, name: string): void {
-    if (name.trim() === (current ?? '')) {
+  /** A name without a letter ("...") is no name: the team gets its default one back. */
+  protected rename(side: TeamSide, current: string | null, typed: string): void {
+    const cleaned = cleanText(typed);
+    const name = /\p{L}/u.test(cleaned) ? cleaned : '';
+    if (name === (current ?? '')) {
       return;
     }
     this.run(
@@ -102,7 +107,7 @@ export class TeamsEditor {
         .mutate({
           mutation: RenameQuickListTeamDocument,
           fetchPolicy: 'no-cache',
-          variables: { token: this.list().token, side, name: name.trim() || null },
+          variables: { token: this.list().token, side, name: name || null },
         })
         .pipe(map((result) => result.data?.renameQuickListTeam)),
     );

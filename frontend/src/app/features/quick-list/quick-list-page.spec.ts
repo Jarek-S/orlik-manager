@@ -117,7 +117,7 @@ describe('QuickListPage', () => {
       await settle(fixture);
       apollo.expectNone(SignUpForQuickListDocument);
       expect(page.querySelector('[data-testid="name-taken"]')?.textContent).toContain(
-        `„${name.trim()}” już jest na liście`,
+        `„${name.trim().replace(/ +/g, ' ')}” już jest na liście`,
       );
     }
 

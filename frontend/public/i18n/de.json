@@ -14,7 +14,8 @@
   "quickList": {
     "form": {
       "required": "Fülle dieses Feld aus.",
-      "limitRange": "8 bis 50 Plätze."
+      "limitRange": "8 bis 50 Plätze.",
+      "letter": "Gib mindestens einen Buchstaben ein."
     },
     "create": {
       "title": "Neue Spielerliste",

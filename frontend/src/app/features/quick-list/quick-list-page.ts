@@ -29,6 +29,7 @@ import {
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { HumanCheck } from '../../shared/human-check/human-check';
+import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 import { formatMatchDate } from './match-date';
 import { Lineups } from './lineups';
 import { OrganizerPanel } from './organizer-panel';
@@ -38,10 +39,9 @@ import { TeamsEditor } from './teams-editor';
 
 type Signup = QuickListFieldsFragment['match']['signups'][number];
 
-/** One person by the name, as the API compares them: case and extra spaces aside. */
+/** One person by the name, as the API compares them: case, extra spaces and the way accents are written aside. */
 function sameName(a: string, b: string): boolean {
-  const comparable = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
-  return comparable(a) === comparable(b);
+  return cleanText(a).toLowerCase() === cleanText(b).toLowerCase();
 }
 
 /** How often an open page fetches the list again, so changes by others show up without reloading it. */
@@ -58,6 +58,7 @@ export const REFRESH_EVERY_MS = 60 * 1000;
   imports: [
     TranslocoDirective,
     TranslocoPipe,
+    AllowedText,
     ReactiveFormsModule,
     RouterLink,
     HlmButton,
@@ -137,7 +138,7 @@ export class QuickListPage {
 
   protected readonly name = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.maxLength(40)],
+    validators: [Validators.required, letterRequired, Validators.maxLength(40)],
   });
   protected readonly signUpForm = new FormGroup({ name: this.name });
   protected readonly busy = signal(false);
@@ -176,12 +177,12 @@ export class QuickListPage {
   }
 
   protected signUp(): void {
-    const name = this.name.value.trim();
+    const name = cleanText(this.name.value);
     const humanCheck = this.humanCheck();
     const token = humanCheck?.token();
-    if (!name) {
+    if (!name || this.name.hasError('letter')) {
       this.waitingForCheck.set(false);
-      this.name.setValue('');
+      this.name.setValue(name);
       this.name.markAsTouched();
       return;
     }

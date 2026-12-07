@@ -1,5 +1,9 @@
 package pl.net.orlik.quicklist.graphql;
 
+import static pl.net.orlik.common.UserText.Kind.LINE;
+import static pl.net.orlik.common.UserText.Kind.LINES;
+import static pl.net.orlik.common.UserText.Kind.NAME;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -16,6 +20,7 @@ import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
+import pl.net.orlik.common.AllowedText;
 import pl.net.orlik.common.PlatformTime;
 import pl.net.orlik.common.graphql.Visitor;
 import pl.net.orlik.match.MatchDetails;
@@ -40,11 +45,11 @@ class QuickListController {
     record CreateQuickListInput(
             @NotNull LocalDate date,
             @NotNull LocalTime time,
-            @NotBlank @Size(max = 120) String venue,
+            @NotBlank @Size(max = 120) @AllowedText(LINE) String venue,
             @Min(MIN_PLACES) @Max(50) int signupLimit,
-            @Size(max = 500) String note,
+            @Size(max = 500) @AllowedText(LINES) String note,
             boolean repeatsWeekly,
-            @Size(max = 40) String organizerName,
+            @Size(max = 40) @AllowedText(NAME) String organizerName,
             @NotBlank String humanCheck) {
     }
 
@@ -52,15 +57,15 @@ class QuickListController {
             @NotBlank @Size(max = 16) String token,
             @NotNull LocalDate date,
             @NotNull LocalTime time,
-            @NotBlank @Size(max = 120) String venue,
+            @NotBlank @Size(max = 120) @AllowedText(LINE) String venue,
             @Min(MIN_PLACES) @Max(50) int signupLimit,
-            @Size(max = 500) String note,
+            @Size(max = 500) @AllowedText(LINES) String note,
             boolean repeatsWeekly) {
     }
 
     record SignUpForQuickListInput(
             @NotBlank @Size(max = 16) String token,
-            @NotBlank @Size(max = 40) String name,
+            @NotBlank @Size(max = 40) @AllowedText(NAME) String name,
             @NotBlank String humanCheck) {
     }
 
@@ -100,7 +105,7 @@ class QuickListController {
     }
 
     @MutationMapping
-    QuickListView addToQuickList(@Argument String token, @Argument @NotBlank @Size(max = 40) String name,
+    QuickListView addToQuickList(@Argument String token, @Argument @NotBlank @Size(max = 40) @AllowedText(NAME) String name,
             @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
         return quickLists.addByOrganizer(token, name, visitor);
     }
@@ -151,7 +156,7 @@ class QuickListController {
 
     @MutationMapping
     QuickListView renameQuickListTeam(@Argument String token, @Argument @NotNull TeamSide side,
-            @Argument @Size(max = 30) String name, @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+            @Argument @Size(max = 30) @AllowedText(NAME) String name, @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
         return quickLists.renameTeam(token, side, name, visitor);
     }
 
