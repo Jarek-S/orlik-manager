@@ -14,8 +14,8 @@
       class="grid w-full max-w-xl gap-6 lg:items-start"
       [class]="
         waitlist().length
-          ? 'lg:max-w-7xl lg:grid-cols-[3fr_3fr_2fr]'
-          : 'lg:max-w-5xl lg:grid-cols-2'
+          ? 'lg:max-w-7xl lg:grid-cols-[2fr_3fr_1.5fr]'
+          : 'lg:max-w-6xl lg:grid-cols-[2fr_3fr]'
       "
     >
       <section aria-labelledby="list-title" class="glass-panel flex min-w-0 flex-col gap-6 p-6">
@@ -108,10 +108,10 @@
                   <li
                     class="flex items-center justify-between gap-3 rounded-md bg-(--navy-950)/40 px-3 py-2"
                   >
-                    <span
-                      ><span class="mr-2 text-muted-foreground">{{ i + 1 }}.</span
-                      >{{ signup.name }}</span
-                    >
+                    <span class="flex min-w-0"
+                      ><span class="mr-2 shrink-0 text-muted-foreground">{{ i + 1 }}.</span
+                      ><app-person-name [name]="signup.name"
+                    /></span>
                     <ng-container
                       *ngTemplateOutlet="entryActions; context: { $implicit: signup }"
                     />
@@ -147,10 +147,11 @@
               <li
                 class="flex items-center justify-between gap-3 rounded-md bg-(--navy-950)/40 px-3 py-2"
               >
-                <span
-                  ><span class="mr-2 text-muted-foreground">{{ signup.waitlistPosition }}.</span
-                  >{{ signup.name }}</span
-                >
+                <span class="flex min-w-0"
+                  ><span class="mr-2 shrink-0 text-muted-foreground"
+                    >{{ signup.waitlistPosition }}.</span
+                  ><app-person-name [name]="signup.name"
+                /></span>
                 <ng-container *ngTemplateOutlet="entryActions; context: { $implicit: signup }" />
               </li>
             }
@@ -161,7 +162,7 @@
   }
 
   <!-- Withdraw at this browser's own entries; the organizer also removes anybody's, after a confirmation -->
-  <ng-template #entryActions let-signup let-compact="compact">
+  <ng-template #entryActions let-signup>
     @if (!started()) {
       @if (signup.mine) {
         <button
@@ -199,17 +200,16 @@
             </button>
           </span>
         } @else {
-          <!-- Compact next to the team buttons: a cross instead of the word -->
           <button
             hlmBtn
             variant="ghost"
-            [size]="compact ? 'icon-sm' : 'sm'"
+            size="sm"
             type="button"
             [disabled]="busy()"
             [attr.aria-label]="t('page.removeLabel', { name: signup.name })"
             (click)="confirmingRemoval.set(signup.id)"
           >
-            {{ compact ? '×' : t('page.remove') }}
+            {{ t('page.remove') }}
           </button>
         }
       }

@@ -55,20 +55,31 @@
     </div>
 
     @if (players().length) {
-      <ol class="flex flex-col gap-1" data-testid="confirmed">
+      <!-- One grid for all rows (each row a subgrid), so the columns line up whatever the names and buttons.
+           In a narrow panel two lines a row: the name with its button, then the team buttons -->
+      <ol
+        class="grid grid-cols-2 gap-x-1.5 gap-y-1 @sm:grid-cols-[minmax(0,1fr)_minmax(0,6.5rem)_minmax(0,6.5rem)_auto]"
+        data-testid="confirmed"
+      >
         @for (player of players(); track player.id; let i = $index) {
-          <!-- In a narrow panel two lines: the name with the cross, then the team buttons; one line when wide enough -->
           <li
-            class="grid grid-cols-2 items-center gap-1.5 rounded-md bg-(--navy-950)/40 py-1.5 pr-1 pl-3 @sm:grid-cols-[minmax(0,1fr)_minmax(0,6.5rem)_minmax(0,6.5rem)_auto] @sm:py-1"
+            class="col-span-full grid grid-cols-subgrid items-center gap-y-1.5 rounded-md bg-(--navy-950)/40 py-1.5 pr-1 pl-3 @sm:py-1"
           >
-            <span class="min-w-0 break-words"
-              ><span class="mr-2 text-muted-foreground">{{ i + 1 }}.</span>{{ player.name }}</span
-            >
-            <span class="flex min-h-8 justify-end @sm:order-last">
-              <ng-container
-                *ngTemplateOutlet="actions() ?? null; context: { $implicit: player, compact: true }"
-              />
-            </span>
+            <!-- Narrow: the name and its button share the first line; wide: each in its own column -->
+            <div class="col-span-full flex min-w-0 items-center gap-2 @sm:contents">
+              <span class="flex min-w-0 flex-1"
+                ><span class="mr-2 shrink-0 text-muted-foreground">{{ i + 1 }}.</span
+                ><app-person-name [name]="player.name"
+              /></span>
+              <!-- The removal question stacks its two buttons, so it does not widen the column for every row -->
+              <span
+                class="flex min-h-8 shrink-0 justify-end @sm:order-last @sm:*:flex-col @sm:*:items-stretch"
+              >
+                <ng-container
+                  *ngTemplateOutlet="actions() ?? null; context: { $implicit: player }"
+                />
+              </span>
+            </div>
             @for (team of teams(); track team.side) {
               <button
                 hlmBtn

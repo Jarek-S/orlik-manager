@@ -2,6 +2,7 @@ import { Component, computed, input, type TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
 import type { QuickListFieldsFragment } from '../../core/graphql/generated';
+import { PersonName } from './person-name';
 import { type Signup, teamLineups } from './teams';
 
 /**
@@ -10,7 +11,7 @@ import { type Signup, teamLineups } from './teams';
  */
 @Component({
   selector: 'app-lineups',
-  imports: [TranslocoDirective, NgTemplateOutlet],
+  imports: [TranslocoDirective, NgTemplateOutlet, PersonName],
   template: `
     <section
       *transloco="let t; prefix: 'quickList.teams'"
@@ -34,8 +35,8 @@ import { type Signup, teamLineups } from './teams';
             @if (team.members.length) {
               <ul class="flex flex-col gap-0.5">
                 @for (member of team.members; track member.id) {
-                  <li class="flex flex-wrap items-center justify-between gap-x-2">
-                    <span class="min-w-0 break-words">{{ member.name }}</span>
+                  <li class="flex items-center justify-between gap-x-2">
+                    <app-person-name class="flex-1" [name]="member.name" />
                     <ng-container
                       *ngTemplateOutlet="actions() ?? null; context: { $implicit: member }"
                     />
@@ -58,8 +59,8 @@ import { type Signup, teamLineups } from './teams';
           </h3>
           <ul class="flex flex-col gap-0.5">
             @for (member of unassigned(); track member.id) {
-              <li class="flex flex-wrap items-center justify-between gap-x-2">
-                <span class="min-w-0 break-words">{{ member.name }}</span>
+              <li class="flex items-center justify-between gap-x-2">
+                <app-person-name class="flex-1" [name]="member.name" />
                 <ng-container
                   *ngTemplateOutlet="actions() ?? null; context: { $implicit: member }"
                 />

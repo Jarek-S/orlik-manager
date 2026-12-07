@@ -32,6 +32,7 @@ import { HumanCheck } from '../../shared/human-check/human-check';
 import { formatMatchDate } from './match-date';
 import { Lineups } from './lineups';
 import { OrganizerPanel } from './organizer-panel';
+import { PersonName } from './person-name';
 import { PlacesControl } from './places-control';
 import { TeamsEditor } from './teams-editor';
 
@@ -57,6 +58,7 @@ export const REFRESH_EVERY_MS = 60 * 1000;
     HumanCheck,
     NgTemplateOutlet,
     OrganizerPanel,
+    PersonName,
     PlacesControl,
     TeamsEditor,
     Lineups,

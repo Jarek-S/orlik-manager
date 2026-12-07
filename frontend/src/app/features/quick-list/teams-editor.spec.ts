@@ -71,8 +71,8 @@ describe('TeamsEditor', () => {
     const { page } = await render();
 
     expect(
-      [...page.querySelectorAll('[data-testid="confirmed"] > li > span:first-child')].map((s) =>
-        s.textContent?.trim(),
+      [...page.querySelectorAll('[data-testid="confirmed"] > li > div > span:first-child')].map(
+        (s) => s.textContent?.trim(),
       ),
     ).toEqual(['1.Anna', '2.Jan']);
     expect(page.querySelector('[data-testid="places"]')?.textContent).toContain('2 / 2');

@@ -239,11 +239,11 @@ describe('QuickListPage', () => {
     );
     const page = fixture.nativeElement as HTMLElement;
 
-    // One list: the team buttons and the remove cross in the same row
+    // One list: the team buttons and the remove button in the same row
     expect(page.querySelectorAll('[data-testid="confirmed"]')).toHaveLength(1);
     const row = page.querySelector('app-teams-editor [data-testid="confirmed"] li')!;
     expect(row.querySelector('button[aria-label="Anna: Drużyna 1"]')).not.toBeNull();
-    expect(row.querySelector('button[aria-label="Usuń: Anna"]')?.textContent?.trim()).toBe('×');
+    expect(row.querySelector('button[aria-label="Usuń: Anna"]')?.textContent?.trim()).toBe('Usuń');
     expect(page.querySelector('[data-testid="teams-later"]')).toBeNull();
   });
 

@@ -23,6 +23,7 @@ import {
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { Lineups } from './lineups';
+import { PersonName } from './person-name';
 import { PlacesControl } from './places-control';
 import { type Signup, teamLineups } from './teams';
 
@@ -35,15 +36,23 @@ import { type Signup, teamLineups } from './teams';
  */
 @Component({
   selector: 'app-teams-editor',
-  imports: [TranslocoDirective, NgTemplateOutlet, HlmButton, ApiError, Lineups, PlacesControl],
+  imports: [
+    TranslocoDirective,
+    NgTemplateOutlet,
+    HlmButton,
+    ApiError,
+    Lineups,
+    PersonName,
+    PlacesControl,
+  ],
   templateUrl: './teams-editor.html',
 })
 export class TeamsEditor {
   private readonly apollo = inject(Apollo);
 
   readonly list = input.required<QuickListFieldsFragment>();
-  /** Buttons next to each person (removing an entry), from the page; `compact` asks for a small one. */
-  readonly actions = input<TemplateRef<{ $implicit: Signup; compact: boolean }> | null>(null);
+  /** Buttons next to each person (removing an entry), from the page. */
+  readonly actions = input<TemplateRef<{ $implicit: Signup }> | null>(null);
   readonly changed = output<QuickListFieldsFragment>();
 
   /** The list with the team buttons, or the teams in two columns. */
