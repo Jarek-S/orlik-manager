@@ -23,7 +23,6 @@ import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
 import pl.net.orlik.common.PlatformTime;
 import pl.net.orlik.match.MatchView;
-import pl.net.orlik.match.SignupStatus;
 import pl.net.orlik.quicklist.QuickListErrorCode;
 import pl.net.orlik.quicklist.internal.QuickListView;
 import pl.net.orlik.quicklist.internal.QuickLists;
@@ -73,11 +72,25 @@ class QuickListPreviewController {
         }
     }
 
-    /** "Orlik Słoneczna — sobota, 6 grudnia, 20:00" (Polish time, in the bot's language). */
+    /**
+     * "Orlik Słoneczna — sobota, 6 grudnia, 20:00 · 14 miejsc" (Polish time, in the bot's language). The places are in
+     * the title, as Facebook often shows no description.
+     */
     private String title(MatchView match, Locale locale) {
         ZonedDateTime startsAt = match.startsAt().atZone(PlatformTime.ZONE);
         return match.venue() + " — " + DateTimeFormatter.ofPattern(text("preview.when", locale), locale)
-                .format(startsAt);
+                .format(startsAt) + " · " + places(match.signupLimit(), locale);
+    }
+
+    /**
+     * "1 miejsce", "24 miejsca", "14 miejsc": the Polish forms; English and German have the same text for "few" and
+     * "many".
+     */
+    private String places(int count, Locale locale) {
+        int lastTwo = count % 100;
+        int last = count % 10;
+        String form = count == 1 ? "one" : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "few" : "many";
+        return text("preview.places." + form, locale, count);
     }
 
     private String description(MatchView match, Locale locale) {
@@ -87,11 +100,8 @@ class QuickListPreviewController {
         if (match.signupsClosed()) {
             return text("preview.closed", locale);
         }
-        long confirmed = match.signups().stream().filter(s -> s.status() == SignupStatus.CONFIRMED).count();
-        long free = match.signupLimit() - confirmed;
-        return free > 0
-                ? text("preview.open", locale, free, match.signupLimit())
-                : text("preview.full", locale, match.signupLimit());
+        // Not the free places: a messenger keeps a preview (WhatsApp for good), so a number would soon be wrong
+        return text("preview.open", locale);
     }
 
     /**
