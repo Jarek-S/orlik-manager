@@ -99,6 +99,10 @@
       "loading": "Opening the list as organizer…",
       "error": "The list could not be opened as organizer."
     },
+    "claimSelector": {
+      "loading": "Opening the list as the one who picks the teams…",
+      "error": "Could not open the list as the one who picks the teams."
+    },
     "legal": {
       "terms": "Terms of service",
       "privacy": "Privacy policy"
@@ -127,6 +131,19 @@
       "viewTeams": "Teams",
       "viewLabel": "View",
       "incompleteHint": "The teams can be published once they are complete."
+    },
+    "selector": {
+      "label": "Who picks the teams",
+      "organizer": "The organizer",
+      "hint": "{{name}} will pick and publish the teams on the phone they signed up with (the team buttons appear there once the sign-ups are closed). If the organizer added the entry or it is another phone, send the selector link.",
+      "createLink": "Link for the selector",
+      "createLinkHint": "The previous selector link will stop working.",
+      "linkHint": "A link only for {{name}} — do not send it to other players. It cannot be shown again later.",
+      "copyLink": "Copy the selector link",
+      "shareLink": "Share the selector link",
+      "shareTitle": "You pick the teams — {{venue}}",
+      "you": "You pick the teams for this match.",
+      "someone": "Teams picked by: {{name}}"
     },
     "places": {
       "fewer": "One place fewer",
@@ -186,6 +203,8 @@
     "MATCH_DATE_OUT_OF_RANGE": "The match must be in the future, at most {{maxDays}} days ahead.",
     "QUICK_LIST_EXPIRED": "This list has expired. You can create a new one.",
     "ORGANIZER_LINK_INVALID": "This organizer link is invalid or has been replaced by a new one.",
+    "NO_SELECTOR": "First choose who picks the teams.",
+    "SELECTOR_LINK_INVALID": "This selector link is invalid, has been replaced by a new one, or belongs to an earlier date.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",
     "UNKNOWN": "Something went wrong. Try again."
   },

@@ -9,4 +9,9 @@ import pl.net.orlik.match.MatchView;
  * @param match     the current date with its entries
  */
 public record QuickListView(String token, boolean repeatsWeekly, boolean organizer, MatchView match) {
+
+    /** The browser picks the teams of the current date for the person the organizer chose. */
+    public boolean selector() {
+        return match.viewerSelects();
+    }
 }

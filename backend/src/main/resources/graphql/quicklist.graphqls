@@ -54,6 +54,19 @@ type Mutation {
 
     "The organizer shows the teams to the players (later changes at once) or hides them again."
     publishQuickListLineups(token: String!, published: Boolean!): QuickList! @anonymous
+
+    # The selector: the organizer may hand picking the teams of the current date to one person on the list or the
+    # waiting list. Their browser (the one that added the entry) or the one that opened the selector link then does
+    # everything above under "The teams" (QuickList.selector), with the same rules. A new date starts without one.
+
+    "The organizer chooses who picks the teams; no signupId: nobody (the organizer). Another person takes the rights and the link away from the one before."
+    chooseQuickListSelector(token: String!, signupId: UUID): QuickList! @anonymous
+
+    "A new selector link (the token, shown only here) for the person chosen: the old link and the browser that opened it lose the rights. NO_SELECTOR when nobody is chosen."
+    renewQuickListSelectorLink(token: String!): String! @anonymous
+
+    "Opens the selector link (/s/<token>): this browser picks the teams of the current date. SELECTOR_LINK_INVALID for a wrong or replaced link, or one of an earlier date."
+    claimQuickListSelector(selectorToken: String!): QuickList! @anonymous
 }
 
 input CreateQuickListInput {
@@ -107,6 +120,8 @@ type QuickList {
     repeatsWeekly: Boolean!
     "This browser manages the list (it created it or opened the organizer link)."
     organizer: Boolean!
+    "This browser picks the teams of the current date for the person the organizer chose (it added their entry or opened the selector link)."
+    selector: Boolean!
     "The current date."
     match: QuickListMatch!
 }
@@ -151,6 +166,8 @@ type QuickListSignup {
     mine: Boolean!
     "The team the person plays in; null when in none or the teams are not published."
     team: TeamSide
+    "The organizer chose this person to pick the teams."
+    selector: Boolean!
 }
 
 enum QuickListSignupStatus {

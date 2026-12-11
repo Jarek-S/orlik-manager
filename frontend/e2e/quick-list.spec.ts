@@ -230,6 +230,60 @@ test('organizer adds and removes people, edits the list, closes sign-ups, picks 
   await expect(coOrganizer.getByTestId('organizer-panel')).toBeVisible();
 });
 
+test('a player chosen by the organizer picks and publishes the teams, another one by the selector link', async ({
+  page: organizer,
+  browser,
+}) => {
+  const { playerLink } = await createList(organizer, 'Orlik Selektor', 8);
+  const panel = organizer.getByTestId('organizer-panel');
+  const anna = await newPerson(browser);
+  await anna.goto(playerLink);
+  await signUp(anna, 'Anna');
+  const jan = await newPerson(browser);
+  await jan.goto(playerLink);
+  await signUp(jan, 'Jan');
+  await organizer.getByLabel('Imię', { exact: true }).fill('Kuba');
+  await organizer.getByRole('button', { name: 'Dopisz', exact: true }).click();
+  await expect(organizer.getByTestId('confirmed')).toContainText('Kuba');
+
+  // Anna picks the teams on the phone she signed up with; everybody sees who picks them
+  await panel.getByLabel('Kto wybiera składy', { exact: true }).click();
+  await organizer.getByRole('option', { name: 'Anna' }).click();
+  await expect(panel.getByTestId('selector-hint')).toContainText('Anna ułoży i opublikuje');
+  await anna.reload();
+  await expect(anna.getByTestId('selector')).toHaveText('Wybierasz składy na ten mecz.');
+  await expect(anna.getByTestId('teams-later')).toBeVisible();
+  await jan.reload();
+  await expect(jan.getByTestId('selector')).toHaveText('Składy wybiera: Anna');
+
+  await panel.getByRole('button', { name: 'Zamknij zapisy' }).click();
+  await anna.reload();
+  const teams = anna.getByTestId('teams-editor');
+  await teams.getByRole('button', { name: 'Losuj' }).click();
+  await expect(teams.getByRole('button', { name: 'Opublikuj składy' })).toBeEnabled();
+  await teams.getByRole('button', { name: 'Opublikuj składy' }).click();
+  await expect(teams.getByRole('button', { name: 'Ukryj składy' })).toBeVisible();
+  await expect(anna.getByTestId('organizer-panel')).toBeHidden();
+  await jan.reload();
+  await expect(jan.getByTestId('lineups')).toContainText(/Drużyna 1.*Drużyna 2/s);
+
+  // Kuba was added by the organizer: he gets the selector link, Anna no longer picks
+  await panel.getByLabel('Kto wybiera składy', { exact: true }).click();
+  await organizer.getByRole('option', { name: 'Kuba' }).click();
+  await panel.getByRole('button', { name: 'Link dla wybierającego' }).click();
+  const selectorLink = await panel.getByLabel('Kopiuj link wybierającego').inputValue();
+  expect(selectorLink).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
+  await anna.reload();
+  await expect(anna.getByTestId('teams-editor')).toBeHidden();
+  await expect(anna.getByTestId('selector')).toHaveText('Składy wybiera: Kuba');
+
+  const kuba = await newPerson(browser);
+  await kuba.goto(selectorLink);
+  await expect(kuba).toHaveURL(playerLink);
+  await expect(kuba.getByTestId('selector')).toHaveText('Wybierasz składy na ten mecz.');
+  await expect(kuba.getByTestId('teams-editor')).toBeVisible();
+});
+
 test('a wrong organizer link is explained', async ({ page }) => {
   await page.goto(`/o/${'x'.repeat(43)}`);
 

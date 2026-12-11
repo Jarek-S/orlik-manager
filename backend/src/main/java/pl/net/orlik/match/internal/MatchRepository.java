@@ -16,6 +16,9 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
     @Query("select m from Match m where m.id = :id")
     Optional<Match> findLocked(UUID id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Match> findBySelectorTokenHash(String selectorTokenHash);
+
     /** Quick list matches still planned whose kick-off was before {@code cutoff}. */
     @Query("""
             select m.id from Match m

@@ -118,10 +118,18 @@ export class QuickListPage {
     return list ? new Date(list.match.startsAt).getTime() <= Date.now() : false;
   });
   protected readonly organizer = computed(() => this.list()?.organizer ?? false);
+  /** The organizer, or the person the organizer chose to pick the teams (on their own phone or by the link). */
+  protected readonly picksTeams = computed(
+    () => this.organizer() || (this.list()?.selector ?? false),
+  );
+  /** The person chosen to pick the teams, shown to everybody. */
+  protected readonly selectorName = computed(
+    () => this.signups().find((signup) => signup.selector)?.name ?? null,
+  );
   protected readonly closed = computed(() => this.list()?.match.signupsClosed ?? false);
-  /** The organizer picks the teams: once the sign-ups are closed or the match has started. */
+  /** The teams are picked once the sign-ups are closed or the match has started. */
   protected readonly teamsMode = computed(
-    () => this.organizer() && (this.closed() || this.started()),
+    () => this.picksTeams() && (this.closed() || this.started()),
   );
   /** The sign-up form is there: until the kick-off, for players only while the sign-ups are open. */
   protected readonly canAdd = computed(

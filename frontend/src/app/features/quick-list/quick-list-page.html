@@ -28,6 +28,15 @@
           @if (list.match.note) {
             <p class="mt-2 whitespace-pre-line">{{ list.match.note }}</p>
           }
+          @if (list.selector && !list.organizer) {
+            <p class="mt-2 font-medium text-primary" data-testid="selector">
+              {{ t('selector.you') }}
+            </p>
+          } @else if (selectorName(); as name) {
+            <p class="mt-2 text-sm text-muted-foreground" data-testid="selector">
+              {{ t('selector.someone', { name }) }}
+            </p>
+          }
         </header>
 
         @if (list.organizer) {
@@ -107,7 +116,7 @@
         @if (teamsMode()) {
           <!-- Once the sign-ups are closed the organizer's list has the team buttons, and a switch to the teams -->
           <app-teams-editor [list]="list" [actions]="entryActions" (changed)="updated($event)" />
-        } @else if (!list.organizer && list.match.lineupsPublished) {
+        } @else if (!picksTeams() && list.match.lineupsPublished) {
           <!-- Published teams take the list's place for players -->
           <app-lineups [list]="list" [actions]="entryActions" />
         } @else {
@@ -138,8 +147,8 @@
           </div>
         }
 
-        @if (list.organizer && !teamsMode()) {
-          <!-- Published, then the sign-ups opened again: the organizer sees the teams players see -->
+        @if (picksTeams() && !teamsMode()) {
+          <!-- Published, then the sign-ups opened again: the one who picks sees the teams players see -->
           @if (list.match.lineupsPublished) {
             <app-lineups [list]="list" />
           }

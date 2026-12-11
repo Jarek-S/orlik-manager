@@ -112,6 +112,35 @@ public class MatchSignups {
         return change(matchId, viewer, (match, now) -> match.publishLineups(published, now));
     }
 
+    /** The person who picks the teams ({@code null}: nobody, the organizer picks them). */
+    public MatchView chooseSelector(UUID matchId, UUID signupId, Optional<BrowserId> viewer) {
+        return change(matchId, viewer, (match, now) -> match.chooseSelector(signupId, now));
+    }
+
+    /** A new selector link; the old one and the browser that opened it lose the rights. */
+    public void replaceSelectorLink(UUID matchId, String tokenHash) {
+        findLocked(matchId).replaceSelectorLink(tokenHash, Instant.now(clock));
+        matches.flush();
+    }
+
+    /**
+     * The selector link opened: this browser picks the teams of the match from now on.
+     *
+     * @return the match, or empty for a wrong or replaced link
+     */
+    public Optional<UUID> claimSelector(String tokenHash, BrowserId browser) {
+        return matches.findBySelectorTokenHash(tokenHash).map(match -> {
+            match.claimSelector(browser, Instant.now(clock));
+            return match.id();
+        });
+    }
+
+    /** The browser picks the teams of the match for the person chosen to. */
+    @Transactional(readOnly = true)
+    public boolean selectedBy(UUID matchId, BrowserId browser) {
+        return find(matchId).selectedBy(Optional.of(browser));
+    }
+
     /** Quick list matches still planned that kicked off before {@code cutoff}: due to be marked played. */
     @Transactional(readOnly = true)
     public List<UUID> quickListMatchesStartedBefore(Instant cutoff) {

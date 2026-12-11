@@ -14,6 +14,7 @@ export function quickList(
     token: 'k7Qx2vLp9aBc',
     repeatsWeekly: true,
     organizer: false,
+    selector: false,
     ...list,
     match: {
       __typename: 'QuickListMatch',
@@ -44,6 +45,7 @@ export function signup(overrides: Partial<Signup> = {}): Signup {
     waitlistPosition: null,
     mine: false,
     team: null,
+    selector: false,
     ...overrides,
   } as Signup;
 }

@@ -14,16 +14,17 @@ import pl.net.orlik.IntegrationTest;
 import pl.net.orlik.TestBrowser;
 import pl.net.orlik.TestHumanCheck;
 import pl.net.orlik.common.PlatformTime;
+import pl.net.orlik.quicklist.internal.QuickListJobs;
 
 /** The quick list through the API, as browsers without accounts use it (cookie {@code orlik_browser}). */
 @IntegrationTest
 class QuickListApiTests {
 
     private static final String LIST_FIELDS = """
-            token repeatsWeekly organizer
+            token repeatsWeekly organizer selector
             match { id date time startsAt venue signupLimit note signupsClosed lineupsPublished
                     teams { side name }
-                    signups { id name status waitlistPosition mine team } }""";
+                    signups { id name status waitlistPosition mine team selector } }""";
     private static final String CREATE = """
             mutation($input: CreateQuickListInput!) {
               createQuickList(input: $input) { organizerToken list { %s } }
@@ -74,11 +75,24 @@ class QuickListApiTests {
               publishQuickListLineups(token: $token, published: $published) { %s }
             }""".formatted(LIST_FIELDS);
 
+    private static final String CHOOSE_SELECTOR = """
+            mutation($token: String!, $signupId: UUID) {
+              chooseQuickListSelector(token: $token, signupId: $signupId) { %s }
+            }""".formatted(LIST_FIELDS);
+    private static final String SELECTOR_LINK = """
+            mutation($token: String!) { renewQuickListSelectorLink(token: $token) }""";
+    private static final String CLAIM_SELECTOR = """
+            mutation($selectorToken: String!) { claimQuickListSelector(selectorToken: $selectorToken) { %s } }"""
+            .formatted(LIST_FIELDS);
+
     @Autowired
     MockMvcTester mvc;
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    QuickListJobs jobs;
 
     @Test
     void organizerCreatesAListAndGetsTwoLinksAndTheCookie() {
@@ -458,6 +472,127 @@ class QuickListApiTests {
         jdbc.sql("update match set status = 'PLAYED' where id = ?::uuid").param(matchId).update();
         assertThat(organizer.execute(DRAW, Map.of("token", token)).withoutErrors()
                 .<List<String>>read("$.data.drawQuickListTeams.match.signups[*].team")).containsExactly("HOME");
+    }
+
+    @Test
+    void selectorPicksAndPublishesTheTeamsFromTheBrowserTheySignedUpWith() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 10).token();
+        TestBrowser anna = browser();
+        String annaEntry = signupId(signUp(anna, token, "Anna"), "Anna");
+        TestBrowser jan = browser();
+        String janEntry = signupId(signUp(jan, token, "Jan"), "Jan");
+
+        // Only the organizer chooses; before that nobody but the organizer picks the teams
+        assertThat(anna.execute(CHOOSE_SELECTOR, Map.of("token", token, "signupId", annaEntry)).errorCode())
+                .isEqualTo("ACCESS_DENIED");
+        TestBrowser.Response chosen = organizer
+                .execute(CHOOSE_SELECTOR, Map.of("token", token, "signupId", annaEntry)).withoutErrors();
+        assertThat(chosen.<List<Boolean>>read("$.data.chooseQuickListSelector.match.signups[*].selector"))
+                .containsExactly(true, false);
+        assertThat(chosen.<Boolean>read("$.data.chooseQuickListSelector.selector")).isFalse();
+
+        TestBrowser.Response seenByAnna = anna.execute(QUICK_LIST, Map.of("token", token)).withoutErrors();
+        assertThat(seenByAnna.<Boolean>read("$.data.quickList.selector")).isTrue();
+        assertThat(seenByAnna.<Boolean>read("$.data.quickList.organizer")).isFalse();
+        assertThat(jan.execute(QUICK_LIST, Map.of("token", token)).<Boolean>read("$.data.quickList.selector"))
+                .isFalse();
+
+        // The same rules as for the organizer: after closing the sign-ups
+        assertThat(anna.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("SIGNUPS_OPEN");
+        organizer.execute(CLOSE, Map.of("token", token, "closed", true)).withoutErrors();
+        anna.execute(ASSIGN, Map.of("token", token, "signupId", janEntry, "side", "AWAY")).withoutErrors();
+        anna.execute(RENAME, Map.of("token", token, "side", "HOME", "name", "Biali")).withoutErrors();
+        TestBrowser.Response assigned = anna
+                .execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "HOME")).withoutErrors();
+        assertThat(assigned.<List<String>>read("$.data.assignQuickListTeam.match.signups[*].team"))
+                .as("the selector sees the teams before they are published").containsExactly("HOME", "AWAY");
+        assertThat(jan.execute(QUICK_LIST, Map.of("token", token))
+                .<List<Object>>read("$.data.quickList.match.teams")).isEmpty();
+        anna.execute(PUBLISH, Map.of("token", token, "published", true)).withoutErrors();
+        assertThat(jan.execute(QUICK_LIST, Map.of("token", token))
+                .<List<String>>read("$.data.quickList.match.signups[*].team")).containsExactly("HOME", "AWAY");
+
+        // Nothing else of the organizer's
+        assertThat(jan.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+        assertThat(anna.execute(CLOSE, Map.of("token", token, "closed", false)).errorCode())
+                .isEqualTo("ACCESS_DENIED");
+        assertThat(anna.execute(REMOVE, Map.of("token", token, "signupId", janEntry)).errorCode())
+                .isEqualTo("ACCESS_DENIED");
+        assertThat(anna.execute(SELECTOR_LINK, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+
+        // Another person takes the rights away
+        organizer.execute(CHOOSE_SELECTOR, Map.of("token", token, "signupId", janEntry)).withoutErrors();
+        assertThat(anna.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+        jan.execute(DRAW, Map.of("token", token)).withoutErrors();
+
+        // A selector who withdraws picks no more, and nobody is the selector
+        TestBrowser.Response withdrawn = jan.execute(WITHDRAW, Map.of("token", token, "signupId", janEntry))
+                .withoutErrors();
+        assertThat(withdrawn.<List<Boolean>>read("$.data.withdrawFromQuickList.match.signups[*].selector"))
+                .containsOnly(false);
+        assertThat(jan.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+    }
+
+    @Test
+    void selectorLinkLetsAnotherBrowserPickTheTeamsUntilReplaced() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 10).token();
+        String kubaEntry = signupId(organizer.execute(ADD, Map.of("token", token, "name", "Kuba")).withoutErrors(),
+                "Kuba");
+        organizer.execute(CLOSE, Map.of("token", token, "closed", true)).withoutErrors();
+
+        assertThat(organizer.execute(SELECTOR_LINK, Map.of("token", token)).errorCode()).isEqualTo("NO_SELECTOR");
+        organizer.execute(CHOOSE_SELECTOR, Map.of("token", token, "signupId", kubaEntry)).withoutErrors();
+        String link = organizer.execute(SELECTOR_LINK, Map.of("token", token)).withoutErrors()
+                .read("$.data.renewQuickListSelectorLink");
+        assertThat(link).matches("[A-Za-z0-9_-]{43}");
+
+        TestBrowser kuba = browser();
+        TestBrowser.Response claimed = kuba.execute(CLAIM_SELECTOR, Map.of("selectorToken", link)).withoutErrors();
+        assertThat(claimed.<Boolean>read("$.data.claimQuickListSelector.selector")).isTrue();
+        assertThat(claimed.<String>read("$.data.claimQuickListSelector.token")).isEqualTo(token);
+        assertThat(claimed.setCookie()).startsWith(TestBrowser.COOKIE + "=");
+        kuba.execute(DRAW, Map.of("token", token)).withoutErrors();
+
+        // A new link: the old one and the browser that opened it lose the rights
+        String renewed = organizer.execute(SELECTOR_LINK, Map.of("token", token)).withoutErrors()
+                .read("$.data.renewQuickListSelectorLink");
+        assertThat(kuba.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+        assertThat(browser().execute(CLAIM_SELECTOR, Map.of("selectorToken", link)).errorCode())
+                .isEqualTo("SELECTOR_LINK_INVALID");
+        kuba.execute(CLAIM_SELECTOR, Map.of("selectorToken", renewed)).withoutErrors();
+
+        // Nobody chosen: the link stops working
+        Map<String, Object> nobody = new HashMap<>(Map.of("token", token));
+        nobody.put("signupId", null);
+        organizer.execute(CHOOSE_SELECTOR, nobody).withoutErrors();
+        assertThat(kuba.execute(DRAW, Map.of("token", token)).errorCode()).isEqualTo("ACCESS_DENIED");
+        assertThat(kuba.execute(CLAIM_SELECTOR, Map.of("selectorToken", renewed)).errorCode())
+                .isEqualTo("SELECTOR_LINK_INVALID");
+    }
+
+    @Test
+    void eachDateOfAWeeklyListStartsWithoutASelector() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 10).token();
+        TestBrowser anna = browser();
+        String annaEntry = signupId(signUp(anna, token, "Anna"), "Anna");
+        organizer.execute(CHOOSE_SELECTOR, Map.of("token", token, "signupId", annaEntry)).withoutErrors();
+        String link = organizer.execute(SELECTOR_LINK, Map.of("token", token)).withoutErrors()
+                .read("$.data.renewQuickListSelectorLink");
+        String matchId = organizer.execute(QUICK_LIST, Map.of("token", token)).read("$.data.quickList.match.id");
+        jdbc.sql("""
+                update match set starts_at = starts_at - interval '8 days', match_date = match_date - 8
+                where id = ?::uuid""").param(matchId).update();
+
+        jobs.run();
+
+        TestBrowser.Response next = anna.execute(QUICK_LIST, Map.of("token", token)).withoutErrors();
+        assertThat(next.<String>read("$.data.quickList.match.id")).isNotEqualTo(matchId);
+        assertThat(next.<Boolean>read("$.data.quickList.selector")).isFalse();
+        assertThat(browser().execute(CLAIM_SELECTOR, Map.of("selectorToken", link)).errorCode())
+                .as("the link of an earlier date").isEqualTo("SELECTOR_LINK_INVALID");
     }
 
     @Test

@@ -7,3 +7,8 @@ export function playerLink(origin: string, token: string): string {
 export function organizerLink(origin: string, organizerToken: string): string {
   return `${origin}/o/${organizerToken}`;
 }
+
+/** The selector link: `/s/<token>` — opening it lets the browser pick the teams of the list's current date. */
+export function selectorLink(origin: string, selectorToken: string): string {
+  return `${origin}/s/${selectorToken}`;
+}

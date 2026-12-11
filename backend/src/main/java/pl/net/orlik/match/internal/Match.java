@@ -78,6 +78,21 @@ public class Match {
     @Column(name = "lineups_published", nullable = false)
     private boolean lineupsPublished;
 
+    /**
+     * The entry of the person who picks the teams instead of the organizer; {@code null}: nobody, the organizer does.
+     * An id, not an association: the entry is one of {@link #signups} anyway.
+     */
+    @Column(name = "selector_signup_id")
+    private UUID selectorId;
+
+    /** SHA-256 of the selector link's token — the token itself is shown once and never stored. */
+    @Column(name = "selector_token_hash")
+    private String selectorTokenHash;
+
+    /** The browser that opened the selector link: it picks the teams too (besides the one that added the entry). */
+    @Column(name = "selector_browser_hash")
+    private String selectorBrowserHash;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -144,8 +159,7 @@ public class Match {
         if (!signup.addedBy(browser)) {
             throw new DomainException(CommonErrorCode.ACCESS_DENIED);
         }
-        signup.withdraw(now);
-        assignPlaces();
+        leave(signup, now);
     }
 
     /**
@@ -162,8 +176,7 @@ public class Match {
     /** The organizer removes any entry (kept as withdrawn); the first on the waiting list takes a freed place. */
     public void removeByOrganizer(UUID signupId, Instant now) {
         requireOpen(now);
-        activeEntry(signupId).withdraw(now);
-        assignPlaces();
+        leave(activeEntry(signupId), now);
     }
 
     /**
@@ -238,6 +251,48 @@ public class Match {
         updatedAt = now;
     }
 
+    /**
+     * The organizer hands picking the teams to a person on the list or the waiting list, the way a group's selector
+     * picks them; {@code null}: nobody, the organizer picks them. Another person (or nobody) takes the rights away
+     * from the one before, the selector link too. Also after the kick-off: the teams change at the pitch.
+     */
+    public void chooseSelector(UUID signupId, Instant now) {
+        UUID chosen = signupId == null ? null : activeEntry(signupId).id();
+        if (!Objects.equals(chosen, selectorId)) {
+            selectorId = chosen;
+            selectorTokenHash = null;
+            selectorBrowserHash = null;
+        }
+        updatedAt = now;
+    }
+
+    /**
+     * A new selector link, for a selector whose entry the organizer added or who uses another phone: the old link
+     * stops working and the browser that opened it stops picking the teams. {@code NO_SELECTOR} when nobody is chosen.
+     */
+    public void replaceSelectorLink(String tokenHash, Instant now) {
+        if (selectorId == null) {
+            throw new DomainException(MatchErrorCode.NO_SELECTOR);
+        }
+        selectorTokenHash = tokenHash;
+        selectorBrowserHash = null;
+        updatedAt = now;
+    }
+
+    /** The selector link opened: this browser picks the teams from now on (one browser — the latest to open it). */
+    public void claimSelector(BrowserId browser, Instant now) {
+        selectorBrowserHash = browser.hash();
+        updatedAt = now;
+    }
+
+    /** The browser picks the teams: it added the selector's entry or opened the selector link. */
+    public boolean selectedBy(Optional<BrowserId> browser) {
+        return selectorId != null && browser
+                .map(id -> id.hash().equals(selectorBrowserHash) || active().anyMatch(
+                        signup -> signup.id().equals(selectorId) && signup.addedBy(id)))
+                .orElse(false);
+    }
+
     /** After the match: nothing changes any more. */
     public void markPlayed(Instant now) {
         status = MatchStatus.PLAYED;
@@ -260,20 +315,32 @@ public class Match {
         List<MatchView.SignupView> entries = new ArrayList<>();
         int waitlistPosition = 0;
         for (Signup signup : ordered.stream().filter(Signup::confirmed).toList()) {
-            entries.add(signup.toView(null, viewer, sideOf(signup)));
+            entries.add(signup.toView(null, viewer, sideOf(signup), signup.id().equals(selectorId)));
         }
         for (Signup signup : ordered.stream().filter(entry -> !entry.confirmed()).toList()) {
-            entries.add(signup.toView(++waitlistPosition, viewer, null));
+            entries.add(signup.toView(++waitlistPosition, viewer, null, signup.id().equals(selectorId)));
         }
         ZonedDateTime local = startsAt.atZone(PlatformTime.ZONE);
         List<MatchView.TeamView> teamViews = teams.stream()
                 .sorted(Comparator.comparing(MatchTeam::side)).map(MatchTeam::toView).toList();
         return new MatchView(id, matchDate, local.toLocalTime(), startsAt, venue, signupLimit, note, signupsClosed,
-                lineupsPublished, teamViews, List.copyOf(entries));
+                lineupsPublished, teamViews, List.copyOf(entries), selectedBy(viewer));
     }
 
     public UUID id() {
         return id;
+    }
+
+    /**
+     * The entry leaves (kept as withdrawn): the first on the waiting list takes a freed place, and a selector who
+     * leaves stops picking the teams.
+     */
+    private void leave(Signup signup, Instant now) {
+        signup.withdraw(now);
+        if (signup.id().equals(selectorId)) {
+            chooseSelector(null, now);
+        }
+        assignPlaces();
     }
 
     /** Teams are picked from who is on the list in the end: after the sign-ups are closed or the kick-off. */

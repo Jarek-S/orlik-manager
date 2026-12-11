@@ -343,6 +343,39 @@ describe('QuickListPage', () => {
     expect(page.querySelector('[data-testid="teams-later"]')).toBeNull();
   });
 
+  it('gives the selector the teams but no panel, and tells everybody who picks them', async () => {
+    const fixture = await render(
+      quickList({
+        selector: true,
+        match: {
+          signupsClosed: true,
+          signups: [signup({ name: 'Anna', mine: true, selector: true }), signup({ name: 'Jan' })],
+        },
+      }),
+    );
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('[data-testid="selector"]')?.textContent).toContain(
+      'Wybierasz składy',
+    );
+    expect(page.querySelector('[data-testid="organizer-panel"]')).toBeNull();
+    const rows = page.querySelectorAll('app-teams-editor [data-testid="confirmed"] li');
+    expect(rows[1].querySelector('button[aria-label="Jan: Drużyna 2"]')).not.toBeNull();
+    // Withdraw at the own entry only; no − / + at the places
+    expect(rows[1].textContent).not.toContain('Usuń');
+    expect(page.querySelector('button[aria-label="Jedno miejsce więcej"]')).toBeNull();
+    fixture.destroy();
+
+    const player = await render(
+      quickList({ match: { signups: [signup({ name: 'Anna', selector: true })] } }),
+    );
+    const seen = player.nativeElement as HTMLElement;
+    expect(seen.querySelector('[data-testid="selector"]')?.textContent?.trim()).toBe(
+      'Składy wybiera: Anna',
+    );
+    expect(seen.querySelector('app-teams-editor')).toBeNull();
+  });
+
   it('lets the organizer remove an entry after confirming', async () => {
     const anna = signup({ name: 'Anna' });
     const fixture = await render(quickList({ organizer: true, match: { signups: [anna] } }));

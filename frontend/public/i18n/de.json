@@ -99,6 +99,10 @@
       "loading": "Liste wird als Organisator geöffnet…",
       "error": "Die Liste konnte nicht als Organisator geöffnet werden."
     },
+    "claimSelector": {
+      "loading": "Liste wird zum Einteilen der Teams geöffnet…",
+      "error": "Die Liste konnte nicht zum Einteilen der Teams geöffnet werden."
+    },
     "legal": {
       "terms": "Nutzungsbedingungen",
       "privacy": "Datenschutz"
@@ -127,6 +131,19 @@
       "viewTeams": "Teams",
       "viewLabel": "Ansicht",
       "incompleteHint": "Die Teams können veröffentlicht werden, sobald sie vollständig sind."
+    },
+    "selector": {
+      "label": "Wer die Teams einteilt",
+      "organizer": "Der Organisator",
+      "hint": "{{name}} teilt die Teams auf dem Handy ein, mit dem die Anmeldung erfolgt ist, und veröffentlicht sie (die Team-Schaltflächen erscheinen dort, sobald die Anmeldung geschlossen ist). Hat der Organisator den Eintrag hinzugefügt oder ist es ein anderes Handy, schick den Link zum Einteilen.",
+      "createLink": "Link zum Einteilen",
+      "createLinkHint": "Der bisherige Link zum Einteilen funktioniert dann nicht mehr.",
+      "linkHint": "Ein Link nur für {{name}} – schick ihn nicht an andere Spieler. Er kann später nicht noch einmal angezeigt werden.",
+      "copyLink": "Link zum Einteilen kopieren",
+      "shareLink": "Link zum Einteilen teilen",
+      "shareTitle": "Du teilst die Teams ein – {{venue}}",
+      "you": "Du teilst die Teams für dieses Spiel ein.",
+      "someone": "Teams teilt ein: {{name}}"
     },
     "places": {
       "fewer": "Ein Platz weniger",
@@ -186,6 +203,8 @@
     "MATCH_DATE_OUT_OF_RANGE": "Das Spiel muss in der Zukunft liegen, höchstens {{maxDays}} Tage im Voraus.",
     "QUICK_LIST_EXPIRED": "Diese Liste ist abgelaufen. Du kannst eine neue erstellen.",
     "ORGANIZER_LINK_INVALID": "Dieser Organisator-Link ist ungültig oder wurde durch einen neuen ersetzt.",
+    "NO_SELECTOR": "Wähle zuerst, wer die Teams einteilt.",
+    "SELECTOR_LINK_INVALID": "Dieser Link zum Einteilen ist ungültig, wurde durch einen neuen ersetzt oder gehört zu einem früheren Termin.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."
   },

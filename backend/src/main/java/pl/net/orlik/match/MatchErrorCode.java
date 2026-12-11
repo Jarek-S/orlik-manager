@@ -18,6 +18,8 @@ public enum MatchErrorCode implements ErrorCode {
     SIGNUPS_OPEN(ErrorCategory.INVALID),
     /** Only a person on the list (not on the waiting list) plays in a team. */
     NOT_ON_THE_LIST(ErrorCategory.INVALID),
+    /** A selector link needs a selector: the organizer chooses who picks the teams first. */
+    NO_SELECTOR(ErrorCategory.INVALID),
     /** The match day and hour must be in the future and at most {@code maxDays} ahead. */
     MATCH_DATE_OUT_OF_RANGE(ErrorCategory.INVALID);
 

@@ -20,10 +20,11 @@ import {
   matchDetailsControls,
   matchDetailsInput,
 } from './match-details-fields';
+import { SelectorChooser } from './selector-chooser';
 
 /**
  * What the organizer does with the list (the browser manages it — `QuickList.organizer`): send the link to the
- * players, close or open the sign-ups, change the details and get a new organizer link. Adding people (the page's sign-up form, without limits
+ * players, close or open the sign-ups, change the details, choose who picks the teams and get a new organizer link. Adding people (the page's sign-up form, without limits
  * for the organizer) and removing entries are on the page itself. Each change gives the whole list back through
  * `changed`.
  */
@@ -36,6 +37,7 @@ import {
     ApiError,
     CopyLink,
     MatchDetailsFields,
+    SelectorChooser,
   ],
   templateUrl: './organizer-panel.html',
 })
