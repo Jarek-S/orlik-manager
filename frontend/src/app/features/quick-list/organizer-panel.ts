@@ -52,9 +52,12 @@ export class OrganizerPanel {
   readonly started = input(false);
   readonly changed = output<QuickListFieldsFragment>();
 
-  /** The link for players: copy it or share it (the phone's share sheet, where there is one). */
+  /** The link for players: copied on a computer, shared on a phone (its share sheet). */
   protected readonly link = computed(() => playerLink(this.origin, this.list().token));
-  protected readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+  protected readonly shareTitle = computed(() => {
+    const match = this.list().match;
+    return `${match.venue} — ${formatMatchDate(match.startsAt, this.lang())}`;
+  });
 
   protected readonly busy = signal(false);
   protected readonly error = signal<unknown>(null);
@@ -65,16 +68,6 @@ export class OrganizerPanel {
   protected readonly confirmingRenewal = signal(false);
   /** The new organizer link — shown once, like after creating the list. */
   protected readonly renewedLink = signal<string | null>(null);
-
-  protected share(): void {
-    const match = this.list().match;
-    navigator
-      .share({
-        title: `${match.venue} — ${formatMatchDate(match.startsAt, this.lang())}`,
-        url: this.link(),
-      })
-      .catch(() => undefined);
-  }
 
   protected closeSignups(closed: boolean): void {
     this.run(

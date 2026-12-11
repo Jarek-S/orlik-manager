@@ -44,6 +44,7 @@
       "organizer": "Link organizatora",
       "organizerHint": "Otwórz go, żeby zarządzać listą z innego telefonu albo przeglądarki, lub przekaż współorganizatorowi. Nie wysyłaj go graczom. Zapisz go teraz — później nie da się go wyświetlić ponownie.",
       "copyPlayers": "Kopiuj link dla graczy",
+      "sharePlayers": "Udostępnij link dla graczy",
       "copyOrganizer": "Kopiuj link organizatora",
       "open": "Przejdź do listy"
     },
@@ -77,7 +78,7 @@
     "panel": {
       "title": "Panel organizatora",
       "copyLink": "Kopiuj link dla graczy",
-      "share": "Udostępnij",
+      "share": "Udostępnij link dla graczy",
       "edit": "Edytuj listę",
       "close": "Zamknij zapisy",
       "open": "Otwórz zapisy",

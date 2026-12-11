@@ -44,6 +44,7 @@
       "organizer": "Organizer link",
       "organizerHint": "Open it to manage the list from another phone or browser, or pass it to a co-organizer. Do not send it to players. Save it now — it cannot be shown again later.",
       "copyPlayers": "Copy the link for players",
+      "sharePlayers": "Share the link for players",
       "copyOrganizer": "Copy the organizer link",
       "open": "Go to the list"
     },
@@ -77,7 +78,7 @@
     "panel": {
       "title": "Organizer panel",
       "copyLink": "Copy the link for players",
-      "share": "Share",
+      "share": "Share the link for players",
       "edit": "Edit the list",
       "close": "Close sign-ups",
       "open": "Open sign-ups",

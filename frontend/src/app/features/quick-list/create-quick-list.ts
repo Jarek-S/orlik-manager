@@ -1,7 +1,7 @@
 import { Component, DOCUMENT, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { CreateQuickListDocument } from '../../core/graphql/generated';
@@ -10,6 +10,7 @@ import { CopyLink } from '../../shared/copy-link/copy-link';
 import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 import { HumanCheck } from '../../shared/human-check/human-check';
 import { organizerLink, playerLink } from './links';
+import { formatMatchDate } from './match-date';
 import {
   MatchDetailsFields,
   matchDetailsControls,
@@ -18,6 +19,8 @@ import {
 
 interface Created {
   readonly playerLink: string;
+  /** The place and the date, the title shared with the link on a phone. */
+  readonly shareTitle: string;
   readonly organizerLink: string;
   readonly token: string;
 }
@@ -44,6 +47,7 @@ interface Created {
 export class CreateQuickList {
   private readonly apollo = inject(Apollo);
   private readonly origin = inject(DOCUMENT).location.origin;
+  private readonly transloco = inject(TranslocoService);
   private readonly humanCheck = viewChild(HumanCheck);
 
   protected readonly form = new FormGroup({
@@ -102,9 +106,12 @@ export class CreateQuickList {
           this.saving.set(false);
           const data = result.data?.createQuickList;
           if (data) {
+            const match = data.list.match;
+            const date = formatMatchDate(match.startsAt, this.transloco.getActiveLang());
             this.created.set({
               token: data.list.token,
               playerLink: playerLink(this.origin, data.list.token),
+              shareTitle: `${match.venue} — ${date}`,
               organizerLink: organizerLink(this.origin, data.organizerToken),
             });
           }

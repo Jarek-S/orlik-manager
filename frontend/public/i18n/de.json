@@ -44,6 +44,7 @@
       "organizer": "Organisator-Link",
       "organizerHint": "Öffne ihn, um die Liste von einem anderen Handy oder Browser aus zu verwalten, oder gib ihn an Mitorganisatoren weiter. Schick ihn nicht an die Spieler. Speichere ihn jetzt – er kann später nicht noch einmal angezeigt werden.",
       "copyPlayers": "Link für die Spieler kopieren",
+      "sharePlayers": "Link für die Spieler teilen",
       "copyOrganizer": "Organisator-Link kopieren",
       "open": "Zur Liste"
     },
@@ -77,7 +78,7 @@
     "panel": {
       "title": "Organisator-Bereich",
       "copyLink": "Link für die Spieler kopieren",
-      "share": "Teilen",
+      "share": "Link für die Spieler teilen",
       "edit": "Liste bearbeiten",
       "close": "Anmeldung schließen",
       "open": "Anmeldung öffnen",
