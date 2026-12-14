@@ -305,6 +305,7 @@ describe('QuickListPage', () => {
       (hidden.nativeElement as HTMLElement).querySelector('[data-testid="lineups"]'),
     ).toBeNull();
     expect((hidden.nativeElement as HTMLElement).querySelector('app-teams-editor')).toBeNull();
+    expect((hidden.nativeElement as HTMLElement).querySelector('app-coachpad-export')).toBeNull();
     hidden.destroy();
 
     const fixture = await render(
@@ -324,6 +325,10 @@ describe('QuickListPage', () => {
       (fixture.nativeElement as HTMLElement).querySelector('[data-testid="lineups"]')?.textContent,
     ).toMatch(/Biali.*Drużyna 2/s);
     expect(members).toEqual(['Jan', 'Anna']);
+    // …and can go into the CoachPad notebook
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('app-coachpad-export'),
+    ).not.toBeNull();
     // The teams take the list's place
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[data-testid="confirmed"]'),

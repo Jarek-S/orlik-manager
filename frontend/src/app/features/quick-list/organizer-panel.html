@@ -27,6 +27,11 @@
       [shareLabel]="t('share')"
       [shareTitle]="shareTitle()"
     />
+    @if (!touchScreen) {
+      <app-qr-code [url]="link()" [label]="t('qr')">
+        <p class="text-sm text-muted-foreground">{{ t('qrHint') }}</p>
+      </app-qr-code>
+    }
   </div>
 
   @if (started()) {

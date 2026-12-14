@@ -95,7 +95,9 @@
       "renewConfirm": "Utwórz nowy link",
       "renewedTitle": "Nowy link organizatora",
       "renewedHint": "Zapisz go teraz — później nie da się go wyświetlić ponownie. Stary link już nie działa.",
-      "copyOrganizer": "Kopiuj link organizatora"
+      "copyOrganizer": "Kopiuj link organizatora",
+      "qr": "Kod QR",
+      "qrHint": "Gracze zeskanują go aparatem telefonu i otworzą listę — np. z ekranu albo z wydruku."
     },
     "claim": {
       "loading": "Otwieranie listy jako organizator…",
@@ -150,6 +152,12 @@
     "places": {
       "fewer": "Jedno miejsce mniej",
       "more": "Jedno miejsce więcej"
+    },
+    "coachPad": {
+      "open": "Otwórz w CoachPadzie",
+      "openHint": "Składy trafią do notatnika meczowego CoachPad na tym telefonie.",
+      "qr": "Kod QR dla CoachPada",
+      "qrHint": "Zeskanuj kod w CoachPadzie („Skanuj kod listy”) albo aparatem telefonu — składy trafią do notatnika meczowego."
     }
   },
   "humanCheck": {
@@ -159,6 +167,10 @@
   },
   "copyLink": {
     "copied": "Skopiowano"
+  },
+  "qrCode": {
+    "hide": "Ukryj kod",
+    "alt": "Kod QR z linkiem {{url}}"
   },
   "calendar": {
     "previousMonth": "Poprzedni miesiąc",

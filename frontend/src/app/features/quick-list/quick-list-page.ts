@@ -30,6 +30,7 @@ import {
 import { ApiError } from '../../shared/api-error/api-error';
 import { HumanCheck } from '../../shared/human-check/human-check';
 import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
+import { CoachPadExport } from './coachpad-export';
 import { formatMatchDate } from './match-date';
 import { Lineups } from './lineups';
 import { OrganizerPanel } from './organizer-panel';
@@ -70,6 +71,7 @@ export const REFRESH_EVERY_MS = 60 * 1000;
     PlacesControl,
     TeamsEditor,
     Lineups,
+    CoachPadExport,
   ],
   templateUrl: './quick-list-page.html',
 })

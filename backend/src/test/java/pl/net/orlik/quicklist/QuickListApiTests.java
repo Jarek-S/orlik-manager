@@ -85,6 +85,26 @@ class QuickListApiTests {
             mutation($selectorToken: String!) { claimQuickListSelector(selectorToken: $selectorToken) { %s } }"""
             .formatted(LIST_FIELDS);
 
+    /**
+     * The query of the CoachPad match notebook, word for word as its contract has it (szybka-lista.md, "Składy w
+     * notatniku CoachPad"; CoachPad's dla-platformy.md): a change that breaks it breaks the notebook too.
+     */
+    private static final String COACHPAD = """
+            query CoachPadQuickList($token: String!) {
+              quickList(token: $token) {
+                token
+                match {
+                  id
+                  date
+                  time
+                  venue
+                  lineupsPublished
+                  teams { side name }
+                  signups { id name status team }
+                }
+              }
+            }""";
+
     @Autowired
     MockMvcTester mvc;
 
@@ -725,6 +745,48 @@ class QuickListApiTests {
                 .isEqualTo("MATCH_DATE_OUT_OF_RANGE");
         assertThat(organizer.execute(CREATE, Map.of("input", input(today.plusDays(400), 10))).errorCode())
                 .isEqualTo("MATCH_DATE_OUT_OF_RANGE");
+    }
+
+    @Test
+    void coachPadNotebookGetsThePublishedTeamsByThePlayersLinkWithoutCookies() {
+        TestBrowser organizer = browser();
+        String token = createList(organizer, 2).token();
+        String annaEntry = signupId(signUp(browser(), token, "Anna"), "Anna");
+        signUp(browser(), token, "Jan");
+        signUp(browser(), token, "Ola");
+        organizer.execute(CLOSE, Map.of("token", token, "closed", true)).withoutErrors();
+        organizer.execute(ASSIGN, Map.of("token", token, "signupId", annaEntry, "side", "HOME")).withoutErrors();
+        organizer.execute(RENAME, Map.of("token", token, "side", "HOME", "name", "Biali")).withoutErrors();
+
+        TestBrowser.Response unpublished = browser().execute(COACHPAD, Map.of("token", token)).withoutErrors();
+        assertThat(unpublished.<Boolean>read("$.data.quickList.match.lineupsPublished")).isFalse();
+        assertThat(unpublished.<List<Object>>read("$.data.quickList.match.teams")).isEmpty();
+        assertThat(unpublished.<List<Object>>read("$.data.quickList.match.signups[*].team"))
+                .containsExactly(null, null, null);
+
+        organizer.execute(PUBLISH, Map.of("token", token, "published", true)).withoutErrors();
+        TestBrowser.Response published = browser().execute(COACHPAD, Map.of("token", token)).withoutErrors();
+
+        assertThat(published.<String>read("$.data.quickList.token")).isEqualTo(token);
+        assertThat(published.<String>read("$.data.quickList.match.id")).isNotBlank();
+        assertThat(published.<String>read("$.data.quickList.match.date"))
+                .isEqualTo(LocalDate.now(PlatformTime.ZONE).plusDays(7).toString());
+        assertThat(published.<String>read("$.data.quickList.match.time")).isEqualTo("20:00:00");
+        assertThat(published.<String>read("$.data.quickList.match.venue")).isNotBlank();
+        assertThat(published.<Boolean>read("$.data.quickList.match.lineupsPublished")).isTrue();
+        assertThat(published.<List<String>>read("$.data.quickList.match.teams[*].side"))
+                .containsExactly("HOME", "AWAY");
+        assertThat(published.<List<String>>read("$.data.quickList.match.teams[*].name"))
+                .containsExactly("Biali", null);
+        assertThat(published.<List<String>>read("$.data.quickList.match.signups[*].id")).doesNotContainNull();
+        assertThat(published.<List<String>>read("$.data.quickList.match.signups[*].name"))
+                .containsExactly("Anna", "Jan", "Ola");
+        assertThat(published.<List<String>>read("$.data.quickList.match.signups[*].status"))
+                .containsExactly("CONFIRMED", "CONFIRMED", "WAITLIST");
+        assertThat(published.<List<String>>read("$.data.quickList.match.signups[*].team"))
+                .containsExactly("HOME", null, null);
+
+        assertThat(browser().execute(COACHPAD, Map.of("token", "NoSuchList12")).errorCode()).isEqualTo("NOT_FOUND");
     }
 
     private record Created(String token, String organizerToken) {

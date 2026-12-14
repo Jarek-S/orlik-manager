@@ -204,6 +204,9 @@ test('organizer adds and removes people, edits the list, closes sign-ups, picks 
   await anna.reload();
   await expect(anna.getByTestId('lineups')).toContainText(/Biali.*Kuba.*Drużyna 2.*Bartek/s);
   await expect(anna.getByTestId('confirmed')).toBeHidden();
+  // On a computer the published teams go to the CoachPad notebook by a QR code of the players' link
+  await anna.getByRole('button', { name: 'Kod QR dla CoachPada' }).click();
+  await expect(anna.getByRole('img', { name: /Kod QR z linkiem .*\/m\// })).toBeVisible();
   // The organizer looks at the teams as the players see them
   await teams.getByRole('button', { name: 'Składy', exact: true }).click();
   await expect(teams.getByTestId('lineups')).toContainText(/Biali.*Kuba.*Drużyna 2.*Bartek/s);

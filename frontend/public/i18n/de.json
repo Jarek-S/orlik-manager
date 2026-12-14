@@ -95,7 +95,9 @@
       "renewConfirm": "Neuen Link erstellen",
       "renewedTitle": "Neuer Organisator-Link",
       "renewedHint": "Speichere ihn jetzt – später kann er nicht mehr angezeigt werden. Der alte Link funktioniert nicht mehr.",
-      "copyOrganizer": "Organisator-Link kopieren"
+      "copyOrganizer": "Organisator-Link kopieren",
+      "qr": "QR-Code",
+      "qrHint": "Die Spieler scannen ihn mit der Handykamera und öffnen die Liste – vom Bildschirm oder von einem Ausdruck."
     },
     "claim": {
       "loading": "Liste wird als Organisator geöffnet…",
@@ -150,6 +152,12 @@
     "places": {
       "fewer": "Ein Platz weniger",
       "more": "Ein Platz mehr"
+    },
+    "coachPad": {
+      "open": "In CoachPad öffnen",
+      "openHint": "Die Mannschaften kommen in das Spielnotizbuch CoachPad auf diesem Handy.",
+      "qr": "QR-Code für CoachPad",
+      "qrHint": "Scanne den Code in CoachPad („Listencode scannen“) oder mit der Handykamera – die Mannschaften kommen ins Spielnotizbuch."
     }
   },
   "humanCheck": {
@@ -159,6 +167,10 @@
   },
   "copyLink": {
     "copied": "Kopiert"
+  },
+  "qrCode": {
+    "hide": "Code ausblenden",
+    "alt": "QR-Code mit dem Link {{url}}"
   },
   "calendar": {
     "previousMonth": "Vorheriger Monat",

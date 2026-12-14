@@ -67,6 +67,24 @@ describe('OrganizerPanel', () => {
     ).toMatch(/\/m\/k7Qx2vLp9aBc$/);
   });
 
+  it('shows a computer the link for players as a QR code too, not a phone', async () => {
+    const computer = await render();
+    button(computer.page, 'Kod QR').click();
+    await settle(computer.fixture);
+    expect(
+      computer.page.querySelector('[data-testid="qr-code"]')?.getAttribute('aria-label'),
+    ).toMatch(/\/m\/k7Qx2vLp9aBc$/);
+    computer.fixture.destroy();
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: query === '(pointer: coarse)' })),
+    );
+    const phone = await render();
+    expect(phone.page.querySelector('app-qr-code')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it('closes the sign-ups', async () => {
     const { page } = await render();
     button(page, 'Zamknij zapisy').click();

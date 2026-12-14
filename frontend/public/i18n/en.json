@@ -95,7 +95,9 @@
       "renewConfirm": "Create a new link",
       "renewedTitle": "New organizer link",
       "renewedHint": "Save it now — it cannot be shown again later. The old link no longer works.",
-      "copyOrganizer": "Copy the organizer link"
+      "copyOrganizer": "Copy the organizer link",
+      "qr": "QR code",
+      "qrHint": "Players scan it with their phone’s camera and open the list — from a screen or a printout."
     },
     "claim": {
       "loading": "Opening the list as organizer…",
@@ -150,6 +152,12 @@
     "places": {
       "fewer": "One place fewer",
       "more": "One place more"
+    },
+    "coachPad": {
+      "open": "Open in CoachPad",
+      "openHint": "The teams go into the CoachPad match notebook on this phone.",
+      "qr": "QR code for CoachPad",
+      "qrHint": "Scan the code in CoachPad (“Scan a list code”) or with the phone’s camera — the teams go into the match notebook."
     }
   },
   "humanCheck": {
@@ -159,6 +167,10 @@
   },
   "copyLink": {
     "copied": "Copied"
+  },
+  "qrCode": {
+    "hide": "Hide the code",
+    "alt": "QR code with the link {{url}}"
   },
   "calendar": {
     "previousMonth": "Previous month",

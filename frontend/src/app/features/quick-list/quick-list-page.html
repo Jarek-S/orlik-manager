@@ -161,6 +161,10 @@
             {{ t('teams.afterClosing') }}
           </p>
         }
+
+        @if (list.match.lineupsPublished) {
+          <app-coachpad-export [token]="list.token" />
+        }
       </section>
 
       @if (waitlist().length) {
