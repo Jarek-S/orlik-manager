@@ -40,7 +40,12 @@
         </header>
 
         @if (list.organizer) {
-          <app-organizer-panel [list]="list" [started]="started()" (changed)="updated($event)" />
+          <app-organizer-panel
+            [list]="list"
+            [started]="started()"
+            [played]="played()"
+            (changed)="updated($event)"
+          />
         }
 
         @if (canAdd()) {
@@ -99,7 +104,7 @@
           </form>
         } @else {
           <p class="font-medium" data-testid="closed">
-            {{ started() ? t('page.started') : t('page.closed') }}
+            {{ played() ? t('page.played') : started() ? t('page.started') : t('page.closed') }}
           </p>
         }
 

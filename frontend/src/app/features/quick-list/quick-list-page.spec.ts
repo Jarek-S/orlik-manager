@@ -242,6 +242,20 @@ describe('QuickListPage', () => {
     );
   });
 
+  it('tells everybody that a list which does not repeat has been played, until it expires', async () => {
+    const played = { startsAt: '2020-12-01T20:00:00+01:00', played: true };
+    const fixture = await render(quickList({ organizer: true, match: played }));
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('#ql-name')).toBeNull();
+    expect(page.querySelector('[data-testid="closed"]')?.textContent).toContain(
+      'Mecz rozegrany — zapisy są zamknięte.',
+    );
+    expect(page.querySelector('[data-testid="organizer-panel"]')?.textContent).toContain(
+      'Mecz rozegrany — listy nie można już zmieniać.',
+    );
+  });
+
   it('lets the organizer add people without the anti-bot check, also when sign-ups are closed', async () => {
     const fixture = await render(quickList({ organizer: true, match: { signupsClosed: true } }));
     const page = fixture.nativeElement as HTMLElement;

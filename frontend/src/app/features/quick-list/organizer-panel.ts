@@ -52,6 +52,8 @@ export class OrganizerPanel {
   readonly list = input.required<QuickListFieldsFragment>();
   /** The match has started: the list cannot be changed any more. */
   readonly started = input(false);
+  /** The match is over (a list that does not repeat, until it expires). */
+  readonly played = input(false);
   readonly changed = output<QuickListFieldsFragment>();
 
   /** The link for players: copied on a computer, shared on a phone (its share sheet). */

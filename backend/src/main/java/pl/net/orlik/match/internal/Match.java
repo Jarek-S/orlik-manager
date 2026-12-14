@@ -324,7 +324,7 @@ public class Match {
         List<MatchView.TeamView> teamViews = teams.stream()
                 .sorted(Comparator.comparing(MatchTeam::side)).map(MatchTeam::toView).toList();
         return new MatchView(id, matchDate, local.toLocalTime(), startsAt, venue, signupLimit, note, signupsClosed,
-                lineupsPublished, teamViews, List.copyOf(entries), selectedBy(viewer));
+                status == MatchStatus.PLAYED, lineupsPublished, teamViews, List.copyOf(entries), selectedBy(viewer));
     }
 
     public UUID id() {

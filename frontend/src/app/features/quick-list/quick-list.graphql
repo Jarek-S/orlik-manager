@@ -12,6 +12,7 @@ fragment QuickListFields on QuickList {
     signupLimit
     note
     signupsClosed
+    played
     lineupsPublished
     teams {
       side

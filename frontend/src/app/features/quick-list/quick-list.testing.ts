@@ -26,6 +26,7 @@ export function quickList(
       signupLimit: 2,
       note: null,
       signupsClosed: false,
+      played: false,
       lineupsPublished: false,
       teams: teams(),
       signups: [],

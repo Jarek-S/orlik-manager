@@ -30,7 +30,7 @@
   </div>
 
   @if (started()) {
-    <p class="text-muted-foreground">{{ t('started') }}</p>
+    <p class="text-muted-foreground">{{ played() ? t('played') : t('started') }}</p>
   } @else if (editing()) {
     <form class="flex flex-col gap-5" novalidate [formGroup]="editForm" (ngSubmit)="save()">
       <h3 class="font-semibold">{{ t('editTitle') }}</h3>

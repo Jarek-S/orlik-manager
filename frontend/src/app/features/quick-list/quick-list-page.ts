@@ -117,6 +117,8 @@ export class QuickListPage {
     const list = this.list();
     return list ? new Date(list.match.startsAt).getTime() <= Date.now() : false;
   });
+  /** The match is over: a list that does not repeat stays like this until it expires. */
+  protected readonly played = computed(() => this.list()?.match.played ?? false);
   protected readonly organizer = computed(() => this.list()?.organizer ?? false);
   /** The organizer, or the person the organizer chose to pick the teams (on their own phone or by the link). */
   protected readonly picksTeams = computed(

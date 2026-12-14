@@ -135,6 +135,8 @@ type QuickListMatch {
     signupLimit: Int!
     note: String
     signupsClosed: Boolean!
+    "The match is over: a list that does not repeat shows it until it expires (a weekly one moves on to the next date)."
+    played: Boolean!
     "The organizer has shown the teams to the players."
     lineupsPublished: Boolean!
     "Both teams, the first one first; for players empty until the teams are published."
