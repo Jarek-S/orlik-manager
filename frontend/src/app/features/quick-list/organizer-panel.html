@@ -21,16 +21,21 @@
   </div>
 
   <div class="flex flex-col gap-2">
-    <app-copy-link [url]="link()" [label]="t('copyLink')" />
-    @if (canShare) {
-      <button hlmBtn variant="secondary" type="button" class="self-start" (click)="share()">
-        {{ t('share') }}
-      </button>
+    <app-copy-link
+      [url]="link()"
+      [label]="t('copyLink')"
+      [shareLabel]="t('share')"
+      [shareTitle]="shareTitle()"
+    />
+    @if (!touchScreen) {
+      <app-qr-code [url]="link()" [label]="t('qr')">
+        <p class="text-sm text-muted-foreground">{{ t('qrHint') }}</p>
+      </app-qr-code>
     }
   </div>
 
   @if (started()) {
-    <p class="text-muted-foreground">{{ t('started') }}</p>
+    <p class="text-muted-foreground">{{ played() ? t('played') : t('started') }}</p>
   } @else if (editing()) {
     <form class="flex flex-col gap-5" novalidate [formGroup]="editForm" (ngSubmit)="save()">
       <h3 class="font-semibold">{{ t('editTitle') }}</h3>
@@ -77,6 +82,8 @@
       }
     </div>
   }
+
+  <app-selector-chooser [list]="list()" (changed)="changed.emit($event)" />
 
   <div class="flex flex-col gap-2">
     @if (renewedLink(); as link) {

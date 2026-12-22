@@ -9,7 +9,12 @@
       <div class="flex flex-col gap-2">
         <h2 class="font-semibold">{{ t('created.players') }}</h2>
         <p class="text-sm text-muted-foreground">{{ t('created.playersHint') }}</p>
-        <app-copy-link [url]="list.playerLink" [label]="t('created.copyPlayers')" />
+        <app-copy-link
+          [url]="list.playerLink"
+          [label]="t('created.copyPlayers')"
+          [shareLabel]="t('created.sharePlayers')"
+          [shareTitle]="list.shareTitle"
+        />
       </div>
 
       <div class="notice-important flex flex-col gap-3">

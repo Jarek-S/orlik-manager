@@ -15,7 +15,7 @@ orlik.net.pl {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
-		# Links with a token (/m/…, /o/…) never leave the site in full: other sites see only the domain
+		# Links with a token (/m/…, /o/…, /s/…) never leave the site in full: other sites see only the domain
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		-Server

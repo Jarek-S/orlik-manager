@@ -166,6 +166,24 @@ class QuickListController {
         return quickLists.publishLineups(token, published, visitor);
     }
 
+    @MutationMapping
+    QuickListView chooseQuickListSelector(@Argument String token, @Argument UUID signupId,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.chooseSelector(token, signupId, visitor);
+    }
+
+    @MutationMapping
+    String renewQuickListSelectorLink(@Argument String token,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.renewSelectorLink(token, visitor);
+    }
+
+    @MutationMapping
+    QuickListView claimQuickListSelector(@Argument @Size(max = 64) String selectorToken,
+            @ContextValue(name = Visitor.CONTEXT_KEY) Visitor visitor) {
+        return quickLists.claimSelector(selectorToken, visitor);
+    }
+
     /** The instant with the Polish offset of that day (+01:00 in winter, +02:00 in summer). */
     @SchemaMapping(typeName = "QuickListMatch")
     OffsetDateTime startsAt(MatchView match) {

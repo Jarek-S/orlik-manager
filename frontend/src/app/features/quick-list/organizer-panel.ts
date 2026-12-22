@@ -13,6 +13,8 @@ import {
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { CopyLink } from '../../shared/copy-link/copy-link';
+import { touchScreen } from '../../shared/device';
+import { QrCode } from '../../shared/qr-code/qr-code';
 import { organizerLink, playerLink } from './links';
 import { dayOf, formatMatchDate } from './match-date';
 import {
@@ -20,10 +22,11 @@ import {
   matchDetailsControls,
   matchDetailsInput,
 } from './match-details-fields';
+import { SelectorChooser } from './selector-chooser';
 
 /**
  * What the organizer does with the list (the browser manages it — `QuickList.organizer`): send the link to the
- * players, close or open the sign-ups, change the details and get a new organizer link. Adding people (the page's sign-up form, without limits
+ * players, close or open the sign-ups, change the details, choose who picks the teams and get a new organizer link. Adding people (the page's sign-up form, without limits
  * for the organizer) and removing entries are on the page itself. Each change gives the whole list back through
  * `changed`.
  */
@@ -35,13 +38,16 @@ import {
     HlmButton,
     ApiError,
     CopyLink,
+    QrCode,
     MatchDetailsFields,
+    SelectorChooser,
   ],
   templateUrl: './organizer-panel.html',
 })
 export class OrganizerPanel {
   private readonly apollo = inject(Apollo);
-  private readonly origin = inject(DOCUMENT).location.origin;
+  private readonly document = inject(DOCUMENT);
+  private readonly origin = this.document.location.origin;
   private readonly transloco = inject(TranslocoService);
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
@@ -50,11 +56,19 @@ export class OrganizerPanel {
   readonly list = input.required<QuickListFieldsFragment>();
   /** The match has started: the list cannot be changed any more. */
   readonly started = input(false);
+  /** The match is over (a list that does not repeat, until it expires). */
+  readonly played = input(false);
   readonly changed = output<QuickListFieldsFragment>();
 
-  /** The link for players: copy it or share it (the phone's share sheet, where there is one). */
+  /** A phone shares the link; a computer also shows it as a QR code to scan from the screen. */
+  protected readonly touchScreen = touchScreen(this.document.defaultView);
+
+  /** The link for players: copied on a computer, shared on a phone (its share sheet). */
   protected readonly link = computed(() => playerLink(this.origin, this.list().token));
-  protected readonly canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+  protected readonly shareTitle = computed(() => {
+    const match = this.list().match;
+    return `${match.venue} — ${formatMatchDate(match.startsAt, this.lang())}`;
+  });
 
   protected readonly busy = signal(false);
   protected readonly error = signal<unknown>(null);
@@ -65,16 +79,6 @@ export class OrganizerPanel {
   protected readonly confirmingRenewal = signal(false);
   /** The new organizer link — shown once, like after creating the list. */
   protected readonly renewedLink = signal<string | null>(null);
-
-  protected share(): void {
-    const match = this.list().match;
-    navigator
-      .share({
-        title: `${match.venue} — ${formatMatchDate(match.startsAt, this.lang())}`,
-        url: this.link(),
-      })
-      .catch(() => undefined);
-  }
 
   protected closeSignups(closed: boolean): void {
     this.run(

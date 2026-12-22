@@ -23,8 +23,9 @@ import pl.net.orlik.quicklist.QuickListErrorCode;
 
 /**
  * What a visitor can do with a quick list. Who may do it comes from tokens, not accounts: the public link (anyone
- * who has it), the browser's cookie (its own entries, the lists it manages) and the organizer link. Players see the
- * teams only once the organizer has published them.
+ * who has it), the browser's cookie (its own entries, the lists it manages) and the organizer link. The organizer
+ * may hand picking the teams to a person on the list (the selector: their browser, or the one that opens the selector
+ * link). Players see the teams only once they are published.
  */
 @Service
 @Transactional
@@ -148,37 +149,64 @@ public class QuickLists {
         return view(list, organizer, matches.closeSignups(list.currentMatchId(), closed, Optional.of(organizer)));
     }
 
+    // The teams: the organizer, or the person the organizer chose to pick them (the selector)
+
     /** A person from the list into a team; {@code null}: out of the teams. */
     public QuickListView assignToTeam(String token, UUID signupId, TeamSide side, Visitor visitor) {
         QuickList list = byPublicToken(token);
-        BrowserId organizer = requireOrganizer(list, visitor);
-        return view(list, organizer,
-                matches.assignToTeam(list.currentMatchId(), signupId, side, Optional.of(organizer)));
+        BrowserId picker = requireTeamPicker(list, visitor);
+        return view(list, picker, matches.assignToTeam(list.currentMatchId(), signupId, side, Optional.of(picker)));
     }
 
     public QuickListView drawTeams(String token, Visitor visitor) {
         QuickList list = byPublicToken(token);
-        BrowserId organizer = requireOrganizer(list, visitor);
-        return view(list, organizer, matches.drawTeams(list.currentMatchId(), Optional.of(organizer)));
+        BrowserId picker = requireTeamPicker(list, visitor);
+        return view(list, picker, matches.drawTeams(list.currentMatchId(), Optional.of(picker)));
     }
 
     public QuickListView clearTeams(String token, Visitor visitor) {
         QuickList list = byPublicToken(token);
-        BrowserId organizer = requireOrganizer(list, visitor);
-        return view(list, organizer, matches.clearTeams(list.currentMatchId(), Optional.of(organizer)));
+        BrowserId picker = requireTeamPicker(list, visitor);
+        return view(list, picker, matches.clearTeams(list.currentMatchId(), Optional.of(picker)));
     }
 
     public QuickListView renameTeam(String token, TeamSide side, String name, Visitor visitor) {
         QuickList list = byPublicToken(token);
-        BrowserId organizer = requireOrganizer(list, visitor);
-        return view(list, organizer, matches.renameTeam(list.currentMatchId(), side, name, Optional.of(organizer)));
+        BrowserId picker = requireTeamPicker(list, visitor);
+        return view(list, picker, matches.renameTeam(list.currentMatchId(), side, name, Optional.of(picker)));
     }
 
     public QuickListView publishLineups(String token, boolean published, Visitor visitor) {
         QuickList list = byPublicToken(token);
+        BrowserId picker = requireTeamPicker(list, visitor);
+        return view(list, picker, matches.publishLineups(list.currentMatchId(), published, Optional.of(picker)));
+    }
+
+    /** The organizer chooses who picks the teams of the current date; {@code null}: nobody, the organizer. */
+    public QuickListView chooseSelector(String token, UUID signupId, Visitor visitor) {
+        QuickList list = byPublicToken(token);
         BrowserId organizer = requireOrganizer(list, visitor);
-        return view(list, organizer,
-                matches.publishLineups(list.currentMatchId(), published, Optional.of(organizer)));
+        return view(list, organizer, matches.chooseSelector(list.currentMatchId(), signupId, Optional.of(organizer)));
+    }
+
+    /** @return the token of the new selector link — shown once; the old link stops working */
+    public String renewSelectorLink(String token, Visitor visitor) {
+        QuickList list = byPublicToken(token);
+        requireOrganizer(list, visitor);
+        String selectorToken = SecureTokens.base64Url(ORGANIZER_TOKEN_BYTES);
+        matches.replaceSelectorLink(list.currentMatchId(), SecureTokens.sha256(selectorToken));
+        return selectorToken;
+    }
+
+    /** The selector link opened: this browser picks the teams of the list's current date (not of an earlier one). */
+    public QuickListView claimSelector(String selectorToken, Visitor visitor) {
+        BrowserId browser = visitor.identifyBrowser();
+        UUID matchId = matches.claimSelector(SecureTokens.sha256(selectorToken), browser)
+                .orElseThrow(() -> new DomainException(QuickListErrorCode.SELECTOR_LINK_INVALID));
+        QuickList list = lists.findByMatchId(matchId)
+                .filter(found -> found.currentMatchId().equals(matchId))
+                .orElseThrow(() -> new DomainException(QuickListErrorCode.SELECTOR_LINK_INVALID));
+        return view(list, Optional.of(browser));
     }
 
     /** @return the token of the new organizer link — shown once, like when the list was created */
@@ -198,15 +226,24 @@ public class QuickLists {
         return browser;
     }
 
-    private static QuickListView view(QuickList list, BrowserId organizer, MatchView match) {
-        return seenBy(list, Optional.of(organizer), match);
+    /** The organizer, or the browser of the person chosen to pick the teams; otherwise {@code ACCESS_DENIED}. */
+    private BrowserId requireTeamPicker(QuickList list, Visitor visitor) {
+        BrowserId browser = visitor.browser()
+                .filter(id -> list.managedBy(Optional.of(id)) || matches.selectedBy(list.currentMatchId(), id))
+                .orElseThrow(() -> new DomainException(CommonErrorCode.ACCESS_DENIED));
+        visitor.identifyBrowser();
+        return browser;
     }
 
-    /** The organizer sees the teams always, players only once they are published. */
+    private static QuickListView view(QuickList list, BrowserId viewer, MatchView match) {
+        return seenBy(list, Optional.of(viewer), match);
+    }
+
+    /** The organizer and the selector see the teams always, players only once they are published. */
     private static QuickListView seenBy(QuickList list, Optional<BrowserId> browser, MatchView match) {
         boolean organizer = list.managedBy(browser);
         return new QuickListView(list.publicToken(), list.repeatsWeekly(), organizer,
-                organizer || match.lineupsPublished() ? match : match.withoutLineups());
+                organizer || match.viewerSelects() || match.lineupsPublished() ? match : match.withoutLineups());
     }
 
     private QuickList byPublicToken(String token) {

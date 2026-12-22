@@ -44,6 +44,7 @@
       "organizer": "Organizer link",
       "organizerHint": "Open it to manage the list from another phone or browser, or pass it to a co-organizer. Do not send it to players. Save it now — it cannot be shown again later.",
       "copyPlayers": "Copy the link for players",
+      "sharePlayers": "Share the link for players",
       "copyOrganizer": "Copy the organizer link",
       "open": "Go to the list"
     },
@@ -67,6 +68,7 @@
       "closed": "Sign-ups are closed.",
       "closedForPlayers": "Sign-ups are closed for players — as the organizer you can still add people.",
       "started": "The match has started — sign-ups are closed.",
+      "played": "The match has been played — sign-ups are closed.",
       "remove": "Remove",
       "removeLabel": "Remove: {{ name }}",
       "removeConfirm": "Yes, remove",
@@ -77,7 +79,7 @@
     "panel": {
       "title": "Organizer panel",
       "copyLink": "Copy the link for players",
-      "share": "Share",
+      "share": "Share the link for players",
       "edit": "Edit the list",
       "close": "Close sign-ups",
       "open": "Open sign-ups",
@@ -86,17 +88,24 @@
       "save": "Save changes",
       "cancel": "Cancel",
       "started": "The match has started — the list cannot be changed any more.",
+      "played": "The match has been played — the list cannot be changed any more.",
       "renew": "Reset the organizer link",
       "renewHint": "Creates a new link, and the old one stops working.",
       "renewWarning": "The current organizer link will stop working, and other devices and co-organizers will lose the panel. This device keeps it.",
       "renewConfirm": "Create a new link",
       "renewedTitle": "New organizer link",
       "renewedHint": "Save it now — it cannot be shown again later. The old link no longer works.",
-      "copyOrganizer": "Copy the organizer link"
+      "copyOrganizer": "Copy the organizer link",
+      "qr": "QR code",
+      "qrHint": "Players scan it with their phone’s camera and open the list — from a screen or a printout."
     },
     "claim": {
       "loading": "Opening the list as organizer…",
       "error": "The list could not be opened as organizer."
+    },
+    "claimSelector": {
+      "loading": "Opening the list as the one who picks the teams…",
+      "error": "Could not open the list as the one who picks the teams."
     },
     "legal": {
       "terms": "Terms of service",
@@ -127,9 +136,28 @@
       "viewLabel": "View",
       "incompleteHint": "The teams can be published once they are complete."
     },
+    "selector": {
+      "label": "Who picks the teams",
+      "organizer": "The organizer",
+      "hint": "{{name}} will pick and publish the teams on the phone they signed up with (the team buttons appear there once the sign-ups are closed). If the organizer added the entry or it is another phone, send the selector link.",
+      "createLink": "Link for the selector",
+      "createLinkHint": "The previous selector link will stop working.",
+      "linkHint": "A link only for {{name}} — do not send it to other players. It cannot be shown again later.",
+      "copyLink": "Copy the selector link",
+      "shareLink": "Share the selector link",
+      "shareTitle": "You pick the teams — {{venue}}",
+      "you": "You pick the teams for this match.",
+      "someone": "Teams picked by: {{name}}"
+    },
     "places": {
       "fewer": "One place fewer",
       "more": "One place more"
+    },
+    "coachPad": {
+      "open": "Open in CoachPad",
+      "openHint": "The teams go into the CoachPad match notebook on this phone.",
+      "qr": "QR code for CoachPad",
+      "qrHint": "Scan the code in CoachPad (“Scan a list code”) or with the phone’s camera — the teams go into the match notebook."
     }
   },
   "humanCheck": {
@@ -139,6 +167,10 @@
   },
   "copyLink": {
     "copied": "Copied"
+  },
+  "qrCode": {
+    "hide": "Hide the code",
+    "alt": "QR code with the link {{url}}"
   },
   "calendar": {
     "previousMonth": "Previous month",
@@ -185,6 +217,8 @@
     "MATCH_DATE_OUT_OF_RANGE": "The match must be in the future, at most {{maxDays}} days ahead.",
     "QUICK_LIST_EXPIRED": "This list has expired. You can create a new one.",
     "ORGANIZER_LINK_INVALID": "This organizer link is invalid or has been replaced by a new one.",
+    "NO_SELECTOR": "First choose who picks the teams.",
+    "SELECTOR_LINK_INVALID": "This selector link is invalid, has been replaced by a new one, or belongs to an earlier date.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",
     "UNKNOWN": "Something went wrong. Try again."
   },

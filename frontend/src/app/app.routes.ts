@@ -19,6 +19,12 @@ export const routes: Routes = [
       import('./features/quick-list/claim-quick-list').then((page) => page.ClaimQuickList),
   },
   {
+    path: 's/:token',
+    loadComponent: () =>
+      import('./features/quick-list/claim-quick-list').then((page) => page.ClaimQuickList),
+    data: { link: 'selector' },
+  },
+  {
     path: 'privacy',
     loadComponent: () => import('./features/legal/legal-pages').then((page) => page.PrivacyPolicy),
   },

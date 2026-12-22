@@ -41,9 +41,11 @@ describe('translations', () => {
       'SIGNUPS_OPEN',
       'NOT_ON_THE_LIST',
       'MATCH_DATE_OUT_OF_RANGE',
+      'NO_SELECTOR',
       // quicklist.QuickListErrorCode
       'QUICK_LIST_EXPIRED',
       'ORGANIZER_LINK_INVALID',
+      'SELECTOR_LINK_INVALID',
     ];
 
     // UNAUTHENTICATED is both: the backend's code for a field that needs signing in, the frontend's for HTTP 401

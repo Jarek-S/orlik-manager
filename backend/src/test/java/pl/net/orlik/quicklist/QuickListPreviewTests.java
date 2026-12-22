@@ -8,6 +8,8 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -35,7 +37,7 @@ class QuickListPreviewTests {
     JdbcClient jdbc;
 
     @Test
-    void previewShowsThePlaceTheDateAndFreePlacesButNoNames() {
+    void previewShowsThePlaceTheDateAndTheNumberOfPlacesButNoNames() {
         LocalDate date = LocalDate.now(PlatformTime.ZONE).plusDays(7);
         String token = createList("Orlik Słoneczna", 10);
         signUp(token, "Anna");
@@ -48,8 +50,8 @@ class QuickListPreviewTests {
         assertThat(preview).body().asString()
                 .contains("<html lang=\"pl\">")
                 .contains("<meta property=\"og:title\" content=\"Orlik Słoneczna — ")
-                .contains(day + ", 20:00\">")
-                .contains("<meta property=\"og:description\" content=\"Lista graczy: wolne 9 z 10 miejsc.")
+                .contains(day + ", 20:00 · 10 miejsc\">")
+                .contains("<meta property=\"og:description\" content=\"Lista graczy. Sprawdź, kto gra")
                 .contains("<meta property=\"og:url\" content=\"http://localhost:4200/m/" + token + "\">")
                 .contains("<meta property=\"og:image\" content=\"http://localhost:4200/images/og-image.jpg\">")
                 .doesNotContain("Anna")
@@ -62,17 +64,28 @@ class QuickListPreviewTests {
 
         assertThat(preview(token, "en-US,en;q=0.9")).body().asString()
                 .contains("<html lang=\"en\">")
-                .contains("Player list: 8 of 8 places free.");
-        assertThat(preview(token, "de")).body().asString().contains("Spielerliste: 8 von 8 Plätzen frei.");
-        assertThat(preview(token, "fr-FR")).body().asString().contains("Lista graczy: wolne 8 z 8 miejsc.");
+                .contains(" · 8 places\">").contains("Player list. See who plays");
+        assertThat(preview(token, "de")).body().asString()
+                .contains(" · 8 Plätze\">").contains("Spielerliste. Sieh nach, wer spielt");
+        assertThat(preview(token, "fr-FR")).body().asString()
+                .contains(" · 8 miejsc\">").contains("Lista graczy. Sprawdź, kto gra");
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "1, 1 miejsce", "4, 4 miejsca", "5, 5 miejsc", "12, 12 miejsc", "14, 14 miejsc", "22, 22 miejsca",
+            "25, 25 miejsc", "44, 44 miejsca" })
+    void titleSaysThePlacesInTheRightPolishForm(int limit, String places) {
+        assertThat(preview(createList("Orlik", limit), null)).body().asString().contains(" · " + places + "\">");
     }
 
     @Test
-    void previewTellsAFullAndAClosedList() {
+    void previewOfAFullListLooksLikeAnOpenOneAndTellsAClosedOne() {
         String token = createList("Orlik", 2);
         signUp(token, "Anna");
         signUp(token, "Jan");
-        assertThat(preview(token, null)).body().asString().contains("komplet (2 / 2) — dopisz się na rezerwę.");
+        // The same as an open list: a messenger would keep "full" after places come free
+        assertThat(preview(token, null)).body().asString()
+                .contains(" · 2 miejsca\">").contains("Lista graczy. Sprawdź, kto gra");
 
         jdbc.sql("UPDATE match SET signups_closed = true WHERE id = "
                 + "(SELECT match_id FROM quick_list_match m JOIN quick_list l ON l.id = m.quick_list_id "

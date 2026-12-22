@@ -44,6 +44,7 @@
       "organizer": "Organisator-Link",
       "organizerHint": "Öffne ihn, um die Liste von einem anderen Handy oder Browser aus zu verwalten, oder gib ihn an Mitorganisatoren weiter. Schick ihn nicht an die Spieler. Speichere ihn jetzt – er kann später nicht noch einmal angezeigt werden.",
       "copyPlayers": "Link für die Spieler kopieren",
+      "sharePlayers": "Link für die Spieler teilen",
       "copyOrganizer": "Organisator-Link kopieren",
       "open": "Zur Liste"
     },
@@ -67,6 +68,7 @@
       "closed": "Die Anmeldung ist geschlossen.",
       "closedForPlayers": "Die Anmeldung ist für Spieler geschlossen – als Organisator kannst du weiter eintragen.",
       "started": "Das Spiel hat begonnen – die Anmeldung ist geschlossen.",
+      "played": "Das Spiel ist vorbei – die Anmeldung ist geschlossen.",
       "remove": "Entfernen",
       "removeLabel": "Entfernen: {{ name }}",
       "removeConfirm": "Ja, entfernen",
@@ -77,7 +79,7 @@
     "panel": {
       "title": "Organisator-Bereich",
       "copyLink": "Link für die Spieler kopieren",
-      "share": "Teilen",
+      "share": "Link für die Spieler teilen",
       "edit": "Liste bearbeiten",
       "close": "Anmeldung schließen",
       "open": "Anmeldung öffnen",
@@ -86,17 +88,24 @@
       "save": "Änderungen speichern",
       "cancel": "Abbrechen",
       "started": "Das Spiel hat schon begonnen – die Liste kann nicht mehr geändert werden.",
+      "played": "Das Spiel ist vorbei – die Liste kann nicht mehr geändert werden.",
       "renew": "Organisator-Link zurücksetzen",
       "renewHint": "Erstellt einen neuen Link, der alte funktioniert nicht mehr.",
       "renewWarning": "Der jetzige Organisator-Link funktioniert dann nicht mehr, und andere Geräte und Mitorganisatoren verlieren den Zugang zum Organisator-Bereich. Dieses Gerät behält ihn.",
       "renewConfirm": "Neuen Link erstellen",
       "renewedTitle": "Neuer Organisator-Link",
       "renewedHint": "Speichere ihn jetzt – später kann er nicht mehr angezeigt werden. Der alte Link funktioniert nicht mehr.",
-      "copyOrganizer": "Organisator-Link kopieren"
+      "copyOrganizer": "Organisator-Link kopieren",
+      "qr": "QR-Code",
+      "qrHint": "Die Spieler scannen ihn mit der Handykamera und öffnen die Liste – vom Bildschirm oder von einem Ausdruck."
     },
     "claim": {
       "loading": "Liste wird als Organisator geöffnet…",
       "error": "Die Liste konnte nicht als Organisator geöffnet werden."
+    },
+    "claimSelector": {
+      "loading": "Liste wird zum Einteilen der Teams geöffnet…",
+      "error": "Die Liste konnte nicht zum Einteilen der Teams geöffnet werden."
     },
     "legal": {
       "terms": "Nutzungsbedingungen",
@@ -127,9 +136,28 @@
       "viewLabel": "Ansicht",
       "incompleteHint": "Die Teams können veröffentlicht werden, sobald sie vollständig sind."
     },
+    "selector": {
+      "label": "Wer die Teams einteilt",
+      "organizer": "Der Organisator",
+      "hint": "{{name}} teilt die Teams auf dem Handy ein, mit dem die Anmeldung erfolgt ist, und veröffentlicht sie (die Team-Schaltflächen erscheinen dort, sobald die Anmeldung geschlossen ist). Hat der Organisator den Eintrag hinzugefügt oder ist es ein anderes Handy, schick den Link zum Einteilen.",
+      "createLink": "Link zum Einteilen",
+      "createLinkHint": "Der bisherige Link zum Einteilen funktioniert dann nicht mehr.",
+      "linkHint": "Ein Link nur für {{name}} – schick ihn nicht an andere Spieler. Er kann später nicht noch einmal angezeigt werden.",
+      "copyLink": "Link zum Einteilen kopieren",
+      "shareLink": "Link zum Einteilen teilen",
+      "shareTitle": "Du teilst die Teams ein – {{venue}}",
+      "you": "Du teilst die Teams für dieses Spiel ein.",
+      "someone": "Teams teilt ein: {{name}}"
+    },
     "places": {
       "fewer": "Ein Platz weniger",
       "more": "Ein Platz mehr"
+    },
+    "coachPad": {
+      "open": "In CoachPad öffnen",
+      "openHint": "Die Mannschaften kommen in das Spielnotizbuch CoachPad auf diesem Handy.",
+      "qr": "QR-Code für CoachPad",
+      "qrHint": "Scanne den Code in CoachPad („Listencode scannen“) oder mit der Handykamera – die Mannschaften kommen ins Spielnotizbuch."
     }
   },
   "humanCheck": {
@@ -139,6 +167,10 @@
   },
   "copyLink": {
     "copied": "Kopiert"
+  },
+  "qrCode": {
+    "hide": "Code ausblenden",
+    "alt": "QR-Code mit dem Link {{url}}"
   },
   "calendar": {
     "previousMonth": "Vorheriger Monat",
@@ -185,6 +217,8 @@
     "MATCH_DATE_OUT_OF_RANGE": "Das Spiel muss in der Zukunft liegen, höchstens {{maxDays}} Tage im Voraus.",
     "QUICK_LIST_EXPIRED": "Diese Liste ist abgelaufen. Du kannst eine neue erstellen.",
     "ORGANIZER_LINK_INVALID": "Dieser Organisator-Link ist ungültig oder wurde durch einen neuen ersetzt.",
+    "NO_SELECTOR": "Wähle zuerst, wer die Teams einteilt.",
+    "SELECTOR_LINK_INVALID": "Dieser Link zum Einteilen ist ungültig, wurde durch einen neuen ersetzt oder gehört zu einem früheren Termin.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."
   },

@@ -30,6 +30,7 @@ import {
 import { ApiError } from '../../shared/api-error/api-error';
 import { HumanCheck } from '../../shared/human-check/human-check';
 import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
+import { CoachPadExport } from './coachpad-export';
 import { formatMatchDate } from './match-date';
 import { Lineups } from './lineups';
 import { OrganizerPanel } from './organizer-panel';
@@ -70,6 +71,7 @@ export const REFRESH_EVERY_MS = 60 * 1000;
     PlacesControl,
     TeamsEditor,
     Lineups,
+    CoachPadExport,
   ],
   templateUrl: './quick-list-page.html',
 })
@@ -117,11 +119,21 @@ export class QuickListPage {
     const list = this.list();
     return list ? new Date(list.match.startsAt).getTime() <= Date.now() : false;
   });
+  /** The match is over: a list that does not repeat stays like this until it expires. */
+  protected readonly played = computed(() => this.list()?.match.played ?? false);
   protected readonly organizer = computed(() => this.list()?.organizer ?? false);
+  /** The organizer, or the person the organizer chose to pick the teams (on their own phone or by the link). */
+  protected readonly picksTeams = computed(
+    () => this.organizer() || (this.list()?.selector ?? false),
+  );
+  /** The person chosen to pick the teams, shown to everybody. */
+  protected readonly selectorName = computed(
+    () => this.signups().find((signup) => signup.selector)?.name ?? null,
+  );
   protected readonly closed = computed(() => this.list()?.match.signupsClosed ?? false);
-  /** The organizer picks the teams: once the sign-ups are closed or the match has started. */
+  /** The teams are picked once the sign-ups are closed or the match has started. */
   protected readonly teamsMode = computed(
-    () => this.organizer() && (this.closed() || this.started()),
+    () => this.picksTeams() && (this.closed() || this.started()),
   );
   /** The sign-up form is there: until the kick-off, for players only while the sign-ups are open. */
   protected readonly canAdd = computed(

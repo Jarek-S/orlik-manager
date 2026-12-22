@@ -25,7 +25,7 @@ import pl.net.orlik.quicklist.internal.QuickListJobs;
 @IntegrationTest
 class QuickListJobsTests {
 
-    private static final String FIELDS = "token repeatsWeekly match { id date time signupsClosed signups { name } }";
+    private static final String FIELDS = "token repeatsWeekly match { id date time signupsClosed played signups { name } }";
     private static final String CREATE = """
             mutation($input: CreateQuickListInput!) { createQuickList(input: $input) { list { %s } } }"""
             .formatted(FIELDS);
@@ -57,6 +57,7 @@ class QuickListJobsTests {
         assertThat(next.<String>read("$.data.quickList.match.date")).isEqualTo(playedOn.plusWeeks(1).toString());
         assertThat(next.<String>read("$.data.quickList.match.time")).isEqualTo("20:00:00");
         assertThat(next.<List<Object>>read("$.data.quickList.match.signups")).isEmpty();
+        assertThat(next.<Boolean>read("$.data.quickList.match.played")).isFalse();
         assertThat(status(firstMatch)).isEqualTo("PLAYED");
     }
 
@@ -71,6 +72,7 @@ class QuickListJobsTests {
 
         assertThat(current(token).<String>read("$.data.quickList.match.id")).isEqualTo(match);
         assertThat(status(match)).isEqualTo("SCHEDULED");
+        assertThat(current(token).<Boolean>read("$.data.quickList.match.played")).isFalse();
     }
 
     @Test
@@ -106,7 +108,7 @@ class QuickListJobsTests {
 
         jobs.run();
 
-        current(recent).withoutErrors();
+        assertThat(current(recent).withoutErrors().<Boolean>read("$.data.quickList.match.played")).isTrue();
         assertThat(current(old).errorCode()).isEqualTo("QUICK_LIST_EXPIRED");
         assertThat(jdbc.sql("SELECT count(*) FROM signup WHERE guest_name = 'Anna' AND match_id NOT IN "
                 + "(SELECT match_id FROM quick_list_match)").query(Long.class).single()).isZero();

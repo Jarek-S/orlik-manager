@@ -115,9 +115,10 @@ class Signup {
         this.status = confirmed ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
     }
 
-    MatchView.SignupView toView(Integer waitlistPosition, Optional<BrowserId> viewer, TeamSide team) {
+    MatchView.SignupView toView(Integer waitlistPosition, Optional<BrowserId> viewer, TeamSide team,
+            boolean selector) {
         return new MatchView.SignupView(id, name, status, waitlistPosition, viewer.map(this::addedBy).orElse(false),
-                team);
+                team, selector);
     }
 
     @Override

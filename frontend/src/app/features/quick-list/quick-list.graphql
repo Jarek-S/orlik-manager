@@ -2,6 +2,7 @@ fragment QuickListFields on QuickList {
   token
   repeatsWeekly
   organizer
+  selector
   match {
     id
     date
@@ -11,6 +12,7 @@ fragment QuickListFields on QuickList {
     signupLimit
     note
     signupsClosed
+    played
     lineupsPublished
     teams {
       side
@@ -23,6 +25,7 @@ fragment QuickListFields on QuickList {
       waitlistPosition
       mine
       team
+      selector
     }
   }
 }
@@ -114,6 +117,22 @@ mutation RenameQuickListTeam($token: String!, $side: TeamSide!, $name: String) {
 
 mutation PublishQuickListLineups($token: String!, $published: Boolean!) {
   publishQuickListLineups(token: $token, published: $published) {
+    ...QuickListFields
+  }
+}
+
+mutation ChooseQuickListSelector($token: String!, $signupId: UUID) {
+  chooseQuickListSelector(token: $token, signupId: $signupId) {
+    ...QuickListFields
+  }
+}
+
+mutation RenewQuickListSelectorLink($token: String!) {
+  renewQuickListSelectorLink(token: $token)
+}
+
+mutation ClaimQuickListSelector($selectorToken: String!) {
+  claimQuickListSelector(selectorToken: $selectorToken) {
     ...QuickListFields
   }
 }
