@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { signedInGuard } from './core/auth/signed-in.guard';
 import { HomePage } from './features/home/home-page';
 
 export const routes: Routes = [
@@ -23,6 +24,16 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/quick-list/claim-quick-list').then((page) => page.ClaimQuickList),
     data: { link: 'selector' },
+  },
+  {
+    path: 'groups/new',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./features/groups/create-group').then((page) => page.CreateGroup),
+  },
+  {
+    path: 'groups/:id',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./features/groups/group-page').then((page) => page.GroupPage),
   },
   {
     path: 'privacy',

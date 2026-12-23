@@ -11,6 +11,40 @@
     "quickListIntro": "Eine Spielliste ohne Konto – die Spieler tragen sich selbst über einen Link ein.",
     "createQuickList": "Spielerliste erstellen"
   },
+  "groups": {
+    "mine": {
+      "title": "Deine Gruppen",
+      "loading": "Wird geladen…",
+      "error": "Deine Gruppen konnten nicht geladen werden.",
+      "empty": "Du gehörst noch zu keiner Gruppe.",
+      "create": "Gruppe gründen"
+    },
+    "create": {
+      "title": "Neue Gruppe",
+      "intro": "Eine Gruppe ist eine feste Truppe: ihre Spieler, Spiele und Teams. Wer sie gründet, wird ihr Inhaber.",
+      "name": "Name der Gruppe",
+      "namePlaceholder": "z. B. Donnerstagsrunde",
+      "nameRequired": "Gib einen Namen ein — mindestens einen Buchstaben.",
+      "ownerName": "Dein Name oder Spitzname in der Gruppe",
+      "ownerNameHint": "So sehen dich die anderen in dieser Gruppe. Er kann in jeder Gruppe anders sein.",
+      "submit": "Gruppe gründen",
+      "creating": "Wird erstellt…"
+    },
+    "page": {
+      "loading": "Gruppe wird geladen…",
+      "error": "Die Gruppe konnte nicht geladen werden.",
+      "back": "Startseite",
+      "myRole": "Deine Rolle: {{role}}",
+      "operator": "Du siehst diese Gruppe als Plattformbetreiber.",
+      "players": "Spieler ({{count}})",
+      "me": "du"
+    },
+    "role": {
+      "OWNER": "Inhaber",
+      "ADMIN": "Admin",
+      "PLAYER": "Spieler"
+    }
+  },
   "quickList": {
     "form": {
       "required": "Fülle dieses Feld aus.",

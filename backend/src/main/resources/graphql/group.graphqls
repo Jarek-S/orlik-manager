@@ -1,0 +1,45 @@
+# Module group: groups of players and their profiles in them. Everything here needs a signed-in user.
+
+extend type Query {
+    "The groups the signed-in user belongs to, in the order they joined them."
+    myGroups: [Group!]!
+    "One group, for its members and the platform operator; NOT_FOUND for anyone else (they may not know it exists)."
+    group(id: UUID!): Group!
+}
+
+extend type Mutation {
+    "A new group; anyone signed in may create one and becomes its owner."
+    createGroup(input: CreateGroupInput!): Group!
+}
+
+input CreateGroupInput {
+    "Up to 60 characters."
+    name: String!
+    "The owner's name or nickname in this group, up to 40 characters: a profile exists only in a group."
+    ownerName: String!
+}
+
+type Group {
+    id: UUID!
+    name: String!
+    "The signed-in user's role; null for a platform operator who is not a member."
+    myRole: GroupRole
+    "In the order they joined."
+    players: [GroupPlayer!]!
+}
+
+enum GroupRole {
+    "Created the group (or took it over); exactly one in a group."
+    OWNER
+    ADMIN
+    PLAYER
+}
+
+"A person's profile in one group."
+type GroupPlayer {
+    id: UUID!
+    displayName: String!
+    role: GroupRole!
+    "The signed-in user's own profile."
+    me: Boolean!
+}

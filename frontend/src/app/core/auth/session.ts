@@ -10,11 +10,17 @@ export class Session {
 
   readonly signedIn = computed(() => this.oidc.authenticated().isAuthenticated);
 
-  /** First name from the identity provider, otherwise the e-mail address. */
-  readonly displayName = computed<string | null>(() => {
-    const user = this.oidc.userData().userData as { given_name?: string; email?: string } | null;
-    return user?.given_name ?? user?.email ?? null;
-  });
+  private readonly user = computed(
+    () => this.oidc.userData().userData as { given_name?: string; email?: string } | null,
+  );
+
+  /** First name from the identity provider. */
+  readonly firstName = computed<string | null>(() => this.user()?.given_name ?? null);
+
+  /** First name, otherwise the e-mail address. */
+  readonly displayName = computed<string | null>(
+    () => this.firstName() ?? this.user()?.email ?? null,
+  );
 
   /** Goes to Keycloak's sign-in page, in the language of the app. */
   signIn(): void {

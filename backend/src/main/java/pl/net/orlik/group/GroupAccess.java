@@ -1,0 +1,39 @@
+package pl.net.orlik.group;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import pl.net.orlik.account.CurrentAccount;
+import pl.net.orlik.common.CommonErrorCode;
+import pl.net.orlik.common.DomainException;
+import pl.net.orlik.group.internal.GroupRepository;
+import pl.net.orlik.group.internal.PlayerRepository;
+
+/** Who may do what in a group — the only place with these rules. */
+@Component
+public class GroupAccess {
+
+    private final GroupRepository groups;
+    private final PlayerRepository players;
+
+    GroupAccess(GroupRepository groups, PlayerRepository players) {
+        this.groups = groups;
+        this.players = players;
+    }
+
+    /**
+     * Lets in members and platform operators. Anyone else gets {@code NOT_FOUND}, the same as for a group that does
+     * not exist: a stranger does not learn that it does.
+     *
+     * @return the account's role; empty for an operator who is not a member
+     */
+    @Transactional(readOnly = true)
+    public Optional<GroupRole> requireView(UUID groupId, CurrentAccount account) {
+        Optional<GroupRole> role = players.findRole(groupId, account.id());
+        if (role.isEmpty() && !(account.operator() && groups.existsById(groupId))) {
+            throw new DomainException(CommonErrorCode.NOT_FOUND);
+        }
+        return role;
+    }
+}

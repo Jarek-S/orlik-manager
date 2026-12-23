@@ -31,8 +31,10 @@ describe('Session', () => {
 
     userData.set({ userData: { given_name: 'Anna', email: 'anna@example.com' }, allUserData: [] });
     expect(session.displayName()).toBe('Anna');
+    expect(session.firstName()).toBe('Anna');
     userData.set({ userData: { email: 'ola@example.com' }, allUserData: [] });
     expect(session.displayName()).toBe('ola@example.com');
+    expect(session.firstName()).toBeNull();
     userData.set({ userData: null, allUserData: [] });
     expect(session.displayName()).toBeNull();
   });

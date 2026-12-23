@@ -1,0 +1,57 @@
+package pl.net.orlik.group.graphql;
+
+import static pl.net.orlik.common.UserText.Kind.LINE;
+import static pl.net.orlik.common.UserText.Kind.NAME;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.MutationMapping;
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import pl.net.orlik.account.CurrentAccount;
+import pl.net.orlik.common.AllowedText;
+import pl.net.orlik.group.internal.GroupView;
+import pl.net.orlik.group.internal.Groups;
+import pl.net.orlik.group.internal.PlayerView;
+
+/** {@code group.graphqls}: groups of the signed-in user. */
+@Controller
+class GroupController {
+
+    private final Groups groups;
+
+    GroupController(Groups groups) {
+        this.groups = groups;
+    }
+
+    record CreateGroupInput(
+            @NotBlank @Size(max = 60) @AllowedText(LINE) String name,
+            @NotBlank @Size(max = 40) @AllowedText(NAME) String ownerName) {
+    }
+
+    @QueryMapping
+    List<GroupView> myGroups(@AuthenticationPrincipal CurrentAccount account) {
+        return groups.mine(account);
+    }
+
+    @QueryMapping
+    GroupView group(@Argument UUID id, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.find(id, account);
+    }
+
+    @MutationMapping
+    GroupView createGroup(@Argument @Valid CreateGroupInput input, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.create(input.name(), input.ownerName(), account);
+    }
+
+    @SchemaMapping(typeName = "Group", field = "players")
+    List<PlayerView> players(GroupView group, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.players(group.id(), account);
+    }
+}

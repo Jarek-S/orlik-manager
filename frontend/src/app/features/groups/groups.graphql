@@ -1,0 +1,27 @@
+query MyGroups {
+  myGroups {
+    id
+    name
+    myRole
+  }
+}
+
+query Group($id: UUID!) {
+  group(id: $id) {
+    id
+    name
+    myRole
+    players {
+      id
+      displayName
+      role
+      me
+    }
+  }
+}
+
+mutation CreateGroup($input: CreateGroupInput!) {
+  createGroup(input: $input) {
+    id
+  }
+}

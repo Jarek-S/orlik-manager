@@ -1,0 +1,110 @@
+package pl.net.orlik.group.internal;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+import org.hibernate.annotations.UuidGenerator;
+import pl.net.orlik.common.UserText;
+import pl.net.orlik.group.GroupRole;
+
+/** A person's profile in one group; someone in three groups has three independent profiles. */
+@Entity
+@Table(name = "player")
+public class Player {
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "group_id", nullable = false, updatable = false)
+    private Group group;
+
+    /** {@code null}: a managed player, somebody without an account whose profile the admins run. */
+    @Column(name = "account_id")
+    private UUID accountId;
+
+    @Column(name = "display_name", nullable = false)
+    private String displayName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false)
+    private GroupRole role;
+
+    @Column(name = "joined_at", nullable = false)
+    private Instant joinedAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "created_by", nullable = false, updatable = false)
+    private UUID createdBy;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Column(name = "updated_by", nullable = false)
+    private UUID updatedBy;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
+    protected Player() {
+    }
+
+    /** The profile of the person who creates the group. */
+    public static Player owner(Group group, UUID accountId, String displayName, Instant now) {
+        Player player = new Player();
+        player.group = group;
+        player.accountId = accountId;
+        player.displayName = UserText.clean(displayName);
+        player.role = GroupRole.OWNER;
+        player.joinedAt = now;
+        player.createdAt = now;
+        player.createdBy = accountId;
+        player.updatedAt = now;
+        player.updatedBy = accountId;
+        return player;
+    }
+
+    UUID getId() {
+        return id;
+    }
+
+    Group getGroup() {
+        return group;
+    }
+
+    String getDisplayName() {
+        return displayName;
+    }
+
+    GroupRole getRole() {
+        return role;
+    }
+
+    boolean belongsTo(UUID accountId) {
+        return accountId.equals(this.accountId);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return this == other || other instanceof Player player && id != null && id.equals(player.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(getId());
+    }
+}

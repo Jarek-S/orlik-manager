@@ -11,6 +11,40 @@
     "quickListIntro": "Lista na mecz bez zakładania konta — gracze dopisują się sami z linku.",
     "createQuickList": "Utwórz listę graczy"
   },
+  "groups": {
+    "mine": {
+      "title": "Twoje grupy",
+      "loading": "Wczytywanie…",
+      "error": "Nie udało się pobrać grup.",
+      "empty": "Nie należysz jeszcze do żadnej grupy.",
+      "create": "Załóż grupę"
+    },
+    "create": {
+      "title": "Nowa grupa",
+      "intro": "Grupa to stała ekipa: jej zawodnicy, mecze i składy. Zakładając ją, zostajesz jej właścicielem.",
+      "name": "Nazwa grupy",
+      "namePlaceholder": "np. Czwartkowa ekipa",
+      "nameRequired": "Wpisz nazwę — co najmniej jedną literę.",
+      "ownerName": "Twoje imię lub pseudonim w grupie",
+      "ownerNameHint": "Tak zobaczą Cię inni w tej grupie. W każdej grupie możesz mieć inne.",
+      "submit": "Załóż grupę",
+      "creating": "Zakładanie…"
+    },
+    "page": {
+      "loading": "Wczytywanie grupy…",
+      "error": "Nie udało się wczytać grupy.",
+      "back": "Strona główna",
+      "myRole": "Twoja rola: {{role}}",
+      "operator": "Przeglądasz tę grupę jako operator platformy.",
+      "players": "Zawodnicy ({{count}})",
+      "me": "Ty"
+    },
+    "role": {
+      "OWNER": "właściciel",
+      "ADMIN": "admin",
+      "PLAYER": "zawodnik"
+    }
+  },
   "quickList": {
     "form": {
       "required": "Uzupełnij to pole.",

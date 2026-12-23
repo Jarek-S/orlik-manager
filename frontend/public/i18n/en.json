@@ -11,6 +11,40 @@
     "quickListIntro": "A match list without an account — players sign up themselves from a link.",
     "createQuickList": "Create a player list"
   },
+  "groups": {
+    "mine": {
+      "title": "Your groups",
+      "loading": "Loading…",
+      "error": "Could not load your groups.",
+      "empty": "You do not belong to any group yet.",
+      "create": "Create a group"
+    },
+    "create": {
+      "title": "New group",
+      "intro": "A group is a regular crew: its players, matches and teams. By creating it you become its owner.",
+      "name": "Group name",
+      "namePlaceholder": "e.g. Thursday crew",
+      "nameRequired": "Enter a name — at least one letter.",
+      "ownerName": "Your name or nickname in the group",
+      "ownerNameHint": "This is how others in this group will see you. It can be different in every group.",
+      "submit": "Create the group",
+      "creating": "Creating…"
+    },
+    "page": {
+      "loading": "Loading the group…",
+      "error": "Could not load the group.",
+      "back": "Start page",
+      "myRole": "Your role: {{role}}",
+      "operator": "You are viewing this group as a platform operator.",
+      "players": "Players ({{count}})",
+      "me": "you"
+    },
+    "role": {
+      "OWNER": "owner",
+      "ADMIN": "admin",
+      "PLAYER": "player"
+    }
+  },
   "quickList": {
     "form": {
       "required": "Fill in this field.",

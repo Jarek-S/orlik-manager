@@ -1,0 +1,61 @@
+<div *transloco="let t; prefix: 'groups'" class="flex justify-center px-4 py-10">
+  <form
+    class="glass-panel flex w-full max-w-md flex-col gap-5 p-6"
+    aria-labelledby="create-group-title"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+  >
+    <div>
+      <h1 id="create-group-title" class="text-2xl font-semibold">{{ t('create.title') }}</h1>
+      <p class="mt-1 text-muted-foreground">{{ t('create.intro') }}</p>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="group-name">{{ t('create.name') }}</label>
+      <input
+        id="group-name"
+        class="form-input"
+        formControlName="name"
+        appAllowedText="line"
+        [maxlength]="maxName"
+        autocomplete="off"
+        [placeholder]="t('create.namePlaceholder')"
+        aria-describedby="group-name-hint"
+        [attr.aria-invalid]="invalid(form.controls.name)"
+      />
+      <span id="group-name-hint" class="text-sm text-destructive">{{
+        invalid(form.controls.name) ? t('create.nameRequired') : ''
+      }}</span>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="group-owner-name">{{ t('create.ownerName') }}</label>
+      <input
+        id="group-owner-name"
+        class="form-input"
+        formControlName="ownerName"
+        appAllowedText="name"
+        [maxlength]="maxOwnerName"
+        autocomplete="nickname"
+        aria-describedby="group-owner-name-hint"
+        [attr.aria-invalid]="invalid(form.controls.ownerName)"
+      />
+      <span
+        id="group-owner-name-hint"
+        class="text-sm"
+        [class]="invalid(form.controls.ownerName) ? 'text-destructive' : 'text-muted-foreground'"
+        >{{
+          invalid(form.controls.ownerName) ? t('create.nameRequired') : t('create.ownerNameHint')
+        }}</span
+      >
+    </div>
+
+    @if (error()) {
+      <app-api-error [error]="error()" />
+    }
+    <button hlmBtn type="submit" class="self-start" [disabled]="saving()">
+      {{ saving() ? t('create.creating') : t('create.submit') }}
+    </button>
+  </form>
+</div>
