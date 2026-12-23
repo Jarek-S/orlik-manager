@@ -1,5 +1,12 @@
-import { EnvironmentProviders, isDevMode } from '@angular/core';
-import { LogLevel, provideAuth, withAppInitializerAuthCheck } from 'angular-auth-oidc-client';
+import {
+  EnvironmentProviders,
+  inject,
+  isDevMode,
+  makeEnvironmentProviders,
+  provideAppInitializer,
+} from '@angular/core';
+import { LogLevel, OidcSecurityService, provideAuth } from 'angular-auth-oidc-client';
+import { catchError, type Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -9,8 +16,8 @@ import { environment } from '../../../environments/environment';
  * URL) or restores the session before the first render.
  */
 export function provideAuthentication(): EnvironmentProviders {
-  return provideAuth(
-    {
+  return makeEnvironmentProviders([
+    provideAuth({
       config: {
         authority: environment.authority,
         clientId: 'orlik-web',
@@ -24,7 +31,25 @@ export function provideAuthentication(): EnvironmentProviders {
         secureRoutes: [environment.apiUrl],
         logLevel: isDevMode() ? LogLevel.Warn : LogLevel.None,
       },
-    },
-    withAppInitializerAuthCheck(),
-  );
+    }),
+    provideAppInitializer(finishSignIn),
+  ]);
+}
+
+/**
+ * A sign-in that cannot be finished must not stop the app from starting: the visitor is simply not signed in. The
+ * usual case is a new account — the link from the e-mail opens in a new tab, which knows nothing about the sign-in
+ * started in the first one.
+ */
+export function finishSignIn(): Observable<unknown> {
+  return inject(OidcSecurityService)
+    .checkAuthMultiple()
+    .pipe(
+      catchError((error: unknown) => {
+        console.warn('Sign-in not finished', error);
+        // The used code out of the address, or reloading the page would fail again
+        history.replaceState(null, '', location.pathname);
+        return of(null);
+      }),
+    );
 }

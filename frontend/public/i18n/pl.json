@@ -252,6 +252,31 @@
     "en": "English",
     "de": "Deutsch"
   },
+  "footer": {
+    "privacy": "Polityka prywatności",
+    "terms": "Regulamin",
+    "contact": "Kontakt"
+  },
+  "menu": {
+    "label": "Menu",
+    "account": "Konto",
+    "groups": "Grupy",
+    "quickList": "Lista bez grupy"
+  },
+  "invitation": {
+    "loading": "Wczytywanie zaproszenia…",
+    "failed": "Zaproszenie nie działa",
+    "home": "Strona główna",
+    "title": "Zaproszenie do grupy",
+    "signInHint": "Aby dołączyć, zaloguj się albo załóż konto — wystarczy adres e-mail. Potem wrócisz na tę stronę.",
+    "signIn": "Zaloguj się lub załóż konto",
+    "name": "Twoje imię lub pseudonim w grupie",
+    "nameHint": "Tak zobaczą Cię inni w tej grupie.",
+    "nameRequired": "Wpisz imię lub pseudonim — co najmniej jedną literę.",
+    "join": "Dołącz",
+    "joining": "Dołączanie…",
+    "account": "Dołączasz z konta {{account}}."
+  },
   "errors": {
     "INVALID_REQUEST": "Aplikacja wysłała niepoprawne zapytanie. Odśwież stronę; jeśli to nie pomoże, zgłoś błąd.",
     "INVALID_INPUT": "Niektóre wartości są niepoprawne. Popraw je i spróbuj ponownie.",
@@ -280,16 +305,5 @@
     "INVITATION_INVALID": "To zaproszenie jest nieważne albo zostało już użyte. Poproś o nowy link.",
     "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
     "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie."
-  },
-  "footer": {
-    "privacy": "Polityka prywatności",
-    "terms": "Regulamin",
-    "contact": "Kontakt"
-  },
-  "menu": {
-    "label": "Menu",
-    "account": "Konto",
-    "groups": "Grupy",
-    "quickList": "Lista bez grupy"
   }
 }

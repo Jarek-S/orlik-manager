@@ -1,0 +1,11 @@
+query Invitation($token: String!) {
+  invitation(token: $token) {
+    groupName
+    playerName
+    myGroupId
+  }
+}
+
+mutation AcceptInvitation($token: String!, $displayName: String!) {
+  acceptInvitation(token: $token, displayName: $displayName)
+}

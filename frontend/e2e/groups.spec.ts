@@ -51,11 +51,19 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   ).toBeVisible();
 });
 
-test("sends a visitor from a group's page to the start page", async ({ page }) => {
-  await page.goto('/groups/0193a0b4-7c3e-7d2a-9f1e-3b5c6d7e8f90');
+test("sends a visitor from a group's page to the start page and, once signed in, back", async ({
+  page,
+}) => {
+  const group = '/groups/0193a0b4-7c3e-7d2a-9f1e-3b5c6d7e8f90';
+  await page.goto(group);
 
   await expect(page).toHaveURL('http://localhost:4200/');
   await expect(page.getByTestId('auth')).toHaveText('Zaloguj się');
+  await page.getByTestId('auth').click();
+  await page.locator('#username').fill(anna.email);
+  await page.locator('#password').fill(anna.password);
+  await page.locator('#kc-login').click();
+  await expect(page).toHaveURL(`http://localhost:4200${group}`);
 });
 
 /** The panel ends above the footer, the page does not scroll and the last item is reached inside the list. */

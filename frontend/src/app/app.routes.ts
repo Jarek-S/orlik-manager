@@ -1,9 +1,10 @@
 import { Routes } from '@angular/router';
+import { returnGuard } from './core/auth/return-path';
 import { signedInGuard } from './core/auth/signed-in.guard';
 import { HomePage } from './features/home/home-page';
 
 export const routes: Routes = [
-  { path: '', component: HomePage },
+  { path: '', pathMatch: 'full', component: HomePage, canActivate: [returnGuard] },
   {
     path: 'new',
     loadComponent: () =>
@@ -39,6 +40,11 @@ export const routes: Routes = [
     path: 'groups/:id',
     canActivate: [signedInGuard],
     loadComponent: () => import('./features/groups/group-page').then((page) => page.GroupPage),
+  },
+  {
+    path: 'invite/:token',
+    loadComponent: () =>
+      import('./features/invitation/invitation-page').then((page) => page.InvitationPage),
   },
   {
     path: 'privacy',

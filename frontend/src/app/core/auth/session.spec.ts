@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { of } from 'rxjs';
@@ -17,9 +18,14 @@ describe('Session', () => {
     logoffAndRevokeTokens: vi.fn(() => of(null)),
   };
 
+  const router = { url: '/' };
+
   beforeEach(() => {
+    localStorage.clear();
+    router.url = '/';
     TestBed.configureTestingModule({
       providers: [
+        { provide: Router, useValue: router },
         { provide: OidcSecurityService, useValue: oidc },
         { provide: TranslocoService, useValue: { getActiveLang: () => 'de' } },
       ],
@@ -43,6 +49,15 @@ describe('Session', () => {
     TestBed.inject(Session).signIn();
 
     expect(oidc.authorize).toHaveBeenCalledWith(undefined, { customParams: { ui_locales: 'de' } });
+  });
+
+  it('remembers the open page to come back to, except the start page', () => {
+    TestBed.inject(Session).signIn();
+    expect(localStorage.getItem('orlik.return')).toBeNull();
+
+    router.url = '/invite/abc';
+    TestBed.inject(Session).signIn();
+    expect(localStorage.getItem('orlik.return')).toContain('/invite/abc');
   });
 
   it('signs out in Keycloak too', () => {

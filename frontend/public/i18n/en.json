@@ -252,6 +252,31 @@
     "en": "English",
     "de": "Deutsch"
   },
+  "footer": {
+    "privacy": "Privacy policy",
+    "terms": "Terms of service",
+    "contact": "Contact"
+  },
+  "menu": {
+    "label": "Menu",
+    "account": "Account",
+    "groups": "Groups",
+    "quickList": "List without a group"
+  },
+  "invitation": {
+    "loading": "Loading the invitation…",
+    "failed": "This invitation does not work",
+    "home": "Start page",
+    "title": "Invitation to the group",
+    "signInHint": "To join, sign in or create an account — an e-mail address is enough. Then you will come back to this page.",
+    "signIn": "Sign in or create an account",
+    "name": "Your name or nickname in the group",
+    "nameHint": "This is how others in this group will see you.",
+    "nameRequired": "Enter a name or nickname — at least one letter.",
+    "join": "Join",
+    "joining": "Joining…",
+    "account": "You are joining with the account {{account}}."
+  },
   "errors": {
     "INVALID_REQUEST": "The app sent an invalid request. Reload the page; if that does not help, report the problem.",
     "INVALID_INPUT": "Some values are not valid. Correct them and try again.",
@@ -280,16 +305,5 @@
     "INVITATION_INVALID": "This invitation is not valid or has already been used. Ask for a new link.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",
     "UNKNOWN": "Something went wrong. Try again."
-  },
-  "footer": {
-    "privacy": "Privacy policy",
-    "terms": "Terms of service",
-    "contact": "Contact"
-  },
-  "menu": {
-    "label": "Menu",
-    "account": "Account",
-    "groups": "Groups",
-    "quickList": "List without a group"
   }
 }

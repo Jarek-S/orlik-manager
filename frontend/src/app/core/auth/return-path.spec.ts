@@ -1,0 +1,68 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { rememberReturn, returnGuard } from './return-path';
+import { Session } from './session';
+
+@Component({ template: '' })
+class Page {}
+
+describe('returnGuard', () => {
+  const signedIn = signal(false);
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '', pathMatch: 'full', component: Page, canActivate: [returnGuard] },
+          { path: '**', component: Page },
+        ]),
+        { provide: Session, useValue: { signedIn } },
+      ],
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.clear();
+  });
+
+  async function start(): Promise<string> {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/elsewhere');
+    await router.navigateByUrl('/');
+    return router.url;
+  }
+
+  it.each([
+    [true, '/groups/1', '/groups/1'],
+    [true, '/invite/abc', '/invite/abc'],
+    [false, '/invite/abc', '/invite/abc'],
+    [false, '/groups/1', '/'],
+    [true, '//evil.example', '/'],
+    [true, 'https://evil.example', '/'],
+  ])('signed in = %s, remembered %s: ends at %s', async (value, path, url) => {
+    signedIn.set(value);
+    rememberReturn(path);
+
+    expect(await start()).toBe(url);
+  });
+
+  it('goes back only once', async () => {
+    signedIn.set(true);
+    rememberReturn('/groups/1');
+
+    expect(await start()).toBe('/groups/1');
+    expect(await start()).toBe('/');
+  });
+
+  it('forgets after a day', async () => {
+    signedIn.set(true);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    rememberReturn('/groups/1');
+    vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000 + 1);
+
+    expect(await start()).toBe('/');
+  });
+});

@@ -252,6 +252,31 @@
     "en": "English",
     "de": "Deutsch"
   },
+  "footer": {
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen",
+    "contact": "Kontakt"
+  },
+  "menu": {
+    "label": "Menü",
+    "account": "Konto",
+    "groups": "Gruppen",
+    "quickList": "Liste ohne Gruppe"
+  },
+  "invitation": {
+    "loading": "Einladung wird geladen…",
+    "failed": "Diese Einladung funktioniert nicht",
+    "home": "Startseite",
+    "title": "Einladung in die Gruppe",
+    "signInHint": "Um beizutreten, melde dich an oder erstelle ein Konto – eine E-Mail-Adresse genügt. Danach kommst du auf diese Seite zurück.",
+    "signIn": "Anmelden oder Konto erstellen",
+    "name": "Dein Name oder Spitzname in der Gruppe",
+    "nameHint": "So sehen dich die anderen in dieser Gruppe.",
+    "nameRequired": "Gib einen Namen oder Spitznamen ein – mindestens einen Buchstaben.",
+    "join": "Beitreten",
+    "joining": "Beitritt läuft…",
+    "account": "Du trittst mit dem Konto {{account}} bei."
+  },
   "errors": {
     "INVALID_REQUEST": "Die App hat eine ungültige Anfrage gesendet. Lade die Seite neu; wenn das nicht hilft, melde den Fehler.",
     "INVALID_INPUT": "Einige Werte sind ungültig. Korrigiere sie und versuche es erneut.",
@@ -280,16 +305,5 @@
     "INVITATION_INVALID": "Diese Einladung ist ungültig oder wurde schon benutzt. Bitte um einen neuen Link.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."
-  },
-  "footer": {
-    "privacy": "Datenschutz",
-    "terms": "Nutzungsbedingungen",
-    "contact": "Kontakt"
-  },
-  "menu": {
-    "label": "Menü",
-    "account": "Konto",
-    "groups": "Gruppen",
-    "quickList": "Liste ohne Gruppe"
   }
 }
