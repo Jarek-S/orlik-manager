@@ -23,6 +23,7 @@
     "starttls": "${SMTP_STARTTLS:false}",
     "ssl": "${SMTP_SSL:false}"
   },
+  "loginTheme": "orlik",
   "internationalizationEnabled": true,
   "supportedLocales": ["pl", "en", "de"],
   "defaultLocale": "pl",

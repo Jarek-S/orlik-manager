@@ -20,6 +20,8 @@ public class KeycloakTestConfiguration {
 
     public static final String WEB_URL = "http://localhost:4200";
     private static final Path IMPORT = Path.of("../docker/keycloak/import");
+    /** The look of the sign-in pages (the realm's {@code loginTheme}); its templates are ours to break. */
+    private static final Path THEME = Path.of("../docker/keycloak/themes/orlik");
 
     @Bean(destroyMethod = "close")
     Network keycloakNetwork() {
@@ -48,7 +50,7 @@ public class KeycloakTestConfiguration {
             }
             keycloak.withCopyFileToContainer(MountableFile.forHostPath(source), "/opt/keycloak/data/import/" + file);
         }
-        return keycloak;
+        return keycloak.withCopyFileToContainer(MountableFile.forHostPath(THEME), "/opt/keycloak/themes/orlik");
     }
 
     @Bean

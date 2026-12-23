@@ -28,4 +28,17 @@ test('keeps the language picked in the switcher, also on the sign-in page', asyn
   await expect(page).toHaveURL(/localhost:8080\/realms\/orlik\/.*ui_locales=en/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#kc-login')).toHaveText(/sign in/i);
+
+  // Keycloak's page in the application's look (docker/keycloak/themes/orlik): its languages and the way back
+  await page
+    .getByRole('navigation', { name: 'Language' })
+    .getByRole('link', { name: 'DE' })
+    .click();
+  await expect(page.locator('#kc-login')).toHaveText('Anmelden');
+  await expect(page.getByRole('link', { name: 'Datenschutz' })).toHaveAttribute(
+    'href',
+    'http://localhost:4200/privacy',
+  );
+  await page.getByRole('link', { name: 'Orlik Manager' }).click();
+  await expect(page).toHaveURL('http://localhost:4200/');
 });

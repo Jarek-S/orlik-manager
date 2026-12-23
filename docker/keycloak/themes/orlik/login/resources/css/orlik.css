@@ -1,0 +1,323 @@
+/*
+ * The application's look (frontend/src/styles.css, frontend/src/app/app.html) on Keycloak's pages. The images, the
+ * icons and Barlow are copies from frontend/: when they or the colors change there, change them here too.
+ */
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/barlow-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/barlow-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/barlow-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/barlow-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+
+html.pf-v5-theme-dark {
+  color-scheme: dark;
+
+  --navy-950: #061430;
+  --navy-900: #0b2663;
+  --stadium-accent: #7fc0ff;
+  --muted-foreground: rgb(214 228 255 / 72%);
+  --border: rgb(170 205 255 / 28%);
+  --destructive: #ff8a80;
+
+  /* PatternFly's variables, from which its components take most of the look */
+  --pf-v5-global--FontFamily--text: 'Barlow', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+  --pf-v5-global--FontWeight--normal: 400;
+  --pf-v5-global--FontWeight--semi-bold: 600;
+  --pf-v5-global--FontWeight--bold: 600;
+  --pf-v5-global--Color--100: #fff;
+  --pf-v5-global--Color--200: var(--muted-foreground);
+  --pf-v5-global--BackgroundColor--100: transparent;
+  --pf-v5-global--BorderColor--100: var(--border);
+  --pf-v5-global--BorderColor--300: var(--border);
+  --pf-v5-global--link--Color: var(--stadium-accent);
+  --pf-v5-global--link--Color--hover: #fff;
+  --pf-v5-global--primary-color--100: var(--stadium-accent);
+  --pf-v5-global--danger-color--100: var(--destructive);
+  --pf-v5-global--danger-color--200: var(--destructive);
+}
+
+/* The night stadium, a fixed layer as in the application */
+.login-pf body {
+  height: auto;
+  background: var(--navy-950);
+  color: #fff;
+}
+.login-pf body::before {
+  --stadium-tint: linear-gradient(
+    180deg,
+    rgb(6 22 64 / 92%) 0%,
+    rgb(10 44 120 / 70%) 45%,
+    rgb(6 22 64 / 85%) 100%
+  );
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--stadium-tint),
+    url('../img/stadium-night-1280.webp') center / cover no-repeat;
+}
+@media (min-width: 1281px), (min-width: 641px) and (min-resolution: 2dppx) {
+  .login-pf body::before {
+    background-image: var(--stadium-tint), url('../img/stadium-night-1920.webp');
+  }
+}
+
+/* Replaced by the bar in footer.ftl */
+#kc-header,
+.pf-v5-c-login__main-header-utilities {
+  display: none;
+}
+
+/*
+ * The page: top bar, the panel, footer. All of it is inside Keycloak's <main>, so <main> is the grid, and the glass
+ * panel is drawn behind the two cells of the form (title and body) by a pseudo-element.
+ */
+.pf-v5-c-login,
+.pf-v5-c-login__container {
+  display: block;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+.pf-v5-c-login__main {
+  display: grid;
+  /* minmax(0, …): the bar and the footer must not widen the side columns at the panel's cost */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 30rem) minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+}
+.pf-v5-c-login__main::before {
+  content: '';
+  grid-area: 2 / 2 / 4 / 3;
+  margin: 2.5rem 1rem;
+  background: rgb(130 180 255 / 10%);
+  border: 1px solid rgb(170 205 255 / 45%);
+  border-radius: 1.5rem;
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 30px 90px rgb(0 8 30 / 50%),
+    inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+/* Above the glass (backdrop-filter makes it a layer of its own) */
+.pf-v5-c-login__main-header,
+.pf-v5-c-login__main-body {
+  position: relative;
+  z-index: 1;
+}
+.pf-v5-c-login__main > .pf-v5-c-login__main-header {
+  display: block;
+  grid-area: 2 / 2;
+  padding: 4rem 2.5rem 0;
+  border: 0;
+}
+.pf-v5-c-login__main > .pf-v5-c-login__main-body {
+  grid-area: 3 / 2;
+  min-width: 0;
+  padding: 1.25rem 2.5rem 4rem;
+}
+.pf-v5-c-login__main > .pf-v5-c-login__main-footer {
+  display: contents;
+}
+#kc-page-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.33;
+}
+
+.orlik-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  grid-area: 1 / 1 / 2 / 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.8125rem;
+  padding: 0.75rem 1.5rem;
+  background: rgb(11 38 99 / 70%);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+.orlik-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+.orlik-brand:hover {
+  color: #fff;
+  text-decoration: none;
+}
+.orlik-languages {
+  display: flex;
+  gap: 0.25rem;
+}
+.orlik-languages a {
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: 0.625rem;
+  color: #fff;
+  font-size: 0.875rem;
+}
+.orlik-languages a:hover {
+  background: rgb(130 180 255 / 12%);
+  text-decoration: none;
+}
+.orlik-languages a[aria-current] {
+  background: rgb(130 180 255 / 18%);
+}
+.orlik-footer {
+  grid-area: 5 / 1 / 6 / 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem 1.5rem;
+  background: rgb(11 38 99 / 70%);
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.orlik-footer a {
+  color: inherit;
+}
+.orlik-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.orlik-footer .orlik-contact {
+  text-decoration: underline;
+}
+
+/* Fields: the application's `form-input` */
+.pf-v5-c-form {
+  --pf-v5-c-form--GridGap: 1.25rem;
+}
+.pf-v5-c-form__label-text {
+  font-size: 1rem;
+  font-weight: 400;
+}
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--before--BorderWidth: 0;
+  --pf-v5-c-form-control--after--BorderBottomWidth: 0;
+  overflow: hidden;
+  background: rgb(6 20 48 / 60%);
+  border: 1px solid rgb(170 205 255 / 22%);
+  border-radius: 0.625rem;
+}
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  border: 0 !important;
+}
+.pf-v5-c-form-control > :is(input, select, textarea) {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  color: #fff;
+  font-size: 1rem;
+  outline: none;
+}
+/* The browser's own background of a filled-in password manager field would hide the navy */
+.pf-v5-c-form-control > input:autofill {
+  -webkit-text-fill-color: #fff;
+  box-shadow: inset 0 0 0 100px var(--navy-950);
+}
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--stadium-accent);
+  outline: 2px solid rgb(127 192 255 / 50%);
+}
+.pf-v5-c-form-control.pf-m-error {
+  border-color: var(--destructive);
+}
+.pf-v5-c-helper-text__item-text.pf-m-error,
+.pf-v5-c-form__label-required,
+.pf-v5-c-form-control.pf-m-error .pf-v5-c-form-control__icon {
+  color: var(--destructive);
+}
+.pf-v5-c-input-group {
+  gap: 0.5rem;
+}
+.login-pf .pf-v5-c-input-group__item {
+  border: 0;
+}
+.pf-v5-c-check__input {
+  accent-color: var(--stadium-accent);
+}
+
+/* "* Required fields" above a form */
+.pf-v5-c-login__main-body > div:has(> .subtitle) {
+  margin-bottom: 1rem;
+}
+
+/* Buttons: the application's default and outline ones */
+.pf-v5-c-button {
+  --pf-v5-c-button--BorderRadius: 0.625rem;
+  --pf-v5-c-button--m-control--BorderRadius: 0.625rem;
+}
+.pf-v5-c-button,
+.pf-v5-c-button::after {
+  border-radius: 0.625rem !important;
+}
+.pf-v5-c-button.pf-m-primary {
+  background: var(--stadium-accent);
+  color: var(--navy-950);
+}
+.pf-v5-c-button.pf-m-primary:hover {
+  background: rgb(127 192 255 / 80%);
+}
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary, .pf-m-control) {
+  background: rgb(170 205 255 / 7%);
+  color: #fff;
+}
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary, .pf-m-control):hover {
+  background: rgb(170 205 255 / 11%);
+}
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary, .pf-m-control)::after {
+  border: 1px solid rgb(170 205 255 / 22%) !important;
+}
+.pf-v5-c-button:focus-visible,
+.login-pf a:focus-visible {
+  outline: 3px solid rgb(127 192 255 / 50%);
+}
+
+/* Messages above the form */
+.pf-v5-c-alert.pf-m-inline {
+  background: rgb(130 180 255 / 12%);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
