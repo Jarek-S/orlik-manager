@@ -45,7 +45,7 @@ class KeycloakRegistrationTests {
         KeycloakLogin login = new KeycloakLogin(KeycloakTestConfiguration.realmUrl(keycloak));
 
         String token = login.registerAndVerify("orlik-web", KeycloakTestConfiguration.WEB_URL + "/",
-                new Registration("ola@example.com", "Ola", "Nowak", "long-enough-password"),
+                new Registration("ola@example.com", "long-enough-password"),
                 email -> mailpit.awaitLink(email, VERIFICATION_LINK));
 
         graphQl.mutate().header(HttpHeaders.AUTHORIZATION, "Bearer " + token).build()

@@ -7,7 +7,7 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   const name = `Ekipa E2E ${Date.now()}`;
 
   await page.getByRole('link', { name: 'Załóż grupę' }).click();
-  await expect(page.getByLabel('Twoje imię lub pseudonim w grupie')).toHaveValue('Anna');
+  await expect(page.getByLabel('Twoje imię lub pseudonim w grupie')).toHaveValue('');
   await page.getByLabel('Nazwa grupy').fill(name);
   await page.getByLabel('Twoje imię lub pseudonim w grupie').fill('Ania');
   await page.getByRole('button', { name: 'Załóż grupę' }).click();

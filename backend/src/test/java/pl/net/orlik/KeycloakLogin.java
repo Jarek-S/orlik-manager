@@ -46,7 +46,7 @@ public final class KeycloakLogin {
     }
 
     /**
-     * Registers a new user the way Keycloak 26.8 asks for it: the registration form (e-mail and name, no password),
+     * Registers a new user the way Keycloak 26.8 asks for it: the registration form (only the e-mail, no password),
      * the link from the verification e-mail (opened in the same browser session, as a user would), then the new
      * password. Returns the access token.
      *
@@ -59,9 +59,7 @@ public final class KeycloakLogin {
         HttpResponse<String> registrationPage = browser.get(URI.create(realmUrl
                 + "/protocol/openid-connect/registrations?" + authorizationParameters(clientId, redirectUri, verifier)));
         HttpResponse<String> afterRegistration = browser.post(formAction(registrationPage, "kc-register-form"),
-                Map.of("email", registration.email(),
-                        "firstName", registration.firstName(),
-                        "lastName", registration.lastName()));
+                Map.of("email", registration.email()));
         // Expected: Keycloak's "verify your e-mail" page (required action), which sends the e-mail - not the app
         HttpResponse<String> verifyEmailPage = followWithinKeycloak(browser, afterRegistration, redirectUri);
         if (verifyEmailPage.statusCode() != 200) {
@@ -89,7 +87,7 @@ public final class KeycloakLogin {
     }
 
     /** What a user types into Keycloak's registration form. */
-    public record Registration(String email, String firstName, String lastName, String password) {
+    public record Registration(String email, String password) {
     }
 
     private static String authorizationParameters(String clientId, String redirectUri, String verifier) {

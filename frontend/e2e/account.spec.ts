@@ -9,7 +9,7 @@ test('signs in through Keycloak, shows the account from the API and signs out', 
   const account = page.getByRole('region', { name: 'Twoje konto' });
   await expect(account.getByTestId('email')).toContainText(anna.email);
   await expect(account).toContainText('(potwierdzony)');
-  await expect(page.getByRole('banner')).toContainText('Zalogowano jako Anna');
+  await expect(page.getByRole('banner')).toContainText(`Zalogowano jako ${anna.email}`);
 
   await page.getByTestId('auth').click();
   await expect(page.getByTestId('auth')).toHaveText('Zaloguj się');
@@ -41,4 +41,14 @@ test('keeps the language picked in the switcher, also on the sign-in page', asyn
   );
   await page.getByRole('link', { name: 'Orlik Manager' }).click();
   await expect(page).toHaveURL('http://localhost:4200/');
+});
+
+test('asks a new user only for an e-mail address', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('auth').click();
+  await page.getByRole('link', { name: 'Zarejestruj się' }).click();
+
+  const form = page.locator('#kc-register-form');
+  await expect(form.getByRole('textbox')).toHaveCount(1);
+  await expect(form.getByRole('textbox', { name: /e-mail/i })).toBeVisible();
 });

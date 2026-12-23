@@ -2,21 +2,17 @@
   "realm": "orlik",
   "users": [
     {
-      "username": "anna",
+      "username": "anna@example.com",
       "email": "anna@example.com",
       "emailVerified": true,
-      "firstName": "Anna",
-      "lastName": "Test",
       "enabled": true,
       "realmRoles": ["default-roles-orlik"],
       "credentials": [{ "type": "password", "value": "anna-orlik-dev", "temporary": false }]
     },
     {
-      "username": "jan",
+      "username": "jan@example.com",
       "email": "jan@example.com",
       "emailVerified": true,
-      "firstName": "Jan",
-      "lastName": "Test",
       "enabled": true,
       "realmRoles": ["default-roles-orlik"],
       "credentials": [{ "type": "password", "value": "jan-orlik-dev", "temporary": false }]
