@@ -275,7 +275,9 @@
     "NO_SELECTOR": "Wähle zuerst, wer die Teams einteilt.",
     "SELECTOR_LINK_INVALID": "Dieser Link zum Einteilen ist ungültig, wurde durch einen neuen ersetzt oder gehört zu einem früheren Termin.",
     "GROUP_FULL": "Die Gruppe ist voll – sie kann höchstens {{max}} Spieler haben.",
-    "PLAYER_HAS_ACCOUNT": "Dieser Spieler hat ein Konto und kann so nicht entfernt werden.",
+    "PLAYER_HAS_ACCOUNT": "Das geht nur mit einem Spieler, der in dieser Gruppe noch kein Konto hat.",
+    "ALREADY_IN_GROUP": "Du gehörst schon zu dieser Gruppe.",
+    "INVITATION_INVALID": "Diese Einladung ist ungültig oder wurde schon benutzt. Bitte um einen neuen Link.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."
   },

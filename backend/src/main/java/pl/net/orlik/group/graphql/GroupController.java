@@ -74,6 +74,11 @@ class GroupController {
         return groups.removePlayer(playerId, account);
     }
 
+    @MutationMapping
+    GroupView detachPlayerAccount(@Argument UUID playerId, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.detachAccount(playerId, account);
+    }
+
     @SchemaMapping(typeName = "Group", field = "players")
     List<PlayerView> players(GroupView group, @AuthenticationPrincipal CurrentAccount account) {
         return groups.players(group.id(), account);

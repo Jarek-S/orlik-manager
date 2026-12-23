@@ -1,0 +1,36 @@
+# Module invitation: links with which one person each joins a group, taking over a profile prepared for them.
+
+extend type Query {
+    "What an invitation link leads to. Without signing in only the group's name. INVITATION_INVALID for a wrong, used, replaced, revoked or expired link."
+    invitation(token: String!): InvitationPreview! @anonymous
+    "Links waiting to be used (also expired ones), for the group's owner and admins."
+    groupInvitations(groupId: UUID!): [PlayerInvitation!]!
+}
+
+extend type Mutation {
+    "The owner or an admin invites a player without an account; the player's previous link stops working. PLAYER_HAS_ACCOUNT for anybody else."
+    invitePlayer(playerId: UUID!): CreatedInvitation!
+    "The owner or an admin takes the player's link back; nothing happens when there is none."
+    revokeInvitation(playerId: UUID!): Boolean!
+    "The signed-in user takes over the profile and becomes a member. ALREADY_IN_GROUP (the link stays valid) for a member. Returns the group's id."
+    acceptInvitation(token: String!, displayName: String!): UUID!
+}
+
+type InvitationPreview {
+    groupName: String!
+    "The name the player was added under, to accept or correct; null without signing in."
+    playerName: String
+    "The group's id when the signed-in user already belongs to it, also after using this very link."
+    myGroupId: UUID
+}
+
+type PlayerInvitation {
+    playerId: UUID!
+    expiresAt: DateTime!
+}
+
+type CreatedInvitation {
+    "The secret part of the link, shown only here."
+    token: String!
+    invitation: PlayerInvitation!
+}

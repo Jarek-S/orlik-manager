@@ -49,6 +49,9 @@ describe('translations', () => {
       // group.GroupErrorCode
       'GROUP_FULL',
       'PLAYER_HAS_ACCOUNT',
+      'ALREADY_IN_GROUP',
+      // invitation.InvitationErrorCode
+      'INVITATION_INVALID',
     ];
 
     // UNAUTHENTICATED is both: the backend's code for a field that needs signing in, the frontend's for HTTP 401

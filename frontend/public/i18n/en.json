@@ -275,7 +275,9 @@
     "NO_SELECTOR": "First choose who picks the teams.",
     "SELECTOR_LINK_INVALID": "This selector link is invalid, has been replaced by a new one, or belongs to an earlier date.",
     "GROUP_FULL": "The group is full — it can have at most {{max}} players.",
-    "PLAYER_HAS_ACCOUNT": "This player has an account and cannot be removed this way.",
+    "PLAYER_HAS_ACCOUNT": "This is possible only with a player who has no account in this group yet.",
+    "ALREADY_IN_GROUP": "You already belong to this group.",
+    "INVITATION_INVALID": "This invitation is not valid or has already been used. Ask for a new link.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",
     "UNKNOWN": "Something went wrong. Try again."
   },

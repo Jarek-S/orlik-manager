@@ -7,8 +7,10 @@ public enum GroupErrorCode implements ErrorCode {
 
     /** The group has as many players as it may; parameter {@code max}. */
     GROUP_FULL(ErrorCategory.LIMITED),
-    /** Only a player without an account can be removed: the profile of somebody with one is theirs. */
-    PLAYER_HAS_ACCOUNT(ErrorCategory.CONFLICT);
+    /** Possible only with a player without an account (removing, inviting): this profile is already somebody's. */
+    PLAYER_HAS_ACCOUNT(ErrorCategory.CONFLICT),
+    /** The account already has a profile in the group and cannot take over another one. */
+    ALREADY_IN_GROUP(ErrorCategory.CONFLICT);
 
     private final ErrorCategory category;
 

@@ -51,11 +51,11 @@ public class Group {
         this.updatedBy = createdBy;
     }
 
-    UUID getId() {
+    public UUID getId() {
         return id;
     }
 
-    String getName() {
+    public String getName() {
         return name;
     }
 

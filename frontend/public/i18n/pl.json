@@ -275,7 +275,9 @@
     "NO_SELECTOR": "Najpierw wybierz, kto ma wybierać składy.",
     "SELECTOR_LINK_INVALID": "Ten link wybierającego jest nieprawidłowy, został zastąpiony nowym albo dotyczy wcześniejszego terminu.",
     "GROUP_FULL": "Grupa jest pełna — może mieć najwyżej {{max}} zawodników.",
-    "PLAYER_HAS_ACCOUNT": "Ten zawodnik ma konto — nie można go w ten sposób usunąć.",
+    "PLAYER_HAS_ACCOUNT": "Tak można tylko z zawodnikiem, który nie ma jeszcze konta w tej grupie.",
+    "ALREADY_IN_GROUP": "Należysz już do tej grupy.",
+    "INVITATION_INVALID": "To zaproszenie jest nieważne albo zostało już użyte. Poproś o nowy link.",
     "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
     "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie."
   },

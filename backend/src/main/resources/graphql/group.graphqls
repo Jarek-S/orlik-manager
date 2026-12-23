@@ -16,6 +16,8 @@ extend type Mutation {
     updatePlayer(playerId: UUID!, input: PlayerInput!): Group!
     "The owner or an admin removes a player without an account; PLAYER_HAS_ACCOUNT for anybody else."
     removePlayer(playerId: UUID!): Group!
+    "Undoes joining by the wrong person: the profile stays, without an account, and they lose access to the group. The owner detaches admins and players, an admin only players; nobody the owner (ACCESS_DENIED)."
+    detachPlayerAccount(playerId: UUID!): Group!
 }
 
 input PlayerInput {

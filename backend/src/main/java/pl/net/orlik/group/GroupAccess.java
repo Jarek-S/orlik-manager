@@ -47,4 +47,17 @@ public class GroupAccess {
             throw new DomainException(CommonErrorCode.ACCESS_DENIED);
         }
     }
+
+    /**
+     * Lets in whoever may take a person with the role {@code target} out of the group: the owner — admins and
+     * players, an admin — only players. Nobody takes out the owner, who hands the group over first.
+     */
+    @Transactional(readOnly = true)
+    public void requireTakeOut(UUID groupId, GroupRole target, CurrentAccount account) {
+        requireManage(groupId, account);
+        GroupRole role = requireView(groupId, account).orElseThrow();
+        if (target == GroupRole.OWNER || target == GroupRole.ADMIN && role != GroupRole.OWNER) {
+            throw new DomainException(CommonErrorCode.ACCESS_DENIED);
+        }
+    }
 }

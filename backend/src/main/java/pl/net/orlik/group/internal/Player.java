@@ -99,15 +99,31 @@ public class Player {
         this.updatedBy = changedBy;
     }
 
+    /** Somebody invited makes the profile their own. */
+    public void claim(UUID accountId, String displayName, Instant now) {
+        this.accountId = accountId;
+        this.displayName = UserText.clean(displayName);
+        this.updatedAt = now;
+        this.updatedBy = accountId;
+    }
+
+    /** Back to a player without an account; whoever had it loses access to the group and any role in it. */
+    void detachAccount(UUID changedBy, Instant now) {
+        this.accountId = null;
+        this.role = GroupRole.PLAYER;
+        this.updatedAt = now;
+        this.updatedBy = changedBy;
+    }
+
     UUID getId() {
         return id;
     }
 
-    Group getGroup() {
+    public Group getGroup() {
         return group;
     }
 
-    String getDisplayName() {
+    public String getDisplayName() {
         return displayName;
     }
 
@@ -119,7 +135,7 @@ public class Player {
         return role;
     }
 
-    boolean hasAccount() {
+    public boolean hasAccount() {
         return accountId != null;
     }
 

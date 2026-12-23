@@ -95,6 +95,20 @@ public class Groups {
         return find(player.getGroup().getId(), account);
     }
 
+    /**
+     * Undoes joining by the wrong person: the profile stays on the list, without an account, and they lose access to
+     * the group. Who may do it: {@link GroupAccess#requireTakeOut}. Nothing changes for a player without an account.
+     */
+    public GroupView detachAccount(UUID playerId, CurrentAccount account) {
+        Player player = managedBy(account, playerId);
+        UUID groupId = player.getGroup().getId();
+        access.requireTakeOut(groupId, player.getRole(), account);
+        if (player.hasAccount()) {
+            player.detachAccount(account.id(), Instant.now(clock));
+        }
+        return find(groupId, account);
+    }
+
     /** The player, if the account runs their group; a stranger gets the same answer as for one who does not exist. */
     private Player managedBy(CurrentAccount account, UUID playerId) {
         Player player = players.findById(playerId)
