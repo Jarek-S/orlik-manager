@@ -43,6 +43,26 @@
       "OWNER": "Inhaber",
       "ADMIN": "Admin",
       "PLAYER": "Spieler"
+    },
+    "player": {
+      "add": "Spieler hinzufügen",
+      "edit": "Bearbeiten: {{name}}",
+      "editTitle": "Bearbeitung: {{name}}",
+      "name": "Name oder Spitzname",
+      "number": "Nummer",
+      "nameRequired": "Gib einen Namen oder Spitznamen ein – mindestens einen Buchstaben.",
+      "numberRange": "Trikotnummer: von 1 bis {{max}}.",
+      "sameName": "„{{name}}“ ist schon in der Gruppe – besser unterscheiden, z. B. mit dem ersten Buchstaben des Nachnamens.",
+      "sameNumber": "Die Nummer {{number}} hat schon {{name}}.",
+      "submit": "Hinzufügen",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "noAccount": "ohne Konto",
+      "remove": "Aus der Gruppe entfernen",
+      "removeQuestion": "Aus der Gruppe entfernen: {{name}}? Das lässt sich nicht rückgängig machen.",
+      "removeConfirm": "Ja, entfernen",
+      "removeCancel": "Nein"
     }
   },
   "quickList": {
@@ -254,6 +274,8 @@
     "ORGANIZER_LINK_INVALID": "Dieser Organisator-Link ist ungültig oder wurde durch einen neuen ersetzt.",
     "NO_SELECTOR": "Wähle zuerst, wer die Teams einteilt.",
     "SELECTOR_LINK_INVALID": "Dieser Link zum Einteilen ist ungültig, wurde durch einen neuen ersetzt oder gehört zu einem früheren Termin.",
+    "GROUP_FULL": "Die Gruppe ist voll – sie kann höchstens {{max}} Spieler haben.",
+    "PLAYER_HAS_ACCOUNT": "Dieser Spieler hat ein Konto und kann so nicht entfernt werden.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."
   },

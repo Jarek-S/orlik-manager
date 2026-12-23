@@ -37,6 +37,10 @@ public class Player {
     @Column(name = "display_name", nullable = false)
     private String displayName;
 
+    /** {@code null}: none; two players may have the same one. */
+    @Column(name = "shirt_number")
+    private Integer shirtNumber;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     private GroupRole role;
@@ -65,17 +69,34 @@ public class Player {
 
     /** The profile of the person who creates the group. */
     public static Player owner(Group group, UUID accountId, String displayName, Instant now) {
-        Player player = new Player();
-        player.group = group;
+        Player player = new Player(group, displayName, GroupRole.OWNER, accountId, now);
         player.accountId = accountId;
-        player.displayName = UserText.clean(displayName);
-        player.role = GroupRole.OWNER;
-        player.joinedAt = now;
-        player.createdAt = now;
-        player.createdBy = accountId;
-        player.updatedAt = now;
-        player.updatedBy = accountId;
         return player;
+    }
+
+    /** Somebody without an account, added by an admin ({@code addedBy}). */
+    public static Player managed(Group group, String displayName, Integer shirtNumber, UUID addedBy, Instant now) {
+        Player player = new Player(group, displayName, GroupRole.PLAYER, addedBy, now);
+        player.shirtNumber = shirtNumber;
+        return player;
+    }
+
+    private Player(Group group, String displayName, GroupRole role, UUID createdBy, Instant now) {
+        this.group = group;
+        this.displayName = UserText.clean(displayName);
+        this.role = role;
+        this.joinedAt = now;
+        this.createdAt = now;
+        this.createdBy = createdBy;
+        this.updatedAt = now;
+        this.updatedBy = createdBy;
+    }
+
+    void change(String displayName, Integer shirtNumber, UUID changedBy, Instant now) {
+        this.displayName = UserText.clean(displayName);
+        this.shirtNumber = shirtNumber;
+        this.updatedAt = now;
+        this.updatedBy = changedBy;
     }
 
     UUID getId() {
@@ -90,8 +111,16 @@ public class Player {
         return displayName;
     }
 
+    Integer getShirtNumber() {
+        return shirtNumber;
+    }
+
     GroupRole getRole() {
         return role;
+    }
+
+    boolean hasAccount() {
+        return accountId != null;
     }
 
     boolean belongsTo(UUID accountId) {

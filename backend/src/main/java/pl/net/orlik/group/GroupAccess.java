@@ -36,4 +36,15 @@ public class GroupAccess {
         }
         return role;
     }
+
+    /**
+     * Lets in those who run the group: its owner and admins. Other members and a platform operator (who only looks)
+     * get {@code ACCESS_DENIED}, a stranger {@code NOT_FOUND}.
+     */
+    @Transactional(readOnly = true)
+    public void requireManage(UUID groupId, CurrentAccount account) {
+        if (!requireView(groupId, account).map(GroupRole::managesGroup).orElse(false)) {
+            throw new DomainException(CommonErrorCode.ACCESS_DENIED);
+        }
+    }
 }

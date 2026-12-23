@@ -43,6 +43,26 @@
       "OWNER": "właściciel",
       "ADMIN": "admin",
       "PLAYER": "zawodnik"
+    },
+    "player": {
+      "add": "Dodaj zawodnika",
+      "edit": "Edytuj: {{name}}",
+      "editTitle": "Edycja: {{name}}",
+      "name": "Imię lub pseudonim",
+      "number": "Numer",
+      "nameRequired": "Wpisz imię lub pseudonim — co najmniej jedną literę.",
+      "numberRange": "Numer na koszulce: od 1 do {{max}}.",
+      "sameName": "„{{name}}” już jest w grupie — warto ich rozróżnić, np. pierwszą literą nazwiska.",
+      "sameNumber": "Numer {{number}} ma już {{name}}.",
+      "submit": "Dodaj",
+      "save": "Zapisz",
+      "cancel": "Anuluj",
+      "close": "Zamknij",
+      "noAccount": "bez konta",
+      "remove": "Usuń z grupy",
+      "removeQuestion": "Usunąć z grupy: {{name}}? Tego nie da się cofnąć.",
+      "removeConfirm": "Tak, usuń",
+      "removeCancel": "Nie"
     }
   },
   "quickList": {
@@ -254,6 +274,8 @@
     "ORGANIZER_LINK_INVALID": "Ten link organizatora jest nieprawidłowy albo został zastąpiony nowym.",
     "NO_SELECTOR": "Najpierw wybierz, kto ma wybierać składy.",
     "SELECTOR_LINK_INVALID": "Ten link wybierającego jest nieprawidłowy, został zastąpiony nowym albo dotyczy wcześniejszego terminu.",
+    "GROUP_FULL": "Grupa jest pełna — może mieć najwyżej {{max}} zawodników.",
+    "PLAYER_HAS_ACCOUNT": "Ten zawodnik ma konto — nie można go w ten sposób usunąć.",
     "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
     "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie."
   },

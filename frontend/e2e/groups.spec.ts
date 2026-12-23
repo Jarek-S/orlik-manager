@@ -20,6 +20,31 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
+  // People without accounts: added one after another, corrected and removed
+  const players = page.getByTestId('players').getByRole('listitem');
+  await page.getByRole('button', { name: 'Dodaj zawodnika' }).click();
+  const playerName = page.getByLabel('Imię lub pseudonim');
+  await expect(playerName).toBeFocused();
+  await page.keyboard.type('Wojtek');
+  await page.getByLabel('Numer', { exact: true }).fill('7');
+  await page.keyboard.press('Enter');
+  await expect(players).toHaveText([/Ania/, /7\s*Wojtek\s*bez konta/]);
+  await expect(playerName).toBeFocused();
+  await page.keyboard.type('Marek');
+  await page.keyboard.press('Enter');
+  await expect(players).toHaveCount(3);
+  await page.getByRole('button', { name: 'Zamknij' }).click();
+
+  await page.getByRole('button', { name: 'Edytuj: Wojtek' }).click();
+  await playerName.fill('Wojtas');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('button', { name: 'Edytuj: Marek' }).click();
+  await page.getByRole('button', { name: 'Usuń z grupy' }).click();
+  await page.getByRole('button', { name: 'Tak, usuń' }).click();
+  await expect(players).toHaveText([/Ania/, /7\s*Wojtas\s*bez konta/]);
+  await page.reload();
+  await expect(players).toHaveText([/Ania/, /7\s*Wojtas\s*bez konta/]);
+
   await page.getByRole('link', { name: 'Twoje grupy' }).click();
   await expect(
     page.getByRole('region', { name: 'Twoje grupy' }).getByRole('link', { name }),
@@ -72,8 +97,10 @@ for (const viewport of [
           __typename: 'GroupPlayer',
           id: `p${id}`,
           displayName: `Zawodnik ${id}`,
+          shirtNumber: id || null,
           role: id ? 'PLAYER' : 'OWNER',
           me: !id,
+          hasAccount: !id,
         }));
         const group = {
           __typename: 'Group',

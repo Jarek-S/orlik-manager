@@ -4,6 +4,8 @@ import static pl.net.orlik.common.UserText.Kind.LINE;
 import static pl.net.orlik.common.UserText.Kind.NAME;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -35,6 +37,11 @@ class GroupController {
             @NotBlank @Size(max = 40) @AllowedText(NAME) String ownerName) {
     }
 
+    record PlayerInput(
+            @NotBlank @Size(max = 40) @AllowedText(NAME) String displayName,
+            @Min(1) @Max(99) Integer shirtNumber) {
+    }
+
     @QueryMapping
     List<GroupView> myGroups(@AuthenticationPrincipal CurrentAccount account) {
         return groups.mine(account);
@@ -48,6 +55,23 @@ class GroupController {
     @MutationMapping
     GroupView createGroup(@Argument @Valid CreateGroupInput input, @AuthenticationPrincipal CurrentAccount account) {
         return groups.create(input.name(), input.ownerName(), account);
+    }
+
+    @MutationMapping
+    GroupView addPlayer(@Argument UUID groupId, @Argument @Valid PlayerInput input,
+                        @AuthenticationPrincipal CurrentAccount account) {
+        return groups.addPlayer(groupId, input.displayName(), input.shirtNumber(), account);
+    }
+
+    @MutationMapping
+    GroupView updatePlayer(@Argument UUID playerId, @Argument @Valid PlayerInput input,
+                           @AuthenticationPrincipal CurrentAccount account) {
+        return groups.updatePlayer(playerId, input.displayName(), input.shirtNumber(), account);
+    }
+
+    @MutationMapping
+    GroupView removePlayer(@Argument UUID playerId, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.removePlayer(playerId, account);
     }
 
     @SchemaMapping(typeName = "Group", field = "players")

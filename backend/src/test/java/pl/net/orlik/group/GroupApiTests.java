@@ -22,10 +22,18 @@ import pl.net.orlik.TestTokens;
 @IntegrationTest
 class GroupApiTests {
 
-    private static final String GROUP_FIELDS = "id name myRole players { id displayName role me }";
+    private static final String GROUP_FIELDS = "id name myRole players { id displayName shirtNumber role me hasAccount }";
     private static final String CREATE = """
             mutation($input: CreateGroupInput!) { createGroup(input: $input) { %s } }""".formatted(GROUP_FIELDS);
     private static final String GROUP = "query($id: UUID!) { group(id: $id) { %s } }".formatted(GROUP_FIELDS);
+    private static final String ADD = """
+            mutation($group: UUID!, $input: PlayerInput!) { addPlayer(groupId: $group, input: $input) { %s } }"""
+            .formatted(GROUP_FIELDS);
+    private static final String UPDATE = """
+            mutation($player: UUID!, $input: PlayerInput!) { updatePlayer(playerId: $player, input: $input) { %s } }"""
+            .formatted(GROUP_FIELDS);
+    private static final String REMOVE = """
+            mutation($player: UUID!) { removePlayer(playerId: $player) { %s } }""".formatted(GROUP_FIELDS);
     private static final String MY_GROUPS = "{ myGroups { id name myRole } }";
 
     @Autowired
@@ -122,6 +130,139 @@ class GroupApiTests {
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> addPlayer(group, accountId(owner), "Drugi profil", "PLAYER"))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"OWNER", "ADMIN"})
+    void whoeverRunsTheGroupAddsCorrectsAndRemovesAPlayerWithoutAnAccount(String role) {
+        HttpGraphQlTester owner = as("group-managed-owner-" + role);
+        UUID group = createdId(owner, "Z kolegami");
+        HttpGraphQlTester manager = owner;
+        if (role.equals("ADMIN")) {
+            manager = as("group-managed-admin");
+            addPlayer(group, accountId(manager), "Admin", "ADMIN");
+        }
+
+        UUID player = addManaged(manager, group, "  Wojtek  K. ", 7);
+        manager.document(GROUP).variable("id", group).execute()
+                .path("group.players[-1:].displayName").entityList(String.class).isEqualTo(List.of("Wojtek K."))
+                .path("group.players[-1:].shirtNumber").entityList(Integer.class).isEqualTo(List.of(7))
+                .path("group.players[-1:].role").entityList(String.class).isEqualTo(List.of("PLAYER"))
+                .path("group.players[-1:].hasAccount").entityList(Boolean.class).isEqualTo(List.of(false))
+                .path("group.players[0].hasAccount").entity(Boolean.class).isEqualTo(true);
+
+        update(manager, player, "Wojtas", null)
+                .path("updatePlayer.players[-1:].displayName").entityList(String.class).isEqualTo(List.of("Wojtas"))
+                .path("updatePlayer.players[-1:].id").entityList(UUID.class).isEqualTo(List.of(player));
+        assertThat(jdbc.sql("SELECT count(*) FROM player WHERE id = :id AND shirt_number IS NULL")
+                .param("id", player).query(Integer.class).single()).isOne();
+
+        remove(manager, player).path("removePlayer.players[*].id").entityList(UUID.class).doesNotContain(player);
+        expectCode(remove(manager, player), "NOT_FOUND");
+    }
+
+    @Test
+    void namesAndNumbersMayRepeat() {
+        HttpGraphQlTester owner = as("group-repeated");
+        UUID group = createdId(owner, "Dwóch Marcinów");
+
+        addManaged(owner, group, "Marcin", 9);
+        addManaged(owner, group, "Marcin", 9);
+    }
+
+    @Test
+    void anAdminCorrectsButDoesNotRemoveAPlayerWithAnAccount() {
+        HttpGraphQlTester owner = as("group-account-owner");
+        UUID group = createdId(owner, "Z kontami");
+        HttpGraphQlTester member = as("group-account-member");
+        addPlayer(group, accountId(member), "Marek", "PLAYER");
+        List<UUID> players = playerIds(owner, group);
+
+        update(owner, players.get(1), "Mareczek", 10)
+                .path("updatePlayer.players[1].displayName").entity(String.class).isEqualTo("Mareczek")
+                .path("updatePlayer.players[1].shirtNumber").entity(Integer.class).isEqualTo(10);
+        expectCode(remove(owner, players.get(1)), "PLAYER_HAS_ACCOUNT");
+        expectCode(remove(owner, players.get(0)), "PLAYER_HAS_ACCOUNT");
+    }
+
+    @Test
+    void nobodyElseManagesPlayers() {
+        HttpGraphQlTester owner = as("group-guarded-owner");
+        UUID group = createdId(owner, "Pilnowana");
+        UUID player = addManaged(owner, group, "Wojtek", null);
+        HttpGraphQlTester member = as("group-guarded-member");
+        addPlayer(group, accountId(member), "Marek", "PLAYER");
+
+        expectNoManaging(member, group, player, "ACCESS_DENIED");
+        expectNoManaging(as("operator-sub"), group, player, "ACCESS_DENIED");
+        HttpGraphQlTester stranger = as("group-guarded-stranger");
+        createdId(stranger, "Własna");
+        expectNoManaging(stranger, group, player, "NOT_FOUND");
+        expectNoManaging(graphQl, group, player, "UNAUTHENTICATED");
+        owner.document(GROUP).variable("id", group).execute()
+                .path("group.players[*].displayName").entityList(String.class)
+                .isEqualTo(List.of("Owner", "Wojtek", "Marek"));
+    }
+
+    @Test
+    void refusesAPlayerWithoutAProperNameOrNumber() {
+        HttpGraphQlTester owner = as("group-invalid-player");
+        UUID group = createdId(owner, "Poprawna");
+
+        expectCode(add(owner, group, " ", null), "INVALID_INPUT");
+        expectCode(add(owner, group, "a".repeat(41), null), "INVALID_INPUT");
+        expectCode(add(owner, group, "wojtek@example.com", null), "INVALID_INPUT");
+        expectCode(add(owner, group, "Wojtek", 0), "INVALID_INPUT");
+        expectCode(add(owner, group, "Wojtek", 100), "INVALID_INPUT");
+        assertThat(playerIds(owner, group)).hasSize(1);
+    }
+
+    @Test
+    void aGroupHasALimitOfPlayers() {
+        HttpGraphQlTester owner = as("group-full");
+        UUID group = createdId(owner, "Pełna");
+        jdbc.sql("""
+                INSERT INTO player (id, group_id, display_name, role, joined_at,
+                                    created_at, created_by, updated_at, updated_by, version)
+                SELECT gen_random_uuid(), :group, 'Gracz', 'PLAYER', now(), now(), :account, now(), :account, 0
+                FROM generate_series(1, 98)""")
+                .param("group", group).param("account", accountId(owner)).update();
+
+        addManaged(owner, group, "Ostatni", null);
+        add(owner, group, "Za dużo", null).errors().satisfy(errors -> assertThat(errors).singleElement()
+                .satisfies(error -> assertThat(error.getExtensions()).containsEntry("code", "GROUP_FULL")
+                        .containsEntry("parameters", Map.of("max", 100))));
+    }
+
+    private static void expectNoManaging(HttpGraphQlTester user, UUID group, UUID player, String code) {
+        expectCode(add(user, group, "Obcy", null), code);
+        expectCode(update(user, player, "Obcy", null), code);
+        expectCode(remove(user, player), code);
+    }
+
+    private static GraphQlTester.Response add(HttpGraphQlTester user, UUID group, String name, Integer number) {
+        return user.document(ADD).variable("group", group).variable("input", player(name, number)).execute();
+    }
+
+    private static UUID addManaged(HttpGraphQlTester user, UUID group, String name, Integer number) {
+        return add(user, group, name, number).path("addPlayer.players[*].id").entityList(UUID.class).get().getLast();
+    }
+
+    private static GraphQlTester.Response update(HttpGraphQlTester user, UUID player, String name, Integer number) {
+        return user.document(UPDATE).variable("player", player).variable("input", player(name, number)).execute();
+    }
+
+    private static GraphQlTester.Response remove(HttpGraphQlTester user, UUID player) {
+        return user.document(REMOVE).variable("player", player).execute();
+    }
+
+    private static Map<String, Object> player(String name, Integer number) {
+        return number == null ? Map.of("displayName", name) : Map.of("displayName", name, "shirtNumber", number);
+    }
+
+    private static List<UUID> playerIds(HttpGraphQlTester user, UUID group) {
+        return user.document(GROUP).variable("id", group).execute()
+                .path("group.players[*].id").entityList(UUID.class).get();
     }
 
     private HttpGraphQlTester as(String sub) {

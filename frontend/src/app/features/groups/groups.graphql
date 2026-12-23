@@ -6,22 +6,46 @@ query MyGroups {
   }
 }
 
+fragment GroupFields on Group {
+  id
+  name
+  myRole
+  players {
+    id
+    displayName
+    shirtNumber
+    role
+    me
+    hasAccount
+  }
+}
+
 query Group($id: UUID!) {
   group(id: $id) {
-    id
-    name
-    myRole
-    players {
-      id
-      displayName
-      role
-      me
-    }
+    ...GroupFields
   }
 }
 
 mutation CreateGroup($input: CreateGroupInput!) {
   createGroup(input: $input) {
     id
+  }
+}
+
+mutation AddPlayer($groupId: UUID!, $input: PlayerInput!) {
+  addPlayer(groupId: $groupId, input: $input) {
+    ...GroupFields
+  }
+}
+
+mutation UpdatePlayer($playerId: UUID!, $input: PlayerInput!) {
+  updatePlayer(playerId: $playerId, input: $input) {
+    ...GroupFields
+  }
+}
+
+mutation RemovePlayer($playerId: UUID!) {
+  removePlayer(playerId: $playerId) {
+    ...GroupFields
   }
 }

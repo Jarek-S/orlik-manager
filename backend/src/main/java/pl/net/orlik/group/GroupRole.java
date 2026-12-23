@@ -5,5 +5,9 @@ public enum GroupRole {
     /** Created the group or took it over; exactly one in a group. */
     OWNER,
     ADMIN,
-    PLAYER
+    PLAYER;
+
+    boolean managesGroup() {
+        return this == OWNER || this == ADMIN;
+    }
 }

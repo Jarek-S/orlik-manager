@@ -43,6 +43,26 @@
       "OWNER": "owner",
       "ADMIN": "admin",
       "PLAYER": "player"
+    },
+    "player": {
+      "add": "Add a player",
+      "edit": "Edit: {{name}}",
+      "editTitle": "Editing: {{name}}",
+      "name": "Name or nickname",
+      "number": "Number",
+      "nameRequired": "Enter a name or nickname — at least one letter.",
+      "numberRange": "Shirt number: from 1 to {{max}}.",
+      "sameName": "“{{name}}” is already in the group — better tell them apart, e.g. by the first letter of the surname.",
+      "sameNumber": "{{name}} already has number {{number}}.",
+      "submit": "Add",
+      "save": "Save",
+      "cancel": "Cancel",
+      "close": "Close",
+      "noAccount": "no account",
+      "remove": "Remove from the group",
+      "removeQuestion": "Remove from the group: {{name}}? This cannot be undone.",
+      "removeConfirm": "Yes, remove",
+      "removeCancel": "No"
     }
   },
   "quickList": {
@@ -254,6 +274,8 @@
     "ORGANIZER_LINK_INVALID": "This organizer link is invalid or has been replaced by a new one.",
     "NO_SELECTOR": "First choose who picks the teams.",
     "SELECTOR_LINK_INVALID": "This selector link is invalid, has been replaced by a new one, or belongs to an earlier date.",
+    "GROUP_FULL": "The group is full — it can have at most {{max}} players.",
+    "PLAYER_HAS_ACCOUNT": "This player has an account and cannot be removed this way.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",
     "UNKNOWN": "Something went wrong. Try again."
   },

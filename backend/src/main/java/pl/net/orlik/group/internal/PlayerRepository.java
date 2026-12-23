@@ -18,4 +18,7 @@ public interface PlayerRepository extends JpaRepository<Player, UUID> {
 
     @Query("select p from Player p where p.group.id = :groupId order by p.joinedAt, p.id")
     List<Player> findInGroup(UUID groupId);
+
+    @Query("select count(p) from Player p where p.group.id = :groupId")
+    long countInGroup(UUID groupId);
 }

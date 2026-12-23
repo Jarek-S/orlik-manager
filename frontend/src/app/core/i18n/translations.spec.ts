@@ -46,6 +46,9 @@ describe('translations', () => {
       'QUICK_LIST_EXPIRED',
       'ORGANIZER_LINK_INVALID',
       'SELECTOR_LINK_INVALID',
+      // group.GroupErrorCode
+      'GROUP_FULL',
+      'PLAYER_HAS_ACCOUNT',
     ];
 
     // UNAUTHENTICATED is both: the backend's code for a field that needs signing in, the frontend's for HTTP 401
