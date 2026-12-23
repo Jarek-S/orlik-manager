@@ -105,6 +105,17 @@
   @apply rounded-xl border-2 border-(--notice-gold) bg-(--notice-gold)/10 p-4;
 }
 
+/* A page whose panel ends above the footer: the panel takes at most the height between the bars and only its list
+   (`panel-list`) scrolls. On a very low screen (a phone on its side) the page scrolls instead. */
+@utility panel-page {
+  @apply flex min-h-80 flex-col px-4 py-10 max-sm:py-4;
+}
+
+@utility panel-list {
+  @apply -mx-3 min-h-0 overflow-y-auto px-3 py-0.5;
+  scrollbar-width: thin;
+}
+
 /* A heading on a glowing bar that fades out at both ends, like the team names on the lineup board. */
 @utility glow-bar {
   padding: 0.3em 2em;

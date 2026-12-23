@@ -26,6 +26,11 @@ export const routes: Routes = [
     data: { link: 'selector' },
   },
   {
+    path: 'account',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./features/account/my-account').then((page) => page.MyAccount),
+  },
+  {
     path: 'groups/new',
     canActivate: [signedInGuard],
     loadComponent: () => import('./features/groups/create-group').then((page) => page.CreateGroup),

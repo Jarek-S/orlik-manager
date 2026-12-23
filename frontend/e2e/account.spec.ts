@@ -6,10 +6,11 @@ test('signs in through Keycloak, shows the account from the API and signs out', 
 }) => {
   await signIn(page, anna);
 
+  await expect(page.getByRole('banner')).toContainText(anna.email);
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Konto' }).click();
   const account = page.getByRole('region', { name: 'Twoje konto' });
   await expect(account.getByTestId('email')).toContainText(anna.email);
   await expect(account).toContainText('(potwierdzony)');
-  await expect(page.getByRole('banner')).toContainText(`Zalogowano jako ${anna.email}`);
 
   await page.getByTestId('auth').click();
   await expect(page.getByTestId('auth')).toHaveText('Zaloguj się');

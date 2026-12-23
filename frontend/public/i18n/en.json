@@ -4,8 +4,7 @@
   },
   "auth": {
     "signIn": "Sign in",
-    "signOut": "Sign out",
-    "signedInAs": "Signed in as {{ name }}"
+    "signOut": "Sign out"
   },
   "home": {
     "quickListIntro": "A match list without an account — players sign up themselves from a link.",
@@ -17,7 +16,8 @@
       "loading": "Loading…",
       "error": "Could not load your groups.",
       "empty": "You do not belong to any group yet.",
-      "create": "Create a group"
+      "create": "Create a group",
+      "emptyHint": "Create the first one for your regular team."
     },
     "create": {
       "title": "New group",
@@ -33,7 +33,7 @@
     "page": {
       "loading": "Loading the group…",
       "error": "Could not load the group.",
-      "back": "Start page",
+      "back": "Your groups",
       "myRole": "Your role: {{role}}",
       "operator": "You are viewing this group as a platform operator.",
       "players": "Players ({{count}})",
@@ -54,6 +54,7 @@
     "create": {
       "title": "New player list",
       "intro": "No account, no sign-in. You get a link for players and a separate organizer link.",
+      "introSignedIn": "You get a link for players and a separate organizer link.",
       "date": "Day",
       "pickDate": "Pick a day",
       "time": "Time",
@@ -260,5 +261,11 @@
     "privacy": "Privacy policy",
     "terms": "Terms of service",
     "contact": "Contact"
+  },
+  "menu": {
+    "label": "Menu",
+    "account": "Account",
+    "groups": "Groups",
+    "quickList": "List without a group"
   }
 }

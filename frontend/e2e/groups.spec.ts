@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { anna, signIn } from './sign-in';
 
 test('creates a group as its owner and finds it among their groups', async ({ page }) => {
@@ -20,7 +20,7 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
-  await page.getByRole('banner').getByRole('link').click();
+  await page.getByRole('link', { name: 'Twoje grupy' }).click();
   await expect(
     page.getByRole('region', { name: 'Twoje grupy' }).getByRole('link', { name }),
   ).toBeVisible();
@@ -32,3 +32,65 @@ test("sends a visitor from a group's page to the start page", async ({ page }) =
   await expect(page).toHaveURL('http://localhost:4200/');
   await expect(page.getByTestId('auth')).toHaveText('Zaloguj się');
 });
+
+/** The panel ends above the footer, the page does not scroll and the last item is reached inside the list. */
+async function expectListToScrollInsidePanel(page: Page, list: string): Promise<void> {
+  const items = page.getByTestId(list).getByRole('listitem');
+  await expect(items).toHaveCount(40);
+  const main = page.getByRole('main');
+  expect(await main.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
+  await expect(main.getByRole('region')).toBeInViewport({ ratio: 1 });
+  const panel = (await main.getByRole('region').boundingBox())!;
+  const footer = (await page.getByRole('contentinfo').boundingBox())!;
+  expect(panel.y + panel.height).toBeLessThan(footer.y);
+
+  await expect(items.last()).not.toBeInViewport();
+  await items.last().scrollIntoViewIfNeeded();
+  await expect(items.last()).toBeInViewport();
+  await expect(main.getByRole('heading', { level: 1 })).toBeInViewport();
+}
+
+for (const viewport of [
+  { width: 1366, height: 768 },
+  { width: 390, height: 844 },
+]) {
+  test(`long lists scroll inside their panel at ${viewport.width} px`, async ({ page }) => {
+    const ids = [...Array(40).keys()];
+    await page.route('**/graphql', (route) => {
+      const operation = route.request().postDataJSON().operationName;
+      if (operation === 'MyGroups') {
+        const myGroups = ids.map((id) => ({
+          __typename: 'Group',
+          id: `g${id}`,
+          name: `Grupa ${id}`,
+          myRole: 'OWNER',
+        }));
+        return route.fulfill({ json: { data: { myGroups } } });
+      }
+      if (operation === 'Group') {
+        const players = ids.map((id) => ({
+          __typename: 'GroupPlayer',
+          id: `p${id}`,
+          displayName: `Zawodnik ${id}`,
+          role: id ? 'PLAYER' : 'OWNER',
+          me: !id,
+        }));
+        const group = {
+          __typename: 'Group',
+          id: 'g0',
+          name: 'Grupa 0',
+          myRole: 'OWNER',
+          players,
+        };
+        return route.fulfill({ json: { data: { group } } });
+      }
+      return route.continue();
+    });
+    await page.setViewportSize(viewport);
+    await signIn(page, anna);
+    await expectListToScrollInsidePanel(page, 'groups');
+
+    await page.getByRole('link', { name: 'Grupa 0' }).click();
+    await expectListToScrollInsidePanel(page, 'players');
+  });
+}

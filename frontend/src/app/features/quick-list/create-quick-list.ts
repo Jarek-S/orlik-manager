@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
+import { Session } from '../../core/auth/session';
 import { CreateQuickListDocument } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { CopyLink } from '../../shared/copy-link/copy-link';
@@ -48,6 +49,7 @@ export class CreateQuickList {
   private readonly apollo = inject(Apollo);
   private readonly origin = inject(DOCUMENT).location.origin;
   private readonly transloco = inject(TranslocoService);
+  protected readonly session = inject(Session);
   private readonly humanCheck = viewChild(HumanCheck);
 
   protected readonly form = new FormGroup({

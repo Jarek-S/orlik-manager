@@ -55,6 +55,7 @@ describe('App', () => {
     const button = page.querySelector('[data-testid="auth"]') as HTMLButtonElement;
 
     expect(button.textContent).toContain('Zaloguj się');
+    expect(page.querySelector('app-side-menu')).toBeNull();
     button.click();
     expect(session.signIn).toHaveBeenCalled();
   });
@@ -64,7 +65,8 @@ describe('App', () => {
     const page = await render();
     const button = page.querySelector('[data-testid="auth"]') as HTMLButtonElement;
 
-    expect(page.querySelector('header')?.textContent).toContain('Zalogowano jako Anna');
+    expect(page.querySelector('header')?.textContent).toContain('Anna');
+    expect(page.querySelector('app-side-menu')).not.toBeNull();
     expect(button.textContent).toContain('Wyloguj się');
     button.click();
     expect(session.signOut).toHaveBeenCalled();

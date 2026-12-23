@@ -1,18 +1,20 @@
-<div *transloco="let t" class="flex min-h-dvh flex-col text-foreground">
+<!-- The bars and the menu stay in place; only the page between them scrolls -->
+<div *transloco="let t" class="flex h-dvh flex-col overflow-hidden text-foreground">
   <header
-    class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-(--navy-900)/70 px-6 py-3 backdrop-blur-md"
+    class="flex shrink-0 items-center justify-between gap-2 border-b bg-(--navy-900)/70 px-4 py-3 sm:gap-4 sm:px-6"
   >
     <a routerLink="/" class="flex items-center gap-3 text-lg font-semibold tracking-wide">
       <img src="favicon.svg" alt="" class="size-8" />
       <span class="max-sm:sr-only">{{ t('app.name') }}</span>
     </a>
-    <div class="flex items-center gap-3">
+    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
       <app-language-switcher />
       @if (!signInEnabled) {
         <!-- No accounts yet (environment.signInEnabled) -->
       } @else if (session.signedIn()) {
-        <span class="text-sm text-muted-foreground">{{
-          t('auth.signedInAs', { name: session.displayName() })
+        <!-- A phone has no room for the e-mail address; it is on the account page -->
+        <span class="max-w-64 truncate text-sm text-muted-foreground max-sm:hidden">{{
+          session.displayName()
         }}</span>
         <button
           hlmBtn
@@ -30,16 +32,23 @@
       }
     </div>
   </header>
-  <main class="flex flex-1 flex-col">
-    <router-outlet />
-  </main>
+  <div class="flex min-h-0 flex-1 flex-col md:flex-row">
+    @if (session.signedIn()) {
+      <app-side-menu />
+    }
+    <main #page cdkScrollable class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+      <router-outlet />
+    </main>
+  </div>
   <footer
-    class="flex flex-wrap justify-center gap-x-6 gap-y-2 border-t bg-(--navy-900)/70 px-6 py-4 text-sm text-muted-foreground"
+    class="flex shrink-0 flex-wrap justify-center gap-x-6 gap-y-1 border-t bg-(--navy-900)/70 px-6 py-4 text-sm max-sm:gap-x-3 max-sm:px-2 max-sm:py-2 max-sm:text-xs text-muted-foreground"
   >
     <a routerLink="/privacy" class="hover:text-foreground hover:underline">{{
       t('footer.privacy')
     }}</a>
     <a routerLink="/terms" class="hover:text-foreground hover:underline">{{ t('footer.terms') }}</a>
-    <span data-testid="contact">{{ t('footer.contact') }}: <app-contact-email /></span>
+    <span data-testid="contact"
+      ><span class="max-sm:sr-only">{{ t('footer.contact') }}: </span><app-contact-email
+    /></span>
   </footer>
 </div>

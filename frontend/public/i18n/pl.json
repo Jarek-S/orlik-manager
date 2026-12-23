@@ -4,8 +4,7 @@
   },
   "auth": {
     "signIn": "Zaloguj się",
-    "signOut": "Wyloguj się",
-    "signedInAs": "Zalogowano jako {{ name }}"
+    "signOut": "Wyloguj się"
   },
   "home": {
     "quickListIntro": "Lista na mecz bez zakładania konta — gracze dopisują się sami z linku.",
@@ -17,7 +16,8 @@
       "loading": "Wczytywanie…",
       "error": "Nie udało się pobrać grup.",
       "empty": "Nie należysz jeszcze do żadnej grupy.",
-      "create": "Załóż grupę"
+      "create": "Załóż grupę",
+      "emptyHint": "Załóż pierwszą dla swojej stałej ekipy."
     },
     "create": {
       "title": "Nowa grupa",
@@ -33,7 +33,7 @@
     "page": {
       "loading": "Wczytywanie grupy…",
       "error": "Nie udało się wczytać grupy.",
-      "back": "Strona główna",
+      "back": "Twoje grupy",
       "myRole": "Twoja rola: {{role}}",
       "operator": "Przeglądasz tę grupę jako operator platformy.",
       "players": "Zawodnicy ({{count}})",
@@ -54,6 +54,7 @@
     "create": {
       "title": "Nowa lista graczy",
       "intro": "Bez konta i bez logowania. Dostaniesz link dla graczy i osobny link organizatora.",
+      "introSignedIn": "Dostaniesz link dla graczy i osobny link organizatora.",
       "date": "Dzień",
       "pickDate": "Wybierz dzień",
       "time": "Godzina",
@@ -260,5 +261,11 @@
     "privacy": "Polityka prywatności",
     "terms": "Regulamin",
     "contact": "Kontakt"
+  },
+  "menu": {
+    "label": "Menu",
+    "account": "Konto",
+    "groups": "Grupy",
+    "quickList": "Lista bez grupy"
   }
 }

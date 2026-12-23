@@ -1,4 +1,4 @@
-<div *transloco="let t; prefix: 'quickList'" class="flex justify-center px-4 py-10">
+<div *transloco="let t; prefix: 'quickList'" class="flex justify-center px-4 py-10 lg:py-6">
   @if (created(); as list) {
     <section
       aria-labelledby="created-title"
@@ -47,7 +47,7 @@
     </section>
   } @else {
     <form
-      class="glass-panel flex w-full max-w-xl flex-col gap-5 p-6"
+      class="glass-panel flex w-full max-w-xl flex-col gap-5 p-6 lg:max-w-4xl lg:gap-4 lg:py-5"
       aria-labelledby="create-title"
       novalidate
       [formGroup]="form"
@@ -55,32 +55,39 @@
     >
       <div>
         <h1 id="create-title" class="text-2xl font-semibold">{{ t('create.title') }}</h1>
-        <p class="mt-1 text-muted-foreground">{{ t('create.intro') }}</p>
+        <p class="mt-1 text-muted-foreground">
+          {{ session.signedIn() ? t('create.introSignedIn') : t('create.intro') }}
+        </p>
       </div>
 
-      <app-match-details-fields [group]="form.controls.details">
-        <div class="flex flex-col gap-1">
-          <label for="ql-organizer-name">{{ t('create.organizerName') }}</label>
-          <input
-            id="ql-organizer-name"
-            class="form-input"
-            formControlName="organizerName"
-            appAllowedText="name"
-            maxlength="40"
-            autocomplete="given-name"
-            aria-describedby="ql-organizer-name-hint"
-            [attr.aria-invalid]="form.controls.organizerName.invalid"
-          />
-          <span
-            id="ql-organizer-name-hint"
-            class="text-sm"
-            [class.text-destructive]="form.controls.organizerName.invalid"
-            >{{
-              form.controls.organizerName.invalid ? t('form.letter') : t('create.organizerNameHint')
-            }}</span
-          >
-        </div>
-      </app-match-details-fields>
+      <!-- Two columns on a computer, so that the whole form fits between the bars -->
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-x-8 lg:gap-y-4">
+        <app-match-details-fields [group]="form.controls.details">
+          <div class="flex flex-col gap-1">
+            <label for="ql-organizer-name">{{ t('create.organizerName') }}</label>
+            <input
+              id="ql-organizer-name"
+              class="form-input"
+              formControlName="organizerName"
+              appAllowedText="name"
+              maxlength="40"
+              autocomplete="given-name"
+              aria-describedby="ql-organizer-name-hint"
+              [attr.aria-invalid]="form.controls.organizerName.invalid"
+            />
+            <span
+              id="ql-organizer-name-hint"
+              class="text-sm"
+              [class.text-destructive]="form.controls.organizerName.invalid"
+              >{{
+                form.controls.organizerName.invalid
+                  ? t('form.letter')
+                  : t('create.organizerNameHint')
+              }}</span
+            >
+          </div>
+        </app-match-details-fields>
+      </div>
 
       <div class="notice-important flex gap-3">
         <svg
@@ -99,18 +106,19 @@
       </div>
 
       <app-human-check [waiting]="waitingForCheck()" />
-      <p class="text-sm text-muted-foreground">
-        {{ t('create.legalNote') }}
-        <a class="underline" routerLink="/terms">{{ t('legal.terms') }}</a> ·
-        <a class="underline" routerLink="/privacy">{{ t('legal.privacy') }}</a>
-      </p>
       @if (error()) {
         <app-api-error [error]="error()" />
       }
-
-      <button hlmBtn type="submit" class="self-start" [disabled]="saving()">
-        {{ saving() ? t('create.creating') : t('create.submit') }}
-      </button>
+      <div class="flex flex-col gap-5 lg:flex-row-reverse lg:items-center lg:justify-between">
+        <p class="text-sm text-muted-foreground">
+          {{ t('create.legalNote') }}
+          <a class="underline" routerLink="/terms">{{ t('legal.terms') }}</a> ·
+          <a class="underline" routerLink="/privacy">{{ t('legal.privacy') }}</a>
+        </p>
+        <button hlmBtn type="submit" class="shrink-0 self-start" [disabled]="saving()">
+          {{ saving() ? t('create.creating') : t('create.submit') }}
+        </button>
+      </div>
     </form>
   }
 </div>

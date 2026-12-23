@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
+import { Session } from '../../core/auth/session';
 import { CreateQuickListDocument } from '../../core/graphql/generated';
 import {
   controlledFakeTurnstile,
@@ -14,8 +16,10 @@ import { quickList } from './quick-list.testing';
 
 describe('CreateQuickList', () => {
   let apollo: ApolloTestingController;
+  const signedIn = signal(false);
 
   beforeEach(() => {
+    signedIn.set(false);
     TestBed.configureTestingModule({
       imports: [
         CreateQuickList,
@@ -25,7 +29,11 @@ describe('CreateQuickList', () => {
           translocoConfig: { availableLangs: ['pl'], defaultLang: 'pl' },
         }),
       ],
-      providers: [provideRouter([]), provideFakeTurnstile()],
+      providers: [
+        provideRouter([]),
+        provideFakeTurnstile(),
+        { provide: Session, useValue: { signedIn } },
+      ],
     });
   });
 
@@ -48,6 +56,19 @@ describe('CreateQuickList', () => {
     field.value = value;
     field.dispatchEvent(new Event('input'));
   }
+
+  it('mentions doing without an account only to a visitor', async () => {
+    const fixture = await render();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('h1 + p')?.textContent).toContain('Bez konta i bez logowania.');
+
+    signedIn.set(true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.querySelector('h1 + p')?.textContent?.trim()).toBe(
+      'Dostaniesz link dla graczy i osobny link organizatora.',
+    );
+  });
 
   it('creates the list and shows both links', async () => {
     const fixture = await render();

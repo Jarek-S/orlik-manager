@@ -294,3 +294,18 @@ test('a wrong organizer link is explained', async ({ page }) => {
     'Ten link organizatora jest nieprawidłowy albo został zastąpiony nowym.',
   );
 });
+
+test('the form of a new list fits between the header and the footer on a laptop', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/new');
+  await page.getByRole('button', { name: 'Utwórz listę' }).click();
+  await expect(page.getByText('Uzupełnij to pole.')).toHaveCount(2);
+
+  // Also with the messages about missing fields
+  const hidden = await page
+    .getByRole('main')
+    .evaluate((element) => element.scrollHeight - element.clientHeight);
+  expect(hidden).toBe(0);
+});

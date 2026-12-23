@@ -6,11 +6,12 @@ import { map } from 'rxjs';
 import { MeDocument } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
 
-/** The signed-in user's platform account (GraphQL `me`). */
+/** The signed-in user's platform account (GraphQL `me`), the page `/account`. */
 @Component({
   selector: 'app-my-account',
   imports: [TranslocoDirective, ApiError],
   templateUrl: './my-account.html',
+  host: { class: 'block px-4 py-10' },
 })
 export class MyAccount {
   private readonly apollo = inject(Apollo);
