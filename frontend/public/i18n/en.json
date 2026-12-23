@@ -62,7 +62,26 @@
       "remove": "Remove from the group",
       "removeQuestion": "Remove from the group: {{name}}? This cannot be undone.",
       "removeConfirm": "Yes, remove",
-      "removeCancel": "No"
+      "removeCancel": "No",
+      "invite": "Invite",
+      "inviteName": "Invite: {{name}}",
+      "invited": "invited until {{until}}",
+      "inviteExpired": "invitation expired",
+      "detach": "Detach the account",
+      "detachQuestion": "Detach the account from the profile: {{name}}? This person will lose access to the group; the profile stays on the list without an account and somebody can be invited again.",
+      "detachConfirm": "Yes, detach"
+    },
+    "invitation": {
+      "title": "Invitation: {{name}}",
+      "copy": "Copy the link",
+      "share": "Share the link",
+      "shareTitle": "Invitation to the group {{group}}",
+      "linkHint": "Send it only to this person: it works once, until {{until}}. Copy it now, it cannot be shown later.",
+      "waiting": "The link is waiting to be used, valid until {{until}}. It cannot be shown again. A new link replaces the previous one.",
+      "newLink": "Create a new link",
+      "creating": "Creating the link…",
+      "revoke": "Take the invitation back",
+      "close": "Close"
     }
   },
   "quickList": {

@@ -1,20 +1,29 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowLeft, lucidePencil } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
-import { GroupDocument } from '../../core/graphql/generated';
+import { GroupDocument, GroupInvitationsDocument } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
-import { PlayerForm } from './player-form';
+import { type GroupPlayer, PlayerForm } from './player-form';
+import { expired, type Invitation, PlayerInvitation } from './player-invitation';
 
-/** A group for its members (`/groups/<id>`): its players and their roles. The owner and admins manage the players. */
+/** A group for its members (`/groups/<id>`): its players and their roles. The owner and admins manage and invite them. */
 @Component({
   selector: 'app-group-page',
-  imports: [TranslocoDirective, RouterLink, HlmButton, ApiError, NgIcon, PlayerForm],
+  imports: [
+    TranslocoDirective,
+    RouterLink,
+    HlmButton,
+    ApiError,
+    NgIcon,
+    PlayerForm,
+    PlayerInvitation,
+  ],
   providers: [provideIcons({ lucideArrowLeft, lucidePencil })],
   host: { class: 'flex min-h-0 flex-col' },
   template: `
@@ -70,6 +79,9 @@ import { PlayerForm } from './player-form';
                 (closed)="open.set(null)"
               />
             }
+            @if (manages() && invitations.error()) {
+              <app-api-error class="shrink-0" [error]="invitations.error()" />
+            }
             <ul class="panel-list flex flex-col gap-1" data-testid="players">
               @for (player of group.players; track player.id) {
                 <li class="border-t border-white/15 py-2">
@@ -80,6 +92,14 @@ import { PlayerForm } from './player-form';
                       (changed)="this.group.set($event)"
                       (closed)="open.set(null)"
                     />
+                  } @else if (manages() && open() === 'invite ' + player.id) {
+                    <app-player-invitation
+                      [groupName]="group.name"
+                      [player]="player"
+                      [invitation]="invitationOf(player)"
+                      (changed)="setInvitation(player, $event)"
+                      (closed)="open.set(null)"
+                    />
                   } @else {
                     <div class="flex min-h-8 items-center gap-3">
                       @if (numbered()) {
@@ -87,20 +107,45 @@ import { PlayerForm } from './player-form';
                           player.shirtNumber
                         }}</span>
                       }
-                      <span class="min-w-0 flex-1 wrap-break-word">
-                        {{ player.displayName }}
-                        @if (player.me) {
-                          <span class="text-sm text-muted-foreground">({{ t('page.me') }})</span>
+                      <div class="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+                        <p class="wrap-break-word sm:flex-1">
+                          {{ player.displayName }}
+                          @if (player.me) {
+                            <span class="text-sm text-muted-foreground">({{ t('page.me') }})</span>
+                          }
+                        </p>
+                        @if (manages() && !player.hasAccount) {
+                          <p class="text-sm text-muted-foreground sm:shrink-0">
+                            @if (invitationOf(player); as invitation) {
+                              {{
+                                invitationExpired(invitation)
+                                  ? t('player.inviteExpired')
+                                  : t('player.invited', { until: day(invitation) })
+                              }}
+                            } @else {
+                              {{ t('player.noAccount') }}
+                            }
+                          </p>
                         }
-                      </span>
+                      </div>
                       @if (player.role !== 'PLAYER') {
                         <span class="shrink-0 text-sm text-primary">{{
                           t('role.' + player.role)
                         }}</span>
-                      } @else if (manages() && !player.hasAccount) {
-                        <span class="shrink-0 text-sm text-muted-foreground">{{
-                          t('player.noAccount')
-                        }}</span>
+                      }
+                      @if (manages() && !player.hasAccount) {
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          size="sm"
+                          type="button"
+                          class="shrink-0"
+                          [disabled]="!invitations.hasValue()"
+                          [attr.aria-label]="t('player.inviteName', { name: player.displayName })"
+                          (click)="open.set('invite ' + player.id)"
+                        >
+                          {{ t('player.invite') }}
+                        </button>
                       }
                       @if (manages()) {
                         <button
@@ -128,6 +173,7 @@ import { PlayerForm } from './player-form';
 })
 export class GroupPage {
   private readonly apollo = inject(Apollo);
+  private readonly transloco = inject(TranslocoService);
 
   /** Route parameter. */
   readonly id = input.required<string>();
@@ -145,14 +191,47 @@ export class GroupPage {
     const role = this.group.hasValue() ? this.group.value()?.myRole : null;
     return role === 'OWNER' || role === 'ADMIN';
   });
+  /** Links waiting to be used, for those who may invite. */
+  protected readonly invitations = rxResource({
+    params: () => (this.manages() ? this.id() : undefined),
+    stream: ({ params: groupId }) =>
+      this.apollo
+        .query({
+          query: GroupInvitationsDocument,
+          variables: { groupId },
+          fetchPolicy: 'network-only',
+        })
+        .pipe(map((result): readonly Invitation[] => result.data?.groupInvitations ?? [])),
+  });
+  protected readonly invitationExpired = expired;
   /** Room for shirt numbers only when somebody has one. */
   protected readonly numbered = computed(
     () =>
       this.group.hasValue() && !!this.group.value()?.players.some((player) => player.shirtNumber),
   );
-  /** The one open form: a new player's, or of the player with this id. */
+  /** What is open: `new` (a new player's form), a player's id (their form) or `invite <id>` (their invitation). */
   protected readonly open = linkedSignal<string, string | null>({
     source: this.id,
     computation: () => null,
   });
+
+  protected invitationOf(player: GroupPlayer): Invitation | null {
+    const invitations = this.invitations.hasValue() ? this.invitations.value() : [];
+    return invitations.find((invitation) => invitation.playerId === player.id) ?? null;
+  }
+
+  protected setInvitation(player: GroupPlayer, invitation: Invitation | null): void {
+    this.invitations.update((invitations) => [
+      ...(invitations ?? []).filter((other) => other.playerId !== player.id),
+      ...(invitation ? [invitation] : []),
+    ]);
+  }
+
+  /** The last day of the link, e.g. "30.12". */
+  protected day(invitation: Invitation): string {
+    return new Intl.DateTimeFormat(this.transloco.getActiveLang(), {
+      day: 'numeric',
+      month: 'numeric',
+    }).format(new Date(invitation.expiresAt));
+  }
 }

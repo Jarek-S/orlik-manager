@@ -62,7 +62,26 @@
       "remove": "Usuń z grupy",
       "removeQuestion": "Usunąć z grupy: {{name}}? Tego nie da się cofnąć.",
       "removeConfirm": "Tak, usuń",
-      "removeCancel": "Nie"
+      "removeCancel": "Nie",
+      "invite": "Zaproś",
+      "inviteName": "Zaproś: {{name}}",
+      "invited": "zaproszenie do {{until}}",
+      "inviteExpired": "zaproszenie wygasło",
+      "detach": "Odłącz konto",
+      "detachQuestion": "Odłączyć konto od profilu: {{name}}? Ta osoba straci dostęp do grupy, a profil zostanie na liście bez konta i będzie można zaprosić kogoś ponownie.",
+      "detachConfirm": "Tak, odłącz"
+    },
+    "invitation": {
+      "title": "Zaproszenie: {{name}}",
+      "copy": "Kopiuj link",
+      "share": "Udostępnij link",
+      "shareTitle": "Zaproszenie do grupy {{group}}",
+      "linkHint": "Wyślij go tylko tej osobie: działa raz, do {{until}}. Skopiuj go teraz, bo później nie da się go wyświetlić.",
+      "waiting": "Link czeka na użycie, jest ważny do {{until}}. Nie da się go wyświetlić ponownie. Nowy link unieważni poprzedni.",
+      "newLink": "Utwórz nowy link",
+      "creating": "Tworzenie linku…",
+      "revoke": "Cofnij zaproszenie",
+      "close": "Zamknij"
     }
   },
   "quickList": {

@@ -49,3 +49,30 @@ mutation RemovePlayer($playerId: UUID!) {
     ...GroupFields
   }
 }
+
+mutation DetachPlayerAccount($playerId: UUID!) {
+  detachPlayerAccount(playerId: $playerId) {
+    ...GroupFields
+  }
+}
+
+query GroupInvitations($groupId: UUID!) {
+  groupInvitations(groupId: $groupId) {
+    playerId
+    expiresAt
+  }
+}
+
+mutation InvitePlayer($playerId: UUID!) {
+  invitePlayer(playerId: $playerId) {
+    token
+    invitation {
+      playerId
+      expiresAt
+    }
+  }
+}
+
+mutation RevokeInvitation($playerId: UUID!) {
+  revokeInvitation(playerId: $playerId)
+}

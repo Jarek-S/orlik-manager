@@ -18,6 +18,7 @@ import { Apollo } from 'apollo-angular';
 import { map, type Observable } from 'rxjs';
 import {
   AddPlayerDocument,
+  DetachPlayerAccountDocument,
   type GroupFieldsFragment,
   RemovePlayerDocument,
   UpdatePlayerDocument,
@@ -33,7 +34,7 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
 
 /**
  * For whoever runs the group: adds a player without an account, or changes ({@link player}) anybody's name and shirt
- * number and removes one without an account. A repeated name or number is only pointed out. Every change gives the
+ * number, removes one without an account and detaches the account of somebody who joined by mistake. A repeated name or number is only pointed out. Every change gives the
  * whole group back through {@link changed}. After adding, the form is empty again and ready for the next player.
  */
 @Component({
@@ -99,25 +100,21 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
         <app-api-error [error]="error()" />
       }
       <div class="flex flex-wrap items-center gap-2">
-        @if (confirmingRemoval()) {
-          <p class="w-full text-sm">{{ t('removeQuestion', { name: player()!.displayName }) }}</p>
+        @if (confirming()) {
+          <p class="w-full text-sm">
+            {{ t(takeOut() + 'Question', { name: player()!.displayName }) }}
+          </p>
           <button
             hlmBtn
             variant="destructive"
             size="sm"
             type="button"
             [disabled]="busy()"
-            (click)="remove()"
+            (click)="confirm()"
           >
-            {{ t('removeConfirm') }}
+            {{ t(takeOut() + 'Confirm') }}
           </button>
-          <button
-            hlmBtn
-            variant="ghost"
-            size="sm"
-            type="button"
-            (click)="confirmingRemoval.set(false)"
-          >
+          <button hlmBtn variant="ghost" size="sm" type="button" (click)="confirming.set(false)">
             {{ t('removeCancel') }}
           </button>
         } @else {
@@ -127,16 +124,16 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
           <button hlmBtn variant="ghost" size="sm" type="button" (click)="closed.emit()">
             {{ player() ? t('cancel') : t('close') }}
           </button>
-          @if (player() && !player()!.hasAccount) {
+          @if (takeOut(); as action) {
             <button
               hlmBtn
               variant="ghost"
               size="sm"
               type="button"
               class="ml-auto text-destructive"
-              (click)="confirmingRemoval.set(true)"
+              (click)="confirming.set(true)"
             >
-              {{ t('remove') }}
+              {{ t(action) }}
             </button>
           }
         }
@@ -176,7 +173,24 @@ export class PlayerForm implements OnInit {
 
   protected readonly busy = signal(false);
   protected readonly error = signal<unknown>(null);
-  protected readonly confirmingRemoval = signal(false);
+  /** Asking whether to {@link takeOut}. */
+  protected readonly confirming = signal(false);
+  /**
+   * Taking the player out: `remove` without an account, `detach` with one (the profile stays) — the owner may detach
+   * admins and players, an admin only players (as `GroupAccess.requireTakeOut`).
+   */
+  protected readonly takeOut = computed(() => {
+    const player = this.player();
+    if (!player) {
+      return null;
+    }
+    if (!player.hasAccount) {
+      return 'remove';
+    }
+    const allowed =
+      player.role === 'PLAYER' || (player.role === 'ADMIN' && this.group().myRole === 'OWNER');
+    return allowed ? 'detach' : null;
+  });
 
   private readonly others = computed(() =>
     this.group().players.filter((other) => other.id !== this.player()?.id),
@@ -242,7 +256,28 @@ export class PlayerForm implements OnInit {
     }
   }
 
-  protected remove(): void {
+  protected confirm(): void {
+    if (this.takeOut() === 'detach') {
+      this.detach();
+    } else {
+      this.remove();
+    }
+  }
+
+  private detach(): void {
+    this.run(
+      this.apollo
+        .mutate({
+          mutation: DetachPlayerAccountDocument,
+          fetchPolicy: 'no-cache',
+          variables: { playerId: this.player()!.id },
+        })
+        .pipe(map((result) => result.data?.detachPlayerAccount)),
+      () => this.closed.emit(),
+    );
+  }
+
+  private remove(): void {
     this.run(
       this.apollo
         .mutate({

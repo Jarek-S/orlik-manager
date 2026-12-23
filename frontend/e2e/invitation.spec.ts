@@ -1,47 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
 import { anna, jan, signIn } from './sign-in';
 
-/** Calls the API as the signed-in user of the page. */
-async function api(page: Page, query: string, variables: object) {
-  const token = await page.evaluate(() => {
-    for (const value of Object.values(sessionStorage)) {
-      const found = /"access_token":"([^"]+)"/.exec(String(value));
-      if (found) {
-        return found[1];
-      }
-    }
-    return '';
-  });
-  const response = await page.request.post('/graphql', {
-    headers: { Authorization: `Bearer ${token}` },
-    data: { query, variables },
-  });
-  const { data, errors } = await response.json();
-  expect(errors).toBeUndefined();
-  return data;
-}
-
-/** Anna's new group with one player without an account; returns the group's name and the link for that player. */
+/** Anna's new group with one player without an account; returns the group's name and the path of that player's link. */
 async function invite(page: Page, playerName: string) {
   const name = `Ekipa E2E ${Date.now()}`;
   await signIn(page, anna);
-  await expect(page.getByRole('heading', { name: 'Twoje grupy' })).toBeVisible();
-  const { createGroup } = await api(
-    page,
-    'mutation($input: CreateGroupInput!) { createGroup(input: $input) { id } }',
-    { input: { name, ownerName: 'Ania' } },
-  );
-  const { addPlayer } = await api(
-    page,
-    'mutation($id: UUID!, $input: PlayerInput!) { addPlayer(groupId: $id, input: $input) { players { id } } }',
-    { id: createGroup.id, input: { displayName: playerName, shirtNumber: 7 } },
-  );
-  const { invitePlayer } = await api(
-    page,
-    'mutation($id: UUID!) { invitePlayer(playerId: $id) { token } }',
-    { id: addPlayer.players[1].id },
-  );
-  return { name, path: `/invite/${invitePlayer.token}` };
+  await page.getByRole('link', { name: 'Załóż grupę' }).click();
+  await page.getByLabel('Nazwa grupy').fill(name);
+  await page.getByLabel('Twoje imię lub pseudonim w grupie').fill('Ania');
+  await page.getByRole('button', { name: 'Załóż grupę' }).click();
+  await page.getByRole('button', { name: 'Dodaj zawodnika' }).click();
+  await page.getByLabel('Imię lub pseudonim').fill(playerName);
+  await page.getByLabel('Numer', { exact: true }).fill('7');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: `Zaproś: ${playerName}` }).click();
+  const link = page.getByRole('textbox', { name: 'Kopiuj link' });
+  await expect(link).toHaveValue(/^http:\/\/localhost:4200\/invite\/[\w-]{43}$/);
+  await expect(page.getByRole('button', { name: 'Cofnij zaproszenie' })).toBeInViewport({
+    ratio: 1,
+  });
+  return { name, path: new URL(await link.inputValue()).pathname };
 }
 
 test('an invited person signs in, comes back and joins the group', async ({ page, browser }) => {
@@ -72,6 +50,16 @@ test('an invited person signs in, comes back and joins the group', async ({ page
   const other = await (await browser.newContext()).newPage();
   await other.goto(path);
   await expect(other.getByRole('alert')).toContainText('Poproś o nowy link');
+
+  // The wrong person joined: the owner detaches the account
+  await page.reload();
+  await page.getByRole('button', { name: 'Edytuj: Janek' }).click();
+  await page.getByRole('button', { name: 'Odłącz konto' }).click();
+  await page.getByRole('button', { name: 'Tak, odłącz' }).click();
+  await expect(page.getByTestId('players')).toContainText('bez konta');
+  await expect(page.getByRole('button', { name: 'Zaproś: Janek' })).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByRole('alert')).toBeVisible();
 });
 
 test('an invited person without an account registers and joins, with the e-mail opened in a new tab', async ({

@@ -8,10 +8,14 @@ import { Session } from '../../core/auth/session';
 import {
   AddPlayerDocument,
   CreateGroupDocument,
+  DetachPlayerAccountDocument,
   GroupDocument,
+  GroupInvitationsDocument,
   type GroupQuery,
+  InvitePlayerDocument,
   MyGroupsDocument,
   RemovePlayerDocument,
+  RevokeInvitationDocument,
   UpdatePlayerDocument,
 } from '../../core/graphql/generated';
 import { CreateGroup } from './create-group';
@@ -51,7 +55,12 @@ describe('groups', () => {
       await fixture.whenStable();
       fixture.detectChanges();
     };
-    return { page: fixture.nativeElement as HTMLElement, settle };
+    /** Renders an answer to a request made on opening; `settle` would also wait for the query it sets off. */
+    const step = async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+    };
+    return { page: fixture.nativeElement as HTMLElement, settle, step };
   }
 
   describe('MyGroups', () => {
@@ -221,13 +230,22 @@ describe('groups', () => {
       };
       const players = [...group().group.players, managed];
 
-      async function open(button: string) {
-        const { page, settle } = create(GroupPage, { id: GROUP_ID });
-        apollo.expectOne(GroupDocument).flushData(group({ myRole: 'ADMIN', players }));
+      async function open(
+        button: string,
+        { myRole = 'ADMIN' as 'ADMIN' | 'OWNER', expiresAt = '' } = {},
+      ) {
+        const { page, settle, step } = create(GroupPage, { id: GROUP_ID });
+        apollo.expectOne(GroupDocument).flushData(group({ myRole, players }));
+        await step();
+        const invitations = apollo.expectOne(GroupInvitationsDocument);
+        expect(invitations.operation.variables).toEqual({ groupId: GROUP_ID });
+        invitations.flushData({
+          groupInvitations: expiresAt ? [{ playerId: 'p3', expiresAt }] : [],
+        });
         await settle();
         click(page, button);
         await settle();
-        return { page, settle };
+        return { page, settle, step };
       }
 
       function click(page: HTMLElement, name: string) {
@@ -267,7 +285,7 @@ describe('groups', () => {
         });
         await settle();
 
-        expect(names(page).at(-1)).toBe('10 Marek bez konta');
+        expect(names(page).at(-1)).toBe('10 Marek bez konta Zaproś');
         expect(page.querySelector<HTMLInputElement>('[formcontrolname="displayName"]')!.value).toBe(
           '',
         );
@@ -316,7 +334,7 @@ describe('groups', () => {
         await settle();
 
         expect(page.querySelector('form')).toBeNull();
-        expect(names(page).at(-1)).toBe('Wojtas bez konta');
+        expect(names(page).at(-1)).toBe('Wojtas bez konta Zaproś');
       });
 
       it('removes a player without an account only after a confirmation', async () => {
@@ -341,6 +359,78 @@ describe('groups', () => {
 
         expect(page.querySelector('form')).not.toBeNull();
         expect(page.textContent).not.toContain('Usuń z grupy');
+      });
+
+      it('detaches the account of a player only after a confirmation', async () => {
+        const { page, settle } = await open('Edytuj: Jan');
+        click(page, 'Odłącz konto');
+        await settle();
+        apollo.expectNone(DetachPlayerAccountDocument);
+        expect(page.textContent).toContain('straci dostęp do grupy');
+        click(page, 'Tak, odłącz');
+
+        const operation = apollo.expectOne(DetachPlayerAccountDocument);
+        expect(operation.operation.variables).toEqual({ playerId: 'p2' });
+        const detached = { ...players[1], hasAccount: false, me: false };
+        operation.flushData({
+          detachPlayerAccount: group({ myRole: 'ADMIN', players: [players[0], detached, managed] })
+            .group,
+        });
+        await settle();
+
+        expect(names(page)[1]).toBe('Jan bez konta Zaproś');
+      });
+
+      it('never offers detaching the owner', async () => {
+        const { page } = await open('Edytuj: Ania', { myRole: 'OWNER' });
+
+        expect(page.querySelector('form')).not.toBeNull();
+        expect(page.textContent).not.toContain('Odłącz konto');
+      });
+
+      const later = () => new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+
+      it.each(['', '2026-01-02T12:00:00+01:00'])(
+        'creates a link at once when none is valid (%s)',
+        async (expiresAt) => {
+          const { page, settle, step } = await open('Zaproś: Wojtek', { expiresAt });
+          const operation = apollo.expectOne(InvitePlayerDocument);
+          expect(operation.operation.variables).toEqual({ playerId: 'p3' });
+          operation.flushData({
+            invitePlayer: { token: 'secret', invitation: { playerId: 'p3', expiresAt: later() } },
+          });
+          await step();
+
+          expect(page.querySelector<HTMLInputElement>('app-copy-link input')!.value).toBe(
+            `${location.origin}/invite/secret`,
+          );
+          click(page, 'Zamknij');
+          await settle();
+          expect(names(page).at(-1)).toMatch(/^9 Wojtek zaproszenie do \d+\.\d+ Zaproś$/);
+        },
+      );
+
+      it('does not replace a waiting link unasked and takes it back', async () => {
+        const { page, settle } = await open('Zaproś: Wojtek', { expiresAt: later() });
+        apollo.expectNone(InvitePlayerDocument);
+        expect(page.textContent).toContain('Link czeka na użycie');
+        click(page, 'Cofnij zaproszenie');
+        apollo.expectOne(RevokeInvitationDocument).flushData({ revokeInvitation: true });
+        await settle();
+
+        expect(names(page).at(-1)).toBe('9 Wojtek bez konta Zaproś');
+      });
+
+      it('shows why the link was not created and lets one try again', async () => {
+        const { page, step } = await open('Zaproś: Wojtek');
+        apollo
+          .expectOne(InvitePlayerDocument)
+          .graphqlErrors([{ message: 'x', extensions: { code: 'PLAYER_HAS_ACCOUNT' } }]);
+        await step();
+
+        expect(page.querySelector('[role="alert"]')?.textContent).toContain('nie ma jeszcze konta');
+        click(page, 'Utwórz nowy link');
+        apollo.expectOne(InvitePlayerDocument);
       });
     });
   });

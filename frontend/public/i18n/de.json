@@ -62,7 +62,26 @@
       "remove": "Aus der Gruppe entfernen",
       "removeQuestion": "Aus der Gruppe entfernen: {{name}}? Das lässt sich nicht rückgängig machen.",
       "removeConfirm": "Ja, entfernen",
-      "removeCancel": "Nein"
+      "removeCancel": "Nein",
+      "invite": "Einladen",
+      "inviteName": "Einladen: {{name}}",
+      "invited": "eingeladen bis {{until}}",
+      "inviteExpired": "Einladung abgelaufen",
+      "detach": "Konto trennen",
+      "detachQuestion": "Konto vom Profil trennen: {{name}}? Diese Person verliert den Zugang zur Gruppe; das Profil bleibt ohne Konto auf der Liste und kann erneut eingeladen werden.",
+      "detachConfirm": "Ja, trennen"
+    },
+    "invitation": {
+      "title": "Einladung: {{name}}",
+      "copy": "Link kopieren",
+      "share": "Link teilen",
+      "shareTitle": "Einladung in die Gruppe {{group}}",
+      "linkHint": "Schick ihn nur dieser Person: Er funktioniert einmal, bis {{until}}. Kopiere ihn jetzt, später lässt er sich nicht mehr anzeigen.",
+      "waiting": "Der Link wartet auf die Nutzung und gilt bis {{until}}. Er lässt sich nicht erneut anzeigen. Ein neuer Link ersetzt den bisherigen.",
+      "newLink": "Neuen Link erstellen",
+      "creating": "Link wird erstellt…",
+      "revoke": "Einladung zurückziehen",
+      "close": "Schließen"
     }
   },
   "quickList": {
