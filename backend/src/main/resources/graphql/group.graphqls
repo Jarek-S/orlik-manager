@@ -16,6 +16,10 @@ extend type Mutation {
     updatePlayer(playerId: UUID!, input: PlayerInput!): Group!
     "Takes a player off the list. Somebody with an account loses access to the group and joins its former players; a player without an account is deleted for good. The owner removes admins and players, an admin only players; nobody the owner (ACCESS_DENIED)."
     removePlayer(playerId: UUID!): Group!
+    "The owner makes a member an admin (true) or an ordinary player again (false). PLAYER_WITHOUT_ACCOUNT for somebody who cannot sign in."
+    setAdmin(playerId: UUID!, admin: Boolean!): Group!
+    "The owner hands the group over to one of its admins (NOT_AN_ADMIN for anybody else) and becomes an admin."
+    handOverGroup(playerId: UUID!): Group!
     "The signed-in user leaves the group and joins its former players. OWNER_CANNOT_LEAVE for the owner."
     leaveGroup(groupId: UUID!): Boolean!
     "The owner or an admin puts a former player back on the list, without an account; the person returns through a new invitation. GROUP_FULL when there is no place."

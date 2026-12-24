@@ -13,12 +13,14 @@ import {
   GroupDocument,
   GroupInvitationsDocument,
   type GroupQuery,
+  HandOverGroupDocument,
   InvitePlayerDocument,
   LeaveGroupDocument,
   MyGroupsDocument,
   RemovePlayerDocument,
   RestorePlayerDocument,
   RevokeInvitationDocument,
+  SetAdminDocument,
   UpdatePlayerDocument,
 } from '../../core/graphql/generated';
 import { CreateGroup } from './create-group';
@@ -483,6 +485,50 @@ describe('groups', () => {
         await settle();
 
         expect(names(page)[1]).toBe('Jan bez konta Zaproś');
+      });
+
+      it('lets the owner make a member an admin and then hand the group over', async () => {
+        const { page, settle } = await open('Edytuj: Jan', { myRole: 'OWNER' });
+        expect(page.textContent).not.toContain('Przekaż grupę');
+        click(page, 'Mianuj adminem');
+        await settle();
+        apollo.expectNone(SetAdminDocument);
+        click(page, 'Tak, mianuj');
+        const grant = apollo.expectOne(SetAdminDocument);
+        expect(grant.operation.variables).toEqual({ playerId: 'p2', admin: true });
+        const admin = { ...players[1], me: false, role: 'ADMIN' as const };
+        grant.flushData({
+          setAdmin: group({ myRole: 'OWNER', players: [players[0], admin, managed] }).group,
+        });
+        await settle();
+        expect(names(page)[1]).toBe('Jan admin');
+
+        click(page, 'Edytuj: Jan');
+        await settle();
+        expect(page.textContent).toContain('Odbierz rolę admina');
+        click(page, 'Przekaż grupę');
+        await settle();
+        click(page, 'Tak, przekaż');
+        const handOver = apollo.expectOne(HandOverGroupDocument);
+        expect(handOver.operation.variables).toEqual({ playerId: 'p2' });
+        const owners = [
+          { ...players[0], role: 'ADMIN' as const },
+          { ...admin, role: 'OWNER' as const },
+        ];
+        handOver.flushData({
+          handOverGroup: group({ myRole: 'ADMIN', players: owners }).group,
+        });
+        await settle();
+
+        expect(names(page)[1]).toBe('Jan właściciel');
+        expect(page.querySelector('app-leave-group')).not.toBeNull();
+      });
+
+      it('leaves roles to the owner', async () => {
+        const { page } = await open('Edytuj: Jan');
+
+        expect(page.textContent).toContain('Usuń z grupy');
+        expect(page.textContent).not.toContain('Mianuj adminem');
       });
 
       it('never offers taking the owner out', async () => {

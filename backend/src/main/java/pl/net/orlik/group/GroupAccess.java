@@ -54,6 +54,14 @@ public class GroupAccess {
         return requireView(groupId, account).map(GroupRole::managesGroup).orElse(false);
     }
 
+    /** Lets in the group's owner, who alone decides about roles; anyone else as in {@link #requireManage}. */
+    @Transactional(readOnly = true)
+    public void requireOwner(UUID groupId, CurrentAccount account) {
+        if (requireView(groupId, account).orElse(null) != GroupRole.OWNER) {
+            throw new DomainException(CommonErrorCode.ACCESS_DENIED);
+        }
+    }
+
     /**
      * Lets in whoever may take a person with the role {@code target} out of the group: the owner — admins and
      * players, an admin — only players. Nobody takes out the owner, who hands the group over first.

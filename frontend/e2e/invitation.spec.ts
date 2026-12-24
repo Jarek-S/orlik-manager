@@ -106,6 +106,34 @@ test('a removed person loses the group, returns with a new link and leaves on th
   await expect(former).toHaveCount(0);
 });
 
+test('the owner makes a member an admin, hands the group over and leaves', async ({
+  page,
+  browser,
+}) => {
+  const { name, path } = await invite(page, 'Janek');
+  const guest = await (await browser.newContext()).newPage();
+  await signIn(guest, jan);
+  await guest.goto(path);
+  await guest.getByRole('button', { name: 'Dołącz' }).click();
+  await expect(guest.getByRole('heading', { level: 1, name })).toBeVisible();
+
+  await page.reload();
+  const edit = page.getByRole('button', { name: 'Edytuj: Janek' });
+  await edit.click();
+  await page.getByRole('button', { name: 'Mianuj adminem' }).click();
+  await page.getByRole('button', { name: 'Tak, mianuj' }).click();
+  await edit.click();
+  await page.getByRole('button', { name: 'Przekaż grupę' }).click();
+  await page.getByRole('button', { name: 'Tak, przekaż' }).click();
+  await expect(page.getByTestId('my-role')).toContainText('admin');
+  await page.getByRole('button', { name: 'Opuść grupę' }).click();
+  await page.getByRole('button', { name: 'Tak, opuść' }).click();
+  await expect(page).toHaveURL('http://localhost:4200/');
+
+  await guest.reload();
+  await expect(guest.getByTestId('my-role')).toContainText('właściciel');
+});
+
 test('an invited person without an account registers and joins, with the e-mail opened in a new tab', async ({
   page,
   browser,

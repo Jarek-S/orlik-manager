@@ -130,6 +130,13 @@ public class Player {
         this.updatedBy = changedBy;
     }
 
+    /** Only for a profile with an account; a managed player is always a {@link GroupRole#PLAYER}. */
+    void changeRole(GroupRole role, UUID changedBy, Instant now) {
+        this.role = role;
+        this.updatedAt = now;
+        this.updatedBy = changedBy;
+    }
+
     /** Off the list; whoever had the profile loses access to the group, as in {@link #detachAccount}. */
     void leave(UUID changedBy, Instant now) {
         detachAccount(changedBy, now);

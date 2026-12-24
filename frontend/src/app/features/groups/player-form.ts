@@ -20,7 +20,9 @@ import {
   AddPlayerDocument,
   DetachPlayerAccountDocument,
   type GroupFieldsFragment,
+  HandOverGroupDocument,
   RemovePlayerDocument,
+  SetAdminDocument,
   UpdatePlayerDocument,
 } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
@@ -30,12 +32,18 @@ import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/u
 const MAX_NAME = 40;
 const MAX_NUMBER = 99;
 
+/**
+ * What is done to a player only after a question: `remove` takes them out of the group, `detach` only their account
+ * (the profile stays on the list).
+ */
+type Action = 'remove' | 'detach' | 'grantAdmin' | 'revokeAdmin' | 'handOver';
+
 export type GroupPlayer = GroupFieldsFragment['players'][number];
 
 /**
  * For whoever runs the group: adds a player without an account, or changes ({@link player}) anybody's name and shirt
  * number, removes a player and detaches the account of somebody who joined by mistake. A repeated name or number is
- * only pointed out. Every change gives the whole group back through {@link changed}. After adding, the form is empty
+ * only pointed out. The owner also decides here who is an admin and hands the group over. Every change gives the whole group back through {@link changed}. After adding, the form is empty
  * again and ready for the next player.
  */
 @Component({
@@ -114,11 +122,11 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
           </p>
           <button
             hlmBtn
-            variant="destructive"
+            [variant]="action === 'grantAdmin' ? 'default' : 'destructive'"
             size="sm"
             type="button"
             [disabled]="busy()"
-            (click)="action === 'detach' ? detach() : remove()"
+            (click)="confirm(action)"
           >
             {{ t(action + 'Confirm') }}
           </button>
@@ -133,7 +141,21 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
             {{ player() ? t('cancel') : t('close') }}
           </button>
           @if (mayTakeOut()) {
-            <div class="ml-auto flex flex-wrap justify-end gap-2">
+            <div
+              class="ml-auto flex flex-wrap justify-end gap-2"
+              [class]="roleActions().length ? 'w-full border-t border-white/15 pt-2' : ''"
+            >
+              @for (action of roleActions(); track action) {
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="confirming.set(action)"
+                >
+                  {{ t(action) }}
+                </button>
+              }
               @if (player()!.hasAccount) {
                 <button
                   hlmBtn
@@ -194,15 +216,21 @@ export class PlayerForm implements OnInit {
 
   protected readonly busy = signal(false);
   protected readonly error = signal<unknown>(null);
-  /**
-   * Asking whether to `remove` the player from the group or only `detach` their account (the profile stays on the
-   * list).
-   */
-  protected readonly confirming = signal<'remove' | 'detach' | null>(null);
+  /** What to ask about before doing it. */
+  protected readonly confirming = signal<Action | null>(null);
   /** The owner takes out admins and players, an admin only players (as `GroupAccess.requireTakeOut`). */
   protected readonly mayTakeOut = computed(() => {
     const role = this.player()?.role;
     return role === 'PLAYER' || (role === 'ADMIN' && this.group().myRole === 'OWNER');
+  });
+
+  /** The owner decides about roles of people with accounts and hands the group over only to an admin. */
+  protected readonly roleActions = computed((): Action[] => {
+    const player = this.player();
+    if (this.group().myRole !== 'OWNER' || !player?.hasAccount || player.role === 'OWNER') {
+      return [];
+    }
+    return player.role === 'ADMIN' ? ['handOver', 'revokeAdmin'] : ['grantAdmin'];
   });
 
   private readonly others = computed(() =>
@@ -269,30 +297,36 @@ export class PlayerForm implements OnInit {
     }
   }
 
-  protected detach(): void {
-    this.run(
-      this.apollo
-        .mutate({
-          mutation: DetachPlayerAccountDocument,
-          fetchPolicy: 'no-cache',
-          variables: { playerId: this.player()!.id },
-        })
-        .pipe(map((result) => result.data?.detachPlayerAccount)),
-      () => this.closed.emit(),
-    );
+  protected confirm(action: Action): void {
+    this.run(this.change(action, this.player()!.id), () => this.closed.emit());
   }
 
-  protected remove(): void {
-    this.run(
-      this.apollo
-        .mutate({
-          mutation: RemovePlayerDocument,
-          fetchPolicy: 'no-cache',
-          variables: { playerId: this.player()!.id },
-        })
-        .pipe(map((result) => result.data?.removePlayer)),
-      () => this.closed.emit(),
-    );
+  private change(action: Action, playerId: string): Observable<GroupFieldsFragment | undefined> {
+    const fetchPolicy = 'no-cache';
+    const variables = { playerId };
+    switch (action) {
+      case 'remove':
+        return this.apollo
+          .mutate({ mutation: RemovePlayerDocument, fetchPolicy, variables })
+          .pipe(map((result) => result.data?.removePlayer));
+      case 'detach':
+        return this.apollo
+          .mutate({ mutation: DetachPlayerAccountDocument, fetchPolicy, variables })
+          .pipe(map((result) => result.data?.detachPlayerAccount));
+      case 'handOver':
+        return this.apollo
+          .mutate({ mutation: HandOverGroupDocument, fetchPolicy, variables })
+          .pipe(map((result) => result.data?.handOverGroup));
+      case 'grantAdmin':
+      case 'revokeAdmin':
+        return this.apollo
+          .mutate({
+            mutation: SetAdminDocument,
+            fetchPolicy,
+            variables: { playerId, admin: action === 'grantAdmin' },
+          })
+          .pipe(map((result) => result.data?.setAdmin));
+    }
   }
 
   private run(change: Observable<GroupFieldsFragment | undefined>, done: () => void): void {

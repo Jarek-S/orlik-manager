@@ -70,7 +70,16 @@
       "inviteExpired": "Einladung abgelaufen",
       "detach": "Konto trennen",
       "detachQuestion": "Konto vom Profil trennen: {{name}}? Diese Person verliert den Zugang zur Gruppe; das Profil bleibt ohne Konto auf der Liste und kann erneut eingeladen werden.",
-      "detachConfirm": "Ja, trennen"
+      "detachConfirm": "Ja, trennen",
+      "grantAdmin": "Zum Admin machen",
+      "grantAdminQuestion": "Zum Admin machen: {{name}}? Diese Person kann dann Spieler hinzufügen, einladen und entfernen.",
+      "grantAdminConfirm": "Ja, zum Admin machen",
+      "revokeAdmin": "Adminrolle entziehen",
+      "revokeAdminQuestion": "Adminrolle entziehen: {{name}}? Diese Person bleibt als normaler Spieler in der Gruppe.",
+      "revokeAdminConfirm": "Ja, entziehen",
+      "handOver": "Gruppe übergeben",
+      "handOverQuestion": "Gruppe übergeben: {{name}}? Diese Person wird Inhaber und du wirst Admin. Nur der neue Inhaber kann das rückgängig machen.",
+      "handOverConfirm": "Ja, übergeben"
     },
     "invitation": {
       "title": "Einladung: {{name}}",
@@ -340,6 +349,8 @@
     "PLAYER_HAS_ACCOUNT": "Das geht nur mit einem Spieler, der in dieser Gruppe noch kein Konto hat.",
     "ALREADY_IN_GROUP": "Du gehörst schon zu dieser Gruppe.",
     "OWNER_CANNOT_LEAVE": "Der Inhaber kann die Gruppe nicht verlassen. Er muss sie zuerst übergeben.",
+    "PLAYER_WITHOUT_ACCOUNT": "Nur ein Spieler mit Konto in dieser Gruppe kann Admin sein.",
+    "NOT_AN_ADMIN": "Die Gruppe kann nur einem Admin übergeben werden. Gib dieser Person zuerst die Adminrolle.",
     "INVITATION_INVALID": "Diese Einladung ist ungültig oder wurde schon benutzt. Bitte um einen neuen Link.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."

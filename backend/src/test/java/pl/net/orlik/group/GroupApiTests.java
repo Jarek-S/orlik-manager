@@ -232,6 +232,79 @@ class GroupApiTests {
                         .containsEntry("parameters", Map.of("max", 100))));
     }
 
+    @Test
+    void theOwnerMakesAMemberAnAdminAndBack() {
+        HttpGraphQlTester owner = as("role-owner");
+        UUID group = createdId(owner, "Z adminem");
+        HttpGraphQlTester member = as("role-member");
+        addPlayer(group, accountId(member), "Marek", "PLAYER");
+        UUID player = playerIds(owner, group).get(1);
+
+        setAdmin(owner, player, true).path("setAdmin.players[1].role").entity(String.class).isEqualTo("ADMIN");
+        addManaged(member, group, "Wojtek", null);
+        setAdmin(owner, player, false).path("setAdmin.players[1].role").entity(String.class).isEqualTo("PLAYER");
+        expectCode(add(member, group, "Adam", null), "ACCESS_DENIED");
+    }
+
+    @Test
+    void theOwnerHandsTheGroupOverToAnAdminAndMayThenLeave() {
+        HttpGraphQlTester owner = as("handover-owner");
+        UUID group = createdId(owner, "Przekazywana");
+        HttpGraphQlTester admin = as("handover-admin");
+        addPlayer(group, accountId(admin), "Marek", "PLAYER");
+        UUID player = playerIds(owner, group).get(1);
+
+        expectCode(handOver(owner, player), "NOT_AN_ADMIN");
+        setAdmin(owner, player, true).path("setAdmin.id").hasValue();
+        handOver(owner, player)
+                .path("handOverGroup.myRole").entity(String.class).isEqualTo("ADMIN")
+                .path("handOverGroup.players[*].role").entityList(String.class).isEqualTo(List.of("ADMIN", "OWNER"));
+        expectCode(handOver(owner, player), "ACCESS_DENIED");
+        owner.document("mutation($id: UUID!) { leaveGroup(groupId: $id) }").variable("id", group).execute()
+                .path("leaveGroup").entity(Boolean.class).isEqualTo(true);
+        admin.document(GROUP).variable("id", group).execute()
+                .path("group.myRole").entity(String.class).isEqualTo("OWNER");
+    }
+
+    @Test
+    void onlyTheOwnerDecidesAboutRolesAndOnlyOfOthersWithAccounts() {
+        HttpGraphQlTester owner = as("role-guarded-owner");
+        UUID group = createdId(owner, "Role pilnowane");
+        HttpGraphQlTester admin = as("role-guarded-admin");
+        addPlayer(group, accountId(admin), "Admin", "ADMIN");
+        HttpGraphQlTester member = as("role-guarded-member");
+        addPlayer(group, accountId(member), "Marek", "PLAYER");
+        UUID managed = addManaged(owner, group, "Wojtek", null);
+        List<UUID> players = playerIds(owner, group);
+
+        for (HttpGraphQlTester user : List.of(admin, member, as("operator-sub"))) {
+            expectCode(setAdmin(user, players.get(2), true), "ACCESS_DENIED");
+            expectCode(handOver(user, players.get(1)), "ACCESS_DENIED");
+        }
+        expectCode(setAdmin(as("role-stranger"), players.get(2), true), "NOT_FOUND");
+        expectCode(handOver(as("role-stranger"), players.get(1)), "NOT_FOUND");
+        expectCode(setAdmin(graphQl, players.get(2), true), "UNAUTHENTICATED");
+        expectCode(handOver(graphQl, players.get(1)), "UNAUTHENTICATED");
+        expectCode(setAdmin(owner, players.get(0), false), "ACCESS_DENIED");
+        expectCode(handOver(owner, players.get(0)), "NOT_AN_ADMIN");
+        expectCode(setAdmin(owner, managed, true), "PLAYER_WITHOUT_ACCOUNT");
+        expectCode(handOver(owner, managed), "NOT_AN_ADMIN");
+        owner.document(GROUP).variable("id", group).execute().path("group.players[*].role")
+                .entityList(String.class).isEqualTo(List.of("OWNER", "ADMIN", "PLAYER", "PLAYER"));
+    }
+
+    private static GraphQlTester.Response setAdmin(HttpGraphQlTester user, UUID player, boolean admin) {
+        return user.document("""
+                        mutation($player: UUID!, $admin: Boolean!) {
+                            setAdmin(playerId: $player, admin: $admin) { %s } }""".formatted(GROUP_FIELDS))
+                .variable("player", player).variable("admin", admin).execute();
+    }
+
+    private static GraphQlTester.Response handOver(HttpGraphQlTester user, UUID player) {
+        return user.document("mutation($player: UUID!) { handOverGroup(playerId: $player) { %s } }"
+                .formatted(GROUP_FIELDS)).variable("player", player).execute();
+    }
+
     private static void expectNoManaging(HttpGraphQlTester user, UUID group, UUID player, String code) {
         expectCode(add(user, group, "Obcy", null), code);
         expectCode(update(user, player, "Obcy", null), code);

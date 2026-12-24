@@ -12,7 +12,11 @@ public enum GroupErrorCode implements ErrorCode {
     /** The account already has a profile in the group and cannot take over another one. */
     ALREADY_IN_GROUP(ErrorCategory.CONFLICT),
     /** A group always has an owner: they hand it over first. */
-    OWNER_CANNOT_LEAVE(ErrorCategory.CONFLICT);
+    OWNER_CANNOT_LEAVE(ErrorCategory.CONFLICT),
+    /** Only somebody who can sign in may run the group. */
+    PLAYER_WITHOUT_ACCOUNT(ErrorCategory.CONFLICT),
+    /** The group is handed over only to one of its admins. */
+    NOT_AN_ADMIN(ErrorCategory.CONFLICT);
 
     private final ErrorCategory category;
 

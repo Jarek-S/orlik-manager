@@ -70,7 +70,16 @@
       "inviteExpired": "zaproszenie wygasło",
       "detach": "Odłącz konto",
       "detachQuestion": "Odłączyć konto od profilu: {{name}}? Ta osoba straci dostęp do grupy, a profil zostanie na liście bez konta i będzie można zaprosić kogoś ponownie.",
-      "detachConfirm": "Tak, odłącz"
+      "detachConfirm": "Tak, odłącz",
+      "grantAdmin": "Mianuj adminem",
+      "grantAdminQuestion": "Mianować adminem: {{name}}? Będzie dodawać, zapraszać i usuwać zawodników.",
+      "grantAdminConfirm": "Tak, mianuj",
+      "revokeAdmin": "Odbierz rolę admina",
+      "revokeAdminQuestion": "Odebrać rolę admina: {{name}}? Ta osoba zostanie w grupie jako zwykły zawodnik.",
+      "revokeAdminConfirm": "Tak, odbierz",
+      "handOver": "Przekaż grupę",
+      "handOverQuestion": "Przekazać grupę: {{name}}? Ta osoba zostanie właścicielem, a Ty adminem. Cofnąć to może tylko nowy właściciel.",
+      "handOverConfirm": "Tak, przekaż"
     },
     "invitation": {
       "title": "Zaproszenie: {{name}}",
@@ -340,6 +349,8 @@
     "PLAYER_HAS_ACCOUNT": "Tak można tylko z zawodnikiem, który nie ma jeszcze konta w tej grupie.",
     "ALREADY_IN_GROUP": "Należysz już do tej grupy.",
     "OWNER_CANNOT_LEAVE": "Właściciel nie może opuścić grupy. Najpierw musi ją komuś przekazać.",
+    "PLAYER_WITHOUT_ACCOUNT": "Adminem może być tylko zawodnik, który ma konto w tej grupie.",
+    "NOT_AN_ADMIN": "Grupę można przekazać tylko adminowi. Najpierw nadaj tej osobie rolę admina.",
     "INVITATION_INVALID": "To zaproszenie jest nieważne albo zostało już użyte. Poproś o nowy link.",
     "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
     "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie."

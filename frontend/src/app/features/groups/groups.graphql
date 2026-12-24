@@ -67,6 +67,18 @@ mutation DeleteFormerPlayer($playerId: UUID!) {
   }
 }
 
+mutation SetAdmin($playerId: UUID!, $admin: Boolean!) {
+  setAdmin(playerId: $playerId, admin: $admin) {
+    ...GroupFields
+  }
+}
+
+mutation HandOverGroup($playerId: UUID!) {
+  handOverGroup(playerId: $playerId) {
+    ...GroupFields
+  }
+}
+
 mutation LeaveGroup($groupId: UUID!) {
   leaveGroup(groupId: $groupId)
 }

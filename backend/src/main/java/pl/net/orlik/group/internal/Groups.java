@@ -123,6 +123,38 @@ public class Groups {
         player.leave(account.id(), Instant.now(clock));
     }
 
+    /** The owner makes a member an admin, or an ordinary player again; not themselves. */
+    public GroupView setAdmin(UUID playerId, boolean admin, CurrentAccount account) {
+        Player player = ownedBy(account, playerId);
+        if (player.getRole() == GroupRole.OWNER) {
+            throw new DomainException(CommonErrorCode.ACCESS_DENIED);
+        }
+        if (!player.hasAccount()) {
+            throw new DomainException(GroupErrorCode.PLAYER_WITHOUT_ACCOUNT);
+        }
+        player.changeRole(admin ? GroupRole.ADMIN : GroupRole.PLAYER, account.id(), Instant.now(clock));
+        return find(player.getGroup().getId(), account);
+    }
+
+    /** The owner hands the group over to one of its admins and stays as an admin. */
+    public GroupView handOver(UUID playerId, CurrentAccount account) {
+        Player successor = ownedBy(account, playerId);
+        UUID groupId = successor.getGroup().getId();
+        // Read again under a lock: of two handovers at once, the second finds the owner already changed
+        Player owner = players.findOwnLocked(groupId, account.id())
+                .filter(own -> own.getRole() == GroupRole.OWNER)
+                .orElseThrow(() -> new DomainException(CommonErrorCode.ACCESS_DENIED));
+        if (successor.getRole() != GroupRole.ADMIN) {
+            throw new DomainException(GroupErrorCode.NOT_AN_ADMIN);
+        }
+        Instant now = Instant.now(clock);
+        owner.changeRole(GroupRole.ADMIN, account.id(), now);
+        // The database allows one owner at every moment, so the old one steps down first
+        players.flush();
+        successor.changeRole(GroupRole.OWNER, account.id(), now);
+        return find(groupId, account);
+    }
+
     /** An admin puts a former player back on the list, without an account. */
     public GroupView restorePlayer(UUID playerId, CurrentAccount account) {
         Player player = formerManagedBy(account, playerId);
@@ -165,6 +197,12 @@ public class Groups {
      */
     private Player managedBy(CurrentAccount account, UUID playerId) {
         return requireManaged(players.findLocked(playerId), account);
+    }
+
+    private Player ownedBy(CurrentAccount account, UUID playerId) {
+        Player player = managedBy(account, playerId);
+        access.requireOwner(player.getGroup().getId(), account);
+        return player;
     }
 
     private Player formerManagedBy(CurrentAccount account, UUID playerId) {

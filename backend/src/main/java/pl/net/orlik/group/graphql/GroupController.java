@@ -83,6 +83,17 @@ class GroupController {
     }
 
     @MutationMapping
+    GroupView setAdmin(@Argument UUID playerId, @Argument boolean admin,
+                       @AuthenticationPrincipal CurrentAccount account) {
+        return groups.setAdmin(playerId, admin, account);
+    }
+
+    @MutationMapping
+    GroupView handOverGroup(@Argument UUID playerId, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.handOver(playerId, account);
+    }
+
+    @MutationMapping
     boolean leaveGroup(@Argument UUID groupId, @AuthenticationPrincipal CurrentAccount account) {
         groups.leave(groupId, account);
         return true;
