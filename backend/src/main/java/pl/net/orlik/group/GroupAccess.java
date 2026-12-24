@@ -43,9 +43,15 @@ public class GroupAccess {
      */
     @Transactional(readOnly = true)
     public void requireManage(UUID groupId, CurrentAccount account) {
-        if (!requireView(groupId, account).map(GroupRole::managesGroup).orElse(false)) {
+        if (!manages(groupId, account)) {
             throw new DomainException(CommonErrorCode.ACCESS_DENIED);
         }
+    }
+
+    /** Whether the account runs the group, for what others in it simply do not see; a stranger gets {@code NOT_FOUND}. */
+    @Transactional(readOnly = true)
+    public boolean manages(UUID groupId, CurrentAccount account) {
+        return requireView(groupId, account).map(GroupRole::managesGroup).orElse(false);
     }
 
     /**

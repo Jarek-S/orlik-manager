@@ -18,17 +18,33 @@ public interface PlayerRepository extends JpaRepository<Player, UUID> {
     @Query("select p from Player p join fetch p.group where p.accountId = :accountId order by p.joinedAt, p.id")
     List<Player> findWithGroups(UUID accountId);
 
-    @Query("select p from Player p where p.group.id = :groupId order by p.joinedAt, p.id")
+    @Query("select p from Player p where p.group.id = :groupId and p.status = ACTIVE order by p.joinedAt, p.id")
     List<Player> findInGroup(UUID groupId);
 
-    @Query("select count(p) from Player p where p.group.id = :groupId")
+    /** Those who left, the most recent first. */
+    @Query("select p from Player p where p.group.id = :groupId and p.status = LEFT order by p.leftAt desc, p.id")
+    List<Player> findFormer(UUID groupId);
+
+    @Query("select count(p) from Player p where p.group.id = :groupId and p.status = ACTIVE")
     long countInGroup(UUID groupId);
 
-    @Query("select p.id from Player p where p.group.id = :groupId and p.accountId is null")
+    @Query("""
+            select p.id from Player p
+            where p.group.id = :groupId and p.accountId is null and p.status = ACTIVE""")
     List<UUID> findIdsWithoutAccount(UUID groupId);
 
-    /** {@code SELECT … FOR UPDATE}: others wait until the transaction ends. */
+    /** A player on the list. {@code SELECT … FOR UPDATE}: others wait until the transaction ends. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select p from Player p where p.id = :id")
+    @Query("select p from Player p where p.id = :id and p.status = ACTIVE")
     Optional<Player> findLocked(UUID id);
+
+    /** As {@link #findLocked}, for somebody who left. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Player p where p.id = :id and p.status = LEFT")
+    Optional<Player> findFormerLocked(UUID id);
+
+    /** As {@link #findLocked}, for the account's own profile. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Player p where p.group.id = :groupId and p.accountId = :accountId")
+    Optional<Player> findOwnLocked(UUID groupId, UUID accountId);
 }

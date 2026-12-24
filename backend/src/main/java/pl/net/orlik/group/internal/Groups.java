@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,12 +68,22 @@ public class Groups {
                 .toList();
     }
 
+    /** Those who left or were removed; {@code null} for anyone who does not run the group. */
+    @Transactional(readOnly = true)
+    public List<FormerPlayerView> formerPlayers(UUID groupId, CurrentAccount account) {
+        if (!access.manages(groupId, account)) {
+            return null;
+        }
+        return players.findFormer(groupId).stream()
+                .map(player -> new FormerPlayerView(player.getId(), player.getDisplayName(),
+                        player.getShirtNumber(), player.getLeftAt()))
+                .toList();
+    }
+
     /** An admin adds somebody without an account. */
     public GroupView addPlayer(UUID groupId, String displayName, Integer shirtNumber, CurrentAccount account) {
         access.requireManage(groupId, account);
-        if (players.countInGroup(groupId) >= MAX_PLAYERS) {
-            throw new DomainException(GroupErrorCode.GROUP_FULL, Map.of("max", MAX_PLAYERS));
-        }
+        requirePlace(groupId);
         players.save(Player.managed(groups.getReferenceById(groupId), displayName, shirtNumber, account.id(),
                 Instant.now(clock)));
         return find(groupId, account);
@@ -85,12 +96,45 @@ public class Groups {
         return find(player.getGroup().getId(), account);
     }
 
-    /** An admin removes somebody without an account; for good, as nothing refers to a player yet. */
+    /**
+     * Takes a player off the list; who may do it: {@link GroupAccess#requireTakeOut}. Somebody with an account loses
+     * access and their profile waits among the former players. A player without an account is deleted for good, as
+     * nothing refers to a player yet; with matches, only one without any history will be.
+     */
     public GroupView removePlayer(UUID playerId, CurrentAccount account) {
         Player player = managedBy(account, playerId);
+        UUID groupId = player.getGroup().getId();
+        access.requireTakeOut(groupId, player.getRole(), account);
         if (player.hasAccount()) {
-            throw new DomainException(GroupErrorCode.PLAYER_HAS_ACCOUNT);
+            player.leave(account.id(), Instant.now(clock));
+        } else {
+            players.delete(player);
         }
+        return find(groupId, account);
+    }
+
+    /** The signed-in user leaves the group; not the owner, who hands it over first. */
+    public void leave(UUID groupId, CurrentAccount account) {
+        Player player = players.findOwnLocked(groupId, account.id())
+                .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
+        if (player.getRole() == GroupRole.OWNER) {
+            throw new DomainException(GroupErrorCode.OWNER_CANNOT_LEAVE);
+        }
+        player.leave(account.id(), Instant.now(clock));
+    }
+
+    /** An admin puts a former player back on the list, without an account. */
+    public GroupView restorePlayer(UUID playerId, CurrentAccount account) {
+        Player player = formerManagedBy(account, playerId);
+        UUID groupId = player.getGroup().getId();
+        requirePlace(groupId);
+        player.restore(account.id(), Instant.now(clock));
+        return find(groupId, account);
+    }
+
+    /** An admin deletes a former player for good. */
+    public GroupView deleteFormerPlayer(UUID playerId, CurrentAccount account) {
+        Player player = formerManagedBy(account, playerId);
         players.delete(player);
         return find(player.getGroup().getId(), account);
     }
@@ -109,10 +153,26 @@ public class Groups {
         return find(groupId, account);
     }
 
-    /** The player, if the account runs their group; a stranger gets the same answer as for one who does not exist. */
+    private void requirePlace(UUID groupId) {
+        if (players.countInGroup(groupId) >= MAX_PLAYERS) {
+            throw new DomainException(GroupErrorCode.GROUP_FULL, Map.of("max", MAX_PLAYERS));
+        }
+    }
+
+    /**
+     * The player on the list, if the account runs their group; a stranger gets the same answer as for one who does
+     * not exist. Locked, so that somebody joining with an invitation at the same moment is not missed.
+     */
     private Player managedBy(CurrentAccount account, UUID playerId) {
-        Player player = players.findById(playerId)
-                .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
+        return requireManaged(players.findLocked(playerId), account);
+    }
+
+    private Player formerManagedBy(CurrentAccount account, UUID playerId) {
+        return requireManaged(players.findFormerLocked(playerId), account);
+    }
+
+    private Player requireManaged(Optional<Player> found, CurrentAccount account) {
+        Player player = found.orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
         access.requireManage(player.getGroup().getId(), account);
         return player;
     }

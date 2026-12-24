@@ -49,6 +49,7 @@ describe('translations', () => {
       // group.GroupErrorCode
       'GROUP_FULL',
       'PLAYER_HAS_ACCOUNT',
+      'OWNER_CANNOT_LEAVE',
       'ALREADY_IN_GROUP',
       // invitation.InvitationErrorCode
       'INVITATION_INVALID',

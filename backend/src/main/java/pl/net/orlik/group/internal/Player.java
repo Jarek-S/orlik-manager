@@ -22,6 +22,12 @@ import pl.net.orlik.group.GroupRole;
 @Table(name = "player")
 public class Player {
 
+    enum Status {
+        ACTIVE,
+        /** Left the group or was removed from it: off the list of players, without an account; may be restored. */
+        LEFT
+    }
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
@@ -44,6 +50,14 @@ public class Player {
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     private GroupRole role;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private Status status;
+
+    /** Set exactly when {@link Status#LEFT}. */
+    @Column(name = "left_at")
+    private Instant leftAt;
 
     @Column(name = "joined_at", nullable = false)
     private Instant joinedAt;
@@ -85,6 +99,7 @@ public class Player {
         this.group = group;
         this.displayName = UserText.clean(displayName);
         this.role = role;
+        this.status = Status.ACTIVE;
         this.joinedAt = now;
         this.createdAt = now;
         this.createdBy = createdBy;
@@ -115,6 +130,21 @@ public class Player {
         this.updatedBy = changedBy;
     }
 
+    /** Off the list; whoever had the profile loses access to the group, as in {@link #detachAccount}. */
+    void leave(UUID changedBy, Instant now) {
+        detachAccount(changedBy, now);
+        this.status = Status.LEFT;
+        this.leftAt = now;
+    }
+
+    /** Back on the list, without an account: the person returns through a new invitation. */
+    void restore(UUID changedBy, Instant now) {
+        this.status = Status.ACTIVE;
+        this.leftAt = null;
+        this.updatedAt = now;
+        this.updatedBy = changedBy;
+    }
+
     UUID getId() {
         return id;
     }
@@ -133,6 +163,10 @@ public class Player {
 
     GroupRole getRole() {
         return role;
+    }
+
+    Instant getLeftAt() {
+        return leftAt;
     }
 
     public boolean hasAccount() {

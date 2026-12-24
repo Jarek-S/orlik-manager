@@ -321,6 +321,7 @@
     "GROUP_FULL": "Die Gruppe ist voll – sie kann höchstens {{max}} Spieler haben.",
     "PLAYER_HAS_ACCOUNT": "Das geht nur mit einem Spieler, der in dieser Gruppe noch kein Konto hat.",
     "ALREADY_IN_GROUP": "Du gehörst schon zu dieser Gruppe.",
+    "OWNER_CANNOT_LEAVE": "Der Inhaber kann die Gruppe nicht verlassen. Er muss sie zuerst übergeben.",
     "INVITATION_INVALID": "Diese Einladung ist ungültig oder wurde schon benutzt. Bitte um einen neuen Link.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."

@@ -171,7 +171,7 @@ class GroupApiTests {
     }
 
     @Test
-    void anAdminCorrectsButDoesNotRemoveAPlayerWithAnAccount() {
+    void whoeverRunsTheGroupCorrectsAlsoAPlayerWithAnAccount() {
         HttpGraphQlTester owner = as("group-account-owner");
         UUID group = createdId(owner, "Z kontami");
         HttpGraphQlTester member = as("group-account-member");
@@ -181,8 +181,6 @@ class GroupApiTests {
         update(owner, players.get(1), "Mareczek", 10)
                 .path("updatePlayer.players[1].displayName").entity(String.class).isEqualTo("Mareczek")
                 .path("updatePlayer.players[1].shirtNumber").entity(Integer.class).isEqualTo(10);
-        expectCode(remove(owner, players.get(1)), "PLAYER_HAS_ACCOUNT");
-        expectCode(remove(owner, players.get(0)), "PLAYER_HAS_ACCOUNT");
     }
 
     @Test
@@ -223,8 +221,8 @@ class GroupApiTests {
         UUID group = createdId(owner, "Pełna");
         jdbc.sql("""
                 INSERT INTO player (id, group_id, display_name, role, joined_at,
-                                    created_at, created_by, updated_at, updated_by, version)
-                SELECT gen_random_uuid(), :group, 'Gracz', 'PLAYER', now(), now(), :account, now(), :account, 0
+                                    status, created_at, created_by, updated_at, updated_by, version)
+                SELECT gen_random_uuid(), :group, 'Gracz', 'PLAYER', now(), 'ACTIVE', now(), :account, now(), :account, 0
                 FROM generate_series(1, 98)""")
                 .param("group", group).param("account", accountId(owner)).update();
 
@@ -286,8 +284,8 @@ class GroupApiTests {
     private void addPlayer(UUID group, UUID account, String name, String role) {
         jdbc.sql("""
                 INSERT INTO player (id, group_id, account_id, display_name, role, joined_at,
-                                    created_at, created_by, updated_at, updated_by, version)
-                VALUES (:id, :group, :account, :name, :role, now(), now(), :account, now(), :account, 0)""")
+                                    status, created_at, created_by, updated_at, updated_by, version)
+                VALUES (:id, :group, :account, :name, :role, now(), 'ACTIVE', now(), :account, now(), :account, 0)""")
                 .param("id", UUID.randomUUID()).param("group", group).param("account", account)
                 .param("name", name).param("role", role).update();
     }

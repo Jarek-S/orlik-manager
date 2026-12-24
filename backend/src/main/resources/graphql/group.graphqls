@@ -14,8 +14,14 @@ extend type Mutation {
     addPlayer(groupId: UUID!, input: PlayerInput!): Group!
     "The owner or an admin corrects a player's profile, also of a player with an account. Replaces both values."
     updatePlayer(playerId: UUID!, input: PlayerInput!): Group!
-    "The owner or an admin removes a player without an account; PLAYER_HAS_ACCOUNT for anybody else."
+    "Takes a player off the list. Somebody with an account loses access to the group and joins its former players; a player without an account is deleted for good. The owner removes admins and players, an admin only players; nobody the owner (ACCESS_DENIED)."
     removePlayer(playerId: UUID!): Group!
+    "The signed-in user leaves the group and joins its former players. OWNER_CANNOT_LEAVE for the owner."
+    leaveGroup(groupId: UUID!): Boolean!
+    "The owner or an admin puts a former player back on the list, without an account; the person returns through a new invitation. GROUP_FULL when there is no place."
+    restorePlayer(playerId: UUID!): Group!
+    "The owner or an admin deletes a former player for good."
+    deleteFormerPlayer(playerId: UUID!): Group!
     "Undoes joining by the wrong person: the profile stays, without an account, and they lose access to the group. The owner detaches admins and players, an admin only players; nobody the owner (ACCESS_DENIED)."
     detachPlayerAccount(playerId: UUID!): Group!
 }
@@ -41,6 +47,16 @@ type Group {
     myRole: GroupRole
     "In the order they joined."
     players: [GroupPlayer!]!
+    "Those who left or were removed, the most recent first; null for anyone but the owner and admins."
+    formerPlayers: [FormerPlayer!]
+}
+
+"A profile kept after its person left the group; nobody has access through it."
+type FormerPlayer {
+    id: UUID!
+    displayName: String!
+    shirtNumber: Int
+    leftAt: DateTime!
 }
 
 enum GroupRole {

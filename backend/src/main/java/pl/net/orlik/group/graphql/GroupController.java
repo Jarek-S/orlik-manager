@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -18,6 +19,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.AllowedText;
+import pl.net.orlik.common.PlatformTime;
+import pl.net.orlik.group.internal.FormerPlayerView;
 import pl.net.orlik.group.internal.GroupView;
 import pl.net.orlik.group.internal.Groups;
 import pl.net.orlik.group.internal.PlayerView;
@@ -77,6 +80,32 @@ class GroupController {
     @MutationMapping
     GroupView detachPlayerAccount(@Argument UUID playerId, @AuthenticationPrincipal CurrentAccount account) {
         return groups.detachAccount(playerId, account);
+    }
+
+    @MutationMapping
+    boolean leaveGroup(@Argument UUID groupId, @AuthenticationPrincipal CurrentAccount account) {
+        groups.leave(groupId, account);
+        return true;
+    }
+
+    @MutationMapping
+    GroupView restorePlayer(@Argument UUID playerId, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.restorePlayer(playerId, account);
+    }
+
+    @MutationMapping
+    GroupView deleteFormerPlayer(@Argument UUID playerId, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.deleteFormerPlayer(playerId, account);
+    }
+
+    @SchemaMapping(typeName = "Group", field = "formerPlayers")
+    List<FormerPlayerView> formerPlayers(GroupView group, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.formerPlayers(group.id(), account);
+    }
+
+    @SchemaMapping(typeName = "FormerPlayer", field = "leftAt")
+    OffsetDateTime leftAt(FormerPlayerView player) {
+        return player.leftAt().atZone(PlatformTime.ZONE).toOffsetDateTime();
     }
 
     @SchemaMapping(typeName = "Group", field = "players")

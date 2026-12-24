@@ -321,6 +321,7 @@
     "GROUP_FULL": "Grupa jest pełna — może mieć najwyżej {{max}} zawodników.",
     "PLAYER_HAS_ACCOUNT": "Tak można tylko z zawodnikiem, który nie ma jeszcze konta w tej grupie.",
     "ALREADY_IN_GROUP": "Należysz już do tej grupy.",
+    "OWNER_CANNOT_LEAVE": "Właściciel nie może opuścić grupy. Najpierw musi ją komuś przekazać.",
     "INVITATION_INVALID": "To zaproszenie jest nieważne albo zostało już użyte. Poproś o nowy link.",
     "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
     "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie."

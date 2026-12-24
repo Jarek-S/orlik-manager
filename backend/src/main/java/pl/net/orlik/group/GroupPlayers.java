@@ -31,8 +31,9 @@ public class GroupPlayers {
         this.clock = clock;
     }
 
+    /** Nothing to lock, and no error, when the player is no longer on the list: the caller checks its own data next. */
     public void lock(UUID playerId) {
-        findLocked(playerId);
+        players.findLocked(playerId);
     }
 
     /** Locks a player of a group the account runs (see {@link GroupAccess#requireManage}). */
