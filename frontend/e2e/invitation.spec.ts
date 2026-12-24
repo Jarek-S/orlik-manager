@@ -62,6 +62,50 @@ test('an invited person signs in, comes back and joins the group', async ({ page
   await expect(guest.getByRole('alert')).toBeVisible();
 });
 
+test('a removed person loses the group, returns with a new link and leaves on their own', async ({
+  page,
+  browser,
+}) => {
+  const { name, path } = await invite(page, 'Janek');
+  const guest = await (await browser.newContext()).newPage();
+  await signIn(guest, jan);
+  const join = async (link: string) => {
+    await guest.goto(link);
+    await guest.getByRole('button', { name: 'Dołącz' }).click();
+    await expect(guest.getByRole('heading', { level: 1, name })).toBeVisible();
+  };
+  await join(path);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Edytuj: Janek' }).click();
+  await page.getByRole('button', { name: 'Usuń z grupy' }).click();
+  await page.getByRole('button', { name: 'Tak, usuń' }).click();
+  await expect(page.getByTestId('players').getByRole('listitem')).toHaveCount(1);
+  await guest.reload();
+  await expect(guest.getByRole('alert')).toBeVisible();
+  await guest.goto(path);
+  await expect(guest.getByRole('alert')).toContainText('Poproś o nowy link');
+
+  const former = page.getByTestId('former-players');
+  await former.getByText('Byli zawodnicy (1)').click();
+  await former.getByRole('button', { name: 'Przywróć: Janek' }).click();
+  await expect(former).toHaveCount(0);
+  await page.getByRole('button', { name: 'Zaproś: Janek' }).click();
+  const link = page.getByRole('textbox', { name: 'Kopiuj link' });
+  await expect(link).toHaveValue(/invite/);
+  await join(new URL(await link.inputValue()).pathname);
+
+  await guest.getByRole('button', { name: 'Opuść grupę' }).click();
+  await guest.getByRole('button', { name: 'Tak, opuść' }).click();
+  await expect(guest).toHaveURL('http://localhost:4200/');
+  await expect(guest.getByRole('link', { name })).toHaveCount(0);
+  await page.reload();
+  await former.getByText('Byli zawodnicy (1)').click();
+  await former.getByRole('button', { name: 'Usuń na stałe: Janek' }).click();
+  await former.getByRole('button', { name: 'Tak, usuń na stałe' }).click();
+  await expect(former).toHaveCount(0);
+});
+
 test('an invited person without an account registers and joins, with the e-mail opened in a new tab', async ({
   page,
   browser,

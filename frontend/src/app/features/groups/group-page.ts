@@ -9,6 +9,8 @@ import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
 import { GroupDocument, GroupInvitationsDocument } from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
+import { FormerPlayers } from './former-players';
+import { LeaveGroup } from './leave-group';
 import { type GroupPlayer, PlayerForm } from './player-form';
 import { expired, type Invitation, PlayerInvitation } from './player-invitation';
 
@@ -22,6 +24,8 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
     ApiError,
     NgIcon,
     PlayerForm,
+    FormerPlayers,
+    LeaveGroup,
     PlayerInvitation,
   ],
   providers: [provideIcons({ lucideArrowLeft, lucidePencil })],
@@ -59,6 +63,9 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
                   : t('page.operator')
               }}
             </p>
+            @if (group.myRole && group.myRole !== 'OWNER') {
+              <app-leave-group [groupId]="group.id" />
+            }
           </header>
           <div class="flex min-h-0 flex-col gap-2">
             <div class="flex min-h-8 shrink-0 items-center justify-between gap-3">
@@ -82,89 +89,100 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
             @if (manages() && invitations.error()) {
               <app-api-error class="shrink-0" [error]="invitations.error()" />
             }
-            <ul class="panel-list flex flex-col gap-1" data-testid="players">
-              @for (player of group.players; track player.id) {
-                <li class="border-t border-white/15 py-2">
-                  @if (manages() && open() === player.id) {
-                    <app-player-form
-                      [group]="group"
-                      [player]="player"
-                      (changed)="this.group.set($event)"
-                      (closed)="open.set(null)"
-                    />
-                  } @else if (manages() && open() === 'invite ' + player.id) {
-                    <app-player-invitation
-                      [groupName]="group.name"
-                      [player]="player"
-                      [invitation]="invitationOf(player)"
-                      (changed)="setInvitation(player, $event)"
-                      (closed)="open.set(null)"
-                    />
-                  } @else {
-                    <div class="flex min-h-8 items-center gap-3">
-                      @if (numbered()) {
-                        <span class="w-6 shrink-0 text-right text-muted-foreground tabular-nums">{{
-                          player.shirtNumber
-                        }}</span>
-                      }
-                      <div class="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
-                        <p class="wrap-break-word sm:flex-1">
-                          {{ player.displayName }}
-                          @if (player.me) {
-                            <span class="text-sm text-muted-foreground">({{ t('page.me') }})</span>
-                          }
-                        </p>
-                        @if (manages() && !player.hasAccount) {
-                          <p class="text-sm text-muted-foreground sm:shrink-0">
-                            @if (invitationOf(player); as invitation) {
-                              {{
-                                invitationExpired(invitation)
-                                  ? t('player.inviteExpired')
-                                  : t('player.invited', { until: day(invitation) })
-                              }}
-                            } @else {
-                              {{ t('player.noAccount') }}
+            <div class="panel-list">
+              <ul class="flex flex-col gap-1" data-testid="players">
+                @for (player of group.players; track player.id) {
+                  <li class="border-t border-white/15 py-2">
+                    @if (manages() && open() === player.id) {
+                      <app-player-form
+                        [group]="group"
+                        [player]="player"
+                        (changed)="this.group.set($event)"
+                        (closed)="open.set(null)"
+                      />
+                    } @else if (manages() && open() === 'invite ' + player.id) {
+                      <app-player-invitation
+                        [groupName]="group.name"
+                        [player]="player"
+                        [invitation]="invitationOf(player)"
+                        (changed)="setInvitation(player, $event)"
+                        (closed)="open.set(null)"
+                      />
+                    } @else {
+                      <div class="flex min-h-8 items-center gap-3">
+                        @if (numbered()) {
+                          <span
+                            class="w-6 shrink-0 text-right text-muted-foreground tabular-nums"
+                            >{{ player.shirtNumber }}</span
+                          >
+                        }
+                        <div class="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+                          <p class="wrap-break-word sm:flex-1">
+                            {{ player.displayName }}
+                            @if (player.me) {
+                              <span class="text-sm text-muted-foreground"
+                                >({{ t('page.me') }})</span
+                              >
                             }
                           </p>
+                          @if (manages() && !player.hasAccount) {
+                            <p class="text-sm text-muted-foreground sm:shrink-0">
+                              @if (invitationOf(player); as invitation) {
+                                {{
+                                  invitationExpired(invitation)
+                                    ? t('player.inviteExpired')
+                                    : t('player.invited', { until: day(invitation) })
+                                }}
+                              } @else {
+                                {{ t('player.noAccount') }}
+                              }
+                            </p>
+                          }
+                        </div>
+                        @if (player.role !== 'PLAYER') {
+                          <span class="shrink-0 text-sm text-primary">{{
+                            t('role.' + player.role)
+                          }}</span>
+                        }
+                        @if (manages() && !player.hasAccount) {
+                          <button
+                            hlmBtn
+                            variant="outline"
+                            size="sm"
+                            type="button"
+                            class="shrink-0"
+                            [disabled]="!invitations.hasValue()"
+                            [attr.aria-label]="t('player.inviteName', { name: player.displayName })"
+                            (click)="open.set('invite ' + player.id)"
+                          >
+                            {{ t('player.invite') }}
+                          </button>
+                        }
+                        @if (manages()) {
+                          <button
+                            hlmBtn
+                            variant="ghost"
+                            size="icon-sm"
+                            type="button"
+                            class="shrink-0"
+                            [attr.aria-label]="t('player.edit', { name: player.displayName })"
+                            (click)="open.set(player.id)"
+                          >
+                            <ng-icon name="lucidePencil" aria-hidden="true" />
+                          </button>
                         }
                       </div>
-                      @if (player.role !== 'PLAYER') {
-                        <span class="shrink-0 text-sm text-primary">{{
-                          t('role.' + player.role)
-                        }}</span>
-                      }
-                      @if (manages() && !player.hasAccount) {
-                        <button
-                          hlmBtn
-                          variant="outline"
-                          size="sm"
-                          type="button"
-                          class="shrink-0"
-                          [disabled]="!invitations.hasValue()"
-                          [attr.aria-label]="t('player.inviteName', { name: player.displayName })"
-                          (click)="open.set('invite ' + player.id)"
-                        >
-                          {{ t('player.invite') }}
-                        </button>
-                      }
-                      @if (manages()) {
-                        <button
-                          hlmBtn
-                          variant="ghost"
-                          size="icon-sm"
-                          type="button"
-                          class="shrink-0"
-                          [attr.aria-label]="t('player.edit', { name: player.displayName })"
-                          (click)="open.set(player.id)"
-                        >
-                          <ng-icon name="lucidePencil" aria-hidden="true" />
-                        </button>
-                      }
-                    </div>
-                  }
-                </li>
+                    }
+                  </li>
+                }
+              </ul>
+              @if (group.formerPlayers?.length) {
+                <app-former-players
+                  [players]="group.formerPlayers!"
+                  (changed)="this.group.set($event)"
+                />
               }
-            </ul>
+            </div>
           </div>
         </section>
       }

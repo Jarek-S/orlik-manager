@@ -8,13 +8,16 @@ import { Session } from '../../core/auth/session';
 import {
   AddPlayerDocument,
   CreateGroupDocument,
+  DeleteFormerPlayerDocument,
   DetachPlayerAccountDocument,
   GroupDocument,
   GroupInvitationsDocument,
   type GroupQuery,
   InvitePlayerDocument,
+  LeaveGroupDocument,
   MyGroupsDocument,
   RemovePlayerDocument,
+  RestorePlayerDocument,
   RevokeInvitationDocument,
   UpdatePlayerDocument,
 } from '../../core/graphql/generated';
@@ -82,7 +85,7 @@ describe('groups', () => {
       apollo.expectOne(MyGroupsDocument).flushData({ myGroups: [] });
       await settle();
 
-      expect(page.textContent).toContain('Nie należysz jeszcze do żadnej grupy.');
+      expect(page.textContent).toContain('Nie należysz do żadnej grupy.');
       expect(page.querySelector('a[href="/groups/new"]')).not.toBeNull();
     });
   });
@@ -179,6 +182,7 @@ describe('groups', () => {
               hasAccount: true,
             },
           ],
+          formerPlayers: null,
           ...overrides,
         },
       };
@@ -197,7 +201,26 @@ describe('groups', () => {
         item.textContent?.replace(/\s+/g, ' ').trim(),
       );
       expect(players).toEqual(['7 Ania właściciel', 'Jan (Ty)']);
-      expect(page.querySelector('main button, section button')).toBeNull();
+      const buttons = [...page.querySelectorAll('button')].map((item) => item.textContent?.trim());
+      expect(buttons).toEqual(['Opuść grupę']);
+    });
+
+    it('lets a member leave after a confirmation and shows them their groups', async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const { page, settle } = create(GroupPage, { id: GROUP_ID });
+      apollo.expectOne(GroupDocument).flushData(group());
+      await settle();
+      page.querySelector<HTMLButtonElement>('app-leave-group button')!.click();
+      await settle();
+      apollo.expectNone(LeaveGroupDocument);
+      expect(page.textContent).toContain('Opuścić grupę?');
+      page.querySelector<HTMLButtonElement>('app-leave-group button')!.click();
+      const operation = apollo.expectOne(LeaveGroupDocument);
+      expect(operation.operation.variables).toEqual({ groupId: GROUP_ID });
+      operation.flushData({ leaveGroup: true });
+      await settle();
+
+      expect(navigate).toHaveBeenCalledWith(['/'], { replaceUrl: true });
     });
 
     it('tells an operator that they are not a member', async () => {
@@ -354,11 +377,92 @@ describe('groups', () => {
         expect(names(page)).toHaveLength(2);
       });
 
-      it('does not offer removing a player with an account', async () => {
-        const { page } = await open('Edytuj: Jan');
+      const former = { id: 'p2', displayName: 'Jan', leftAt: '2026-12-24T12:00:00+01:00' };
 
-        expect(page.querySelector('form')).not.toBeNull();
-        expect(page.textContent).not.toContain('Usuń z grupy');
+      it('removes a player with an account, who joins the former players', async () => {
+        const { page, settle } = await open('Edytuj: Jan');
+        expect(page.querySelector('app-former-players')).toBeNull();
+        click(page, 'Usuń z grupy');
+        await settle();
+        apollo.expectNone(RemovePlayerDocument);
+        expect(page.textContent).toContain('trafi do byłych zawodników');
+        click(page, 'Tak, usuń');
+
+        const operation = apollo.expectOne(RemovePlayerDocument);
+        expect(operation.operation.variables).toEqual({ playerId: 'p2' });
+        const rest = [players[0], managed];
+        operation.flushData({
+          removePlayer: group({ myRole: 'ADMIN', players: rest, formerPlayers: [former] }).group,
+        });
+        await settle();
+
+        expect(names(page)).toHaveLength(2);
+        expect(page.querySelector('app-former-players')?.textContent).toContain(
+          'Byli zawodnicy (1)',
+        );
+      });
+
+      async function openFormer() {
+        const opened = create(GroupPage, { id: GROUP_ID });
+        apollo
+          .expectOne(GroupDocument)
+          .flushData(group({ myRole: 'OWNER', players: [players[0]], formerPlayers: [former] }));
+        await opened.step();
+        apollo.expectOne(GroupInvitationsDocument).flushData({ groupInvitations: [] });
+        await opened.settle();
+        return opened;
+      }
+
+      it('restores a former player', async () => {
+        const { page, settle } = await openFormer();
+        click(page, 'Przywróć: Jan');
+        const operation = apollo.expectOne(RestorePlayerDocument);
+        expect(operation.operation.variables).toEqual({ playerId: 'p2' });
+        const restored = { ...players[1], hasAccount: false, me: false };
+        operation.flushData({
+          restorePlayer: group({
+            myRole: 'OWNER',
+            players: [players[0], restored],
+            formerPlayers: [],
+          }).group,
+        });
+        await settle();
+
+        expect(names(page)[1]).toBe('Jan bez konta Zaproś');
+        expect(page.querySelector('app-former-players')).toBeNull();
+      });
+
+      it('shows why a former player was not restored', async () => {
+        const { page, settle } = await openFormer();
+        click(page, 'Przywróć: Jan');
+        apollo
+          .expectOne(RestorePlayerDocument)
+          .graphqlErrors([
+            { message: 'x', extensions: { code: 'GROUP_FULL', parameters: { max: 100 } } },
+          ]);
+        await settle();
+
+        expect(page.querySelector('[role="alert"]')?.textContent).toContain('Grupa jest pełna');
+      });
+
+      it('deletes a former player for good only after a confirmation', async () => {
+        const { page, settle } = await openFormer();
+        click(page, 'Usuń na stałe: Jan');
+        await settle();
+        apollo.expectNone(DeleteFormerPlayerDocument);
+        click(page, 'Tak, usuń na stałe');
+        const operation = apollo.expectOne(DeleteFormerPlayerDocument);
+        expect(operation.operation.variables).toEqual({ playerId: 'p2' });
+        operation.flushData({
+          deleteFormerPlayer: group({
+            myRole: 'OWNER',
+            players: [players[0]],
+            formerPlayers: [],
+          }).group,
+        });
+        await settle();
+
+        expect(page.querySelector('app-former-players')).toBeNull();
       });
 
       it('detaches the account of a player only after a confirmation', async () => {
@@ -381,11 +485,12 @@ describe('groups', () => {
         expect(names(page)[1]).toBe('Jan bez konta Zaproś');
       });
 
-      it('never offers detaching the owner', async () => {
+      it('never offers taking the owner out', async () => {
         const { page } = await open('Edytuj: Ania', { myRole: 'OWNER' });
 
         expect(page.querySelector('form')).not.toBeNull();
         expect(page.textContent).not.toContain('Odłącz konto');
+        expect(page.textContent).not.toContain('Usuń z grupy');
       });
 
       const later = () => new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();

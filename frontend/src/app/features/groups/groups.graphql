@@ -18,6 +18,11 @@ fragment GroupFields on Group {
     me
     hasAccount
   }
+  formerPlayers {
+    id
+    displayName
+    leftAt
+  }
 }
 
 query Group($id: UUID!) {
@@ -48,6 +53,22 @@ mutation RemovePlayer($playerId: UUID!) {
   removePlayer(playerId: $playerId) {
     ...GroupFields
   }
+}
+
+mutation RestorePlayer($playerId: UUID!) {
+  restorePlayer(playerId: $playerId) {
+    ...GroupFields
+  }
+}
+
+mutation DeleteFormerPlayer($playerId: UUID!) {
+  deleteFormerPlayer(playerId: $playerId) {
+    ...GroupFields
+  }
+}
+
+mutation LeaveGroup($groupId: UUID!) {
+  leaveGroup(groupId: $groupId)
 }
 
 mutation DetachPlayerAccount($playerId: UUID!) {

@@ -15,7 +15,7 @@
       "title": "Your groups",
       "loading": "Loading…",
       "error": "Could not load your groups.",
-      "empty": "You do not belong to any group yet.",
+      "empty": "You do not belong to any group. Create your own or ask somebody who runs one for an invitation.",
       "create": "Create a group",
       "emptyHint": "Create the first one for your regular team."
     },
@@ -61,6 +61,7 @@
       "noAccount": "no account",
       "remove": "Remove from the group",
       "removeQuestion": "Remove from the group: {{name}}? This cannot be undone.",
+      "removeAccountQuestion": "Remove from the group: {{name}}? This person will lose access to the group at once. Their profile will move to the former players and can be restored.",
       "removeConfirm": "Yes, remove",
       "removeCancel": "No",
       "invite": "Invite",
@@ -82,6 +83,23 @@
       "creating": "Creating the link…",
       "revoke": "Take the invitation back",
       "close": "Close"
+    },
+    "former": {
+      "title": "Former players ({{count}})",
+      "hint": "They have no access to the group. A restored player returns to the list without an account — then you can invite them.",
+      "left": "left: {{date}}",
+      "restore": "Restore",
+      "restoreName": "Restore: {{name}}",
+      "delete": "Delete for good: {{name}}",
+      "deleteQuestion": "Delete for good: {{name}}? This cannot be undone.",
+      "deleteConfirm": "Yes, delete for good",
+      "deleteCancel": "No"
+    },
+    "leave": {
+      "action": "Leave the group",
+      "question": "Leave the group? You will lose access to it at once and can return only with a new invitation.",
+      "confirm": "Yes, leave",
+      "cancel": "No"
     }
   },
   "quickList": {

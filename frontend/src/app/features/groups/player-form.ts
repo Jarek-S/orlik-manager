@@ -34,8 +34,9 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
 
 /**
  * For whoever runs the group: adds a player without an account, or changes ({@link player}) anybody's name and shirt
- * number, removes one without an account and detaches the account of somebody who joined by mistake. A repeated name or number is only pointed out. Every change gives the
- * whole group back through {@link changed}. After adding, the form is empty again and ready for the next player.
+ * number, removes a player and detaches the account of somebody who joined by mistake. A repeated name or number is
+ * only pointed out. Every change gives the whole group back through {@link changed}. After adding, the form is empty
+ * again and ready for the next player.
  */
 @Component({
   selector: 'app-player-form',
@@ -100,9 +101,16 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
         <app-api-error [error]="error()" />
       }
       <div class="flex flex-wrap items-center gap-2">
-        @if (confirming()) {
+        @if (confirming(); as action) {
           <p class="w-full text-sm">
-            {{ t(takeOut() + 'Question', { name: player()!.displayName }) }}
+            {{
+              t(
+                action === 'remove' && player()!.hasAccount
+                  ? 'removeAccountQuestion'
+                  : action + 'Question',
+                { name: player()!.displayName }
+              )
+            }}
           </p>
           <button
             hlmBtn
@@ -110,11 +118,11 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
             size="sm"
             type="button"
             [disabled]="busy()"
-            (click)="confirm()"
+            (click)="action === 'detach' ? detach() : remove()"
           >
-            {{ t(takeOut() + 'Confirm') }}
+            {{ t(action + 'Confirm') }}
           </button>
-          <button hlmBtn variant="ghost" size="sm" type="button" (click)="confirming.set(false)">
+          <button hlmBtn variant="ghost" size="sm" type="button" (click)="confirming.set(null)">
             {{ t('removeCancel') }}
           </button>
         } @else {
@@ -124,17 +132,30 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
           <button hlmBtn variant="ghost" size="sm" type="button" (click)="closed.emit()">
             {{ player() ? t('cancel') : t('close') }}
           </button>
-          @if (takeOut(); as action) {
-            <button
-              hlmBtn
-              variant="ghost"
-              size="sm"
-              type="button"
-              class="ml-auto text-destructive"
-              (click)="confirming.set(true)"
-            >
-              {{ t(action) }}
-            </button>
+          @if (mayTakeOut()) {
+            <div class="ml-auto flex flex-wrap justify-end gap-2">
+              @if (player()!.hasAccount) {
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="confirming.set('detach')"
+                >
+                  {{ t('detach') }}
+                </button>
+              }
+              <button
+                hlmBtn
+                variant="ghost"
+                size="sm"
+                type="button"
+                class="text-destructive"
+                (click)="confirming.set('remove')"
+              >
+                {{ t('remove') }}
+              </button>
+            </div>
           }
         }
       </div>
@@ -173,23 +194,15 @@ export class PlayerForm implements OnInit {
 
   protected readonly busy = signal(false);
   protected readonly error = signal<unknown>(null);
-  /** Asking whether to {@link takeOut}. */
-  protected readonly confirming = signal(false);
   /**
-   * Taking the player out: `remove` without an account, `detach` with one (the profile stays) — the owner may detach
-   * admins and players, an admin only players (as `GroupAccess.requireTakeOut`).
+   * Asking whether to `remove` the player from the group or only `detach` their account (the profile stays on the
+   * list).
    */
-  protected readonly takeOut = computed(() => {
-    const player = this.player();
-    if (!player) {
-      return null;
-    }
-    if (!player.hasAccount) {
-      return 'remove';
-    }
-    const allowed =
-      player.role === 'PLAYER' || (player.role === 'ADMIN' && this.group().myRole === 'OWNER');
-    return allowed ? 'detach' : null;
+  protected readonly confirming = signal<'remove' | 'detach' | null>(null);
+  /** The owner takes out admins and players, an admin only players (as `GroupAccess.requireTakeOut`). */
+  protected readonly mayTakeOut = computed(() => {
+    const role = this.player()?.role;
+    return role === 'PLAYER' || (role === 'ADMIN' && this.group().myRole === 'OWNER');
   });
 
   private readonly others = computed(() =>
@@ -256,15 +269,7 @@ export class PlayerForm implements OnInit {
     }
   }
 
-  protected confirm(): void {
-    if (this.takeOut() === 'detach') {
-      this.detach();
-    } else {
-      this.remove();
-    }
-  }
-
-  private detach(): void {
+  protected detach(): void {
     this.run(
       this.apollo
         .mutate({
@@ -277,7 +282,7 @@ export class PlayerForm implements OnInit {
     );
   }
 
-  private remove(): void {
+  protected remove(): void {
     this.run(
       this.apollo
         .mutate({

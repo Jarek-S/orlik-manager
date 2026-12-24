@@ -15,7 +15,7 @@
       "title": "Twoje grupy",
       "loading": "Wczytywanie…",
       "error": "Nie udało się pobrać grup.",
-      "empty": "Nie należysz jeszcze do żadnej grupy.",
+      "empty": "Nie należysz do żadnej grupy. Załóż własną albo poproś o zaproszenie kogoś, kto prowadzi grupę.",
       "create": "Załóż grupę",
       "emptyHint": "Załóż pierwszą dla swojej stałej ekipy."
     },
@@ -61,6 +61,7 @@
       "noAccount": "bez konta",
       "remove": "Usuń z grupy",
       "removeQuestion": "Usunąć z grupy: {{name}}? Tego nie da się cofnąć.",
+      "removeAccountQuestion": "Usunąć z grupy: {{name}}? Ta osoba od razu straci dostęp do grupy. Jej profil trafi do byłych zawodników i będzie można go przywrócić.",
       "removeConfirm": "Tak, usuń",
       "removeCancel": "Nie",
       "invite": "Zaproś",
@@ -82,6 +83,23 @@
       "creating": "Tworzenie linku…",
       "revoke": "Cofnij zaproszenie",
       "close": "Zamknij"
+    },
+    "former": {
+      "title": "Byli zawodnicy ({{count}})",
+      "hint": "Nie mają dostępu do grupy. Przywrócony zawodnik wraca na listę bez konta — wtedy możesz go zaprosić.",
+      "left": "odejście: {{date}}",
+      "restore": "Przywróć",
+      "restoreName": "Przywróć: {{name}}",
+      "delete": "Usuń na stałe: {{name}}",
+      "deleteQuestion": "Usunąć na stałe: {{name}}? Tego nie da się cofnąć.",
+      "deleteConfirm": "Tak, usuń na stałe",
+      "deleteCancel": "Nie"
+    },
+    "leave": {
+      "action": "Opuść grupę",
+      "question": "Opuścić grupę? Od razu stracisz do niej dostęp, a wrócić można tylko z nowym zaproszeniem.",
+      "confirm": "Tak, opuść",
+      "cancel": "Nie"
     }
   },
   "quickList": {

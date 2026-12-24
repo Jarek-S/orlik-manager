@@ -116,6 +116,7 @@ for (const viewport of [
           name: 'Grupa 0',
           myRole: 'OWNER',
           players,
+          formerPlayers: [],
         };
         return route.fulfill({ json: { data: { group } } });
       }
