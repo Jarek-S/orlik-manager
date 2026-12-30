@@ -76,9 +76,23 @@ services:
       timeout: 5s
       retries: 10
 
+  # Runs only when backup.sh and restore.sh start it (`docker compose run`), never with `up`
+  restic:
+    image: restic/restic:0.20.0
+    profiles: [backup]
+    env_file:
+      - path: backup.env # keys of the storage and the repository password, see backup.env.example
+        required: false # so that the other services start without it
+    volumes:
+      - restic-cache:/root/.cache/restic
+    networks: [backup]
+    mem_limit: 512m
+
 networks:
   # Caddy, frontend and backend
   edge:
+  # restic only: out to the storage, no access to the database or the backend
+  backup:
   # Backend and PostgreSQL only, without a way out to the internet
   db:
     internal: true
@@ -87,3 +101,4 @@ volumes:
   postgres-data:
   caddy-data:
   caddy-config:
+  restic-cache:

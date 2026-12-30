@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up the Orlik databases every night
+
+[Timer]
+# Before the automatic restart after system updates (04:00)
+OnCalendar=*-*-* 02:30:00 UTC
+# After a time without power or a restart: catch up at once
+Persistent=true
+
+[Install]
+WantedBy=timers.target

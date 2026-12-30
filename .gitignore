@@ -1,5 +1,6 @@
 # Local secrets
 .env
+backup.env
 
 # Claude Code: personal settings (e.g. path to the private docs repository)
 .claude/settings.local.json
