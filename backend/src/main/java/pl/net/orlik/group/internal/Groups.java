@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
 import pl.net.orlik.group.GroupAccess;
+import pl.net.orlik.group.GroupClosed;
 import pl.net.orlik.group.GroupErrorCode;
 import pl.net.orlik.group.GroupRole;
 
@@ -26,12 +28,15 @@ public class Groups {
     private final GroupRepository groups;
     private final PlayerRepository players;
     private final GroupAccess access;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    Groups(GroupRepository groups, PlayerRepository players, GroupAccess access, Clock clock) {
+    Groups(GroupRepository groups, PlayerRepository players, GroupAccess access, ApplicationEventPublisher events,
+           Clock clock) {
         this.groups = groups;
         this.players = players;
         this.access = access;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -40,13 +45,13 @@ public class Groups {
         Instant now = Instant.now(clock);
         Group group = groups.save(new Group(name, account.id(), now));
         players.save(Player.owner(group, account.id(), ownerName, now));
-        return new GroupView(group.getId(), group.getName(), GroupRole.OWNER);
+        return GroupView.of(group, GroupRole.OWNER);
     }
 
     @Transactional(readOnly = true)
     public List<GroupView> mine(CurrentAccount account) {
         return players.findWithGroups(account.id()).stream()
-                .map(player -> new GroupView(player.getGroup().getId(), player.getGroup().getName(), player.getRole()))
+                .map(player -> GroupView.of(player.getGroup(), player.getRole()))
                 .toList();
     }
 
@@ -55,7 +60,7 @@ public class Groups {
         GroupRole role = access.requireView(groupId, account).orElse(null);
         Group group = groups.findById(groupId)
                 .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
-        return new GroupView(group.getId(), group.getName(), role);
+        return GroupView.of(group, role);
     }
 
     @Transactional(readOnly = true)
@@ -82,7 +87,7 @@ public class Groups {
 
     /** An admin adds somebody without an account. */
     public GroupView addPlayer(UUID groupId, String displayName, Integer shirtNumber, CurrentAccount account) {
-        access.requireManage(groupId, account);
+        access.requireChange(groupId, account);
         requirePlace(groupId);
         players.save(Player.managed(groups.getReferenceById(groupId), displayName, shirtNumber, account.id(),
                 Instant.now(clock)));
@@ -113,7 +118,7 @@ public class Groups {
         return find(groupId, account);
     }
 
-    /** The signed-in user leaves the group; not the owner, who hands it over first. */
+    /** The signed-in user leaves the group, also a closed one; not the owner, who hands it over first. */
     public void leave(UUID groupId, CurrentAccount account) {
         Player player = players.findOwnLocked(groupId, account.id())
                 .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
@@ -155,6 +160,37 @@ public class Groups {
         return find(groupId, account);
     }
 
+    /** The owner closes the group: its members still see it, but nothing in it changes. Invitations are cancelled. */
+    public GroupView close(UUID groupId, CurrentAccount account) {
+        Group group = ownedLocked(groupId, account);
+        if (!group.isClosed()) {
+            group.close(account.id(), Instant.now(clock));
+            events.publishEvent(new GroupClosed(groupId, players.findIdsWithoutAccount(groupId)));
+        }
+        return GroupView.of(group, GroupRole.OWNER);
+    }
+
+    /** The owner opens a closed group again; cancelled invitations stay cancelled. */
+    public GroupView reopen(UUID groupId, CurrentAccount account) {
+        Group group = ownedLocked(groupId, account);
+        if (group.isClosed()) {
+            group.reopen(account.id(), Instant.now(clock));
+        }
+        return GroupView.of(group, GroupRole.OWNER);
+    }
+
+    /** The owner deletes a closed group for good, with everybody's profiles in it; people's accounts stay. */
+    public void delete(UUID groupId, CurrentAccount account) {
+        access.requireOwner(groupId, account);
+        List<Player> everybody = players.findAllLocked(groupId);
+        Group group = ownedLocked(groupId, account);
+        if (!group.isClosed()) {
+            throw new DomainException(GroupErrorCode.GROUP_NOT_CLOSED);
+        }
+        players.deleteAll(everybody);
+        groups.delete(group);
+    }
+
     /** An admin puts a former player back on the list, without an account. */
     public GroupView restorePlayer(UUID playerId, CurrentAccount account) {
         Player player = formerManagedBy(account, playerId);
@@ -185,6 +221,14 @@ public class Groups {
         return find(groupId, account);
     }
 
+    /** Checked under the lock: a handover at the same moment is not missed. */
+    private Group ownedLocked(UUID groupId, CurrentAccount account) {
+        Group group = groups.findLocked(groupId)
+                .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
+        access.requireOwner(groupId, account);
+        return group;
+    }
+
     private void requirePlace(UUID groupId) {
         if (players.countInGroup(groupId) >= MAX_PLAYERS) {
             throw new DomainException(GroupErrorCode.GROUP_FULL, Map.of("max", MAX_PLAYERS));
@@ -192,7 +236,7 @@ public class Groups {
     }
 
     /**
-     * The player on the list, if the account runs their group; a stranger gets the same answer as for one who does
+     * The player on the list, if the account runs their group and it is open; a stranger gets the same answer as for one who does
      * not exist. Locked, so that somebody joining with an invitation at the same moment is not missed.
      */
     private Player managedBy(CurrentAccount account, UUID playerId) {
@@ -211,7 +255,7 @@ public class Groups {
 
     private Player requireManaged(Optional<Player> found, CurrentAccount account) {
         Player player = found.orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
-        access.requireManage(player.getGroup().getId(), account);
+        access.requireChange(player.getGroup().getId(), account);
         return player;
     }
 }

@@ -36,6 +36,10 @@ public class Group {
     @Column(name = "updated_by", nullable = false)
     private UUID updatedBy;
 
+    /** {@code null}: open. */
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -49,6 +53,26 @@ public class Group {
         this.createdBy = createdBy;
         this.updatedAt = now;
         this.updatedBy = createdBy;
+    }
+
+    void close(UUID closedBy, Instant now) {
+        this.closedAt = now;
+        this.updatedAt = now;
+        this.updatedBy = closedBy;
+    }
+
+    void reopen(UUID reopenedBy, Instant now) {
+        this.closedAt = null;
+        this.updatedAt = now;
+        this.updatedBy = reopenedBy;
+    }
+
+    public boolean isClosed() {
+        return closedAt != null;
+    }
+
+    Instant getClosedAt() {
+        return closedAt;
     }
 
     public UUID getId() {

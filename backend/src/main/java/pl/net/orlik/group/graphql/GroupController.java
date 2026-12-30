@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -100,6 +101,22 @@ class GroupController {
     }
 
     @MutationMapping
+    GroupView closeGroup(@Argument UUID groupId, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.close(groupId, account);
+    }
+
+    @MutationMapping
+    GroupView reopenGroup(@Argument UUID groupId, @AuthenticationPrincipal CurrentAccount account) {
+        return groups.reopen(groupId, account);
+    }
+
+    @MutationMapping
+    boolean deleteGroup(@Argument UUID groupId, @AuthenticationPrincipal CurrentAccount account) {
+        groups.delete(groupId, account);
+        return true;
+    }
+
+    @MutationMapping
     GroupView restorePlayer(@Argument UUID playerId, @AuthenticationPrincipal CurrentAccount account) {
         return groups.restorePlayer(playerId, account);
     }
@@ -114,13 +131,22 @@ class GroupController {
         return groups.formerPlayers(group.id(), account);
     }
 
+    @SchemaMapping(typeName = "Group", field = "closedAt")
+    OffsetDateTime closedAt(GroupView group) {
+        return group.closedAt() == null ? null : inPlatformTime(group.closedAt());
+    }
+
     @SchemaMapping(typeName = "FormerPlayer", field = "leftAt")
     OffsetDateTime leftAt(FormerPlayerView player) {
-        return player.leftAt().atZone(PlatformTime.ZONE).toOffsetDateTime();
+        return inPlatformTime(player.leftAt());
     }
 
     @SchemaMapping(typeName = "Group", field = "players")
     List<PlayerView> players(GroupView group, @AuthenticationPrincipal CurrentAccount account) {
         return groups.players(group.id(), account);
+    }
+
+    private static OffsetDateTime inPlatformTime(Instant time) {
+        return time.atZone(PlatformTime.ZONE).toOffsetDateTime();
     }
 }

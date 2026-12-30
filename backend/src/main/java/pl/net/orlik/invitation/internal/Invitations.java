@@ -4,11 +4,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.DomainException;
 import pl.net.orlik.common.SecureTokens;
+import pl.net.orlik.group.GroupClosed;
 import pl.net.orlik.group.GroupPlayers;
 import pl.net.orlik.group.PlayerProfile;
 import pl.net.orlik.invitation.InvitationErrorCode;
@@ -56,6 +58,12 @@ public class Invitations {
     public void revoke(UUID playerId, CurrentAccount account) {
         players.lockManaged(playerId, account);
         invitations.revokePending(playerId);
+    }
+
+    /** Nobody joins a closed group. In the closing transaction, not after it: either both happen or neither. */
+    @EventListener
+    void on(GroupClosed closed) {
+        invitations.revokeAllPending(closed.playersWithoutAccount());
     }
 
     @Transactional(readOnly = true)

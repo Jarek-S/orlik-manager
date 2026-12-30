@@ -1,12 +1,13 @@
 # Module group: groups of players and their profiles in them. Everything here needs a signed-in user.
 
 extend type Query {
-    "The groups the signed-in user belongs to, in the order they joined them."
+    "The groups the signed-in user belongs to, in the order they joined them; closed ones last."
     myGroups: [Group!]!
     "One group, for its members and the platform operator; NOT_FOUND for anyone else (they may not know it exists)."
     group(id: UUID!): Group!
 }
 
+# Every change in a closed group answers GROUP_CLOSED, except leaving it, opening it again and deleting it.
 extend type Mutation {
     "A new group; anyone signed in may create one and becomes its owner."
     createGroup(input: CreateGroupInput!): Group!
@@ -20,6 +21,12 @@ extend type Mutation {
     setAdmin(playerId: UUID!, admin: Boolean!): Group!
     "The owner hands the group over to one of its admins (NOT_AN_ADMIN for anybody else) and becomes an admin."
     handOverGroup(playerId: UUID!): Group!
+    "The owner closes the group: members still see it, nothing in it changes and waiting invitations are cancelled. No error when already closed."
+    closeGroup(groupId: UUID!): Group!
+    "The owner opens a closed group again. No error when it is open."
+    reopenGroup(groupId: UUID!): Group!
+    "The owner deletes the group for good, with all profiles in it; people's accounts stay. GROUP_NOT_CLOSED for an open one."
+    deleteGroup(groupId: UUID!): Boolean!
     "The signed-in user leaves the group and joins its former players. OWNER_CANNOT_LEAVE for the owner."
     leaveGroup(groupId: UUID!): Boolean!
     "The owner or an admin puts a former player back on the list, without an account; the person returns through a new invitation. GROUP_FULL when there is no place."
@@ -49,6 +56,8 @@ type Group {
     name: String!
     "The signed-in user's role; null for a platform operator who is not a member."
     myRole: GroupRole
+    "Null: the group is open."
+    closedAt: DateTime
     "In the order they joined."
     players: [GroupPlayer!]!
     "Those who left or were removed, the most recent first; null for anyone but the owner and admins."

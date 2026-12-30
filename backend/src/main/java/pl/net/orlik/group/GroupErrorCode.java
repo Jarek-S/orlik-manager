@@ -16,7 +16,11 @@ public enum GroupErrorCode implements ErrorCode {
     /** Only somebody who can sign in may run the group. */
     PLAYER_WITHOUT_ACCOUNT(ErrorCategory.CONFLICT),
     /** The group is handed over only to one of its admins. */
-    NOT_AN_ADMIN(ErrorCategory.CONFLICT);
+    NOT_AN_ADMIN(ErrorCategory.CONFLICT),
+    /** Nothing in a closed group changes until its owner opens it again. */
+    GROUP_CLOSED(ErrorCategory.CONFLICT),
+    /** Only a closed group can be deleted. */
+    GROUP_NOT_CLOSED(ErrorCategory.CONFLICT);
 
     private final ErrorCategory category;
 

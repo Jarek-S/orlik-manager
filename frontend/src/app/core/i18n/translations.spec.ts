@@ -52,6 +52,8 @@ describe('translations', () => {
       'OWNER_CANNOT_LEAVE',
       'PLAYER_WITHOUT_ACCOUNT',
       'NOT_AN_ADMIN',
+      'GROUP_CLOSED',
+      'GROUP_NOT_CLOSED',
       'ALREADY_IN_GROUP',
       // invitation.InvitationErrorCode
       'INVITATION_INVALID',

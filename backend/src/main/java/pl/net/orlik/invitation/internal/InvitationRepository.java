@@ -22,4 +22,8 @@ public interface InvitationRepository extends JpaRepository<Invitation, UUID> {
     @Modifying
     @Query("update Invitation i set i.status = REVOKED where i.playerId = :playerId and i.status = PENDING")
     void revokePending(UUID playerId);
+
+    @Modifying
+    @Query("update Invitation i set i.status = REVOKED where i.playerId in :playerIds and i.status = PENDING")
+    void revokeAllPending(Collection<UUID> playerIds);
 }

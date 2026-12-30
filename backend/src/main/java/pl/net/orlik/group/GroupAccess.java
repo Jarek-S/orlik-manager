@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
+import pl.net.orlik.group.internal.Group;
 import pl.net.orlik.group.internal.GroupRepository;
 import pl.net.orlik.group.internal.PlayerRepository;
 
@@ -45,6 +46,24 @@ public class GroupAccess {
     public void requireManage(UUID groupId, CurrentAccount account) {
         if (!manages(groupId, account)) {
             throw new DomainException(CommonErrorCode.ACCESS_DENIED);
+        }
+    }
+
+    /** As {@link #requireManage}, for changing something in the group; {@code GROUP_CLOSED} if it is closed. */
+    @Transactional
+    public void requireChange(UUID groupId, CurrentAccount account) {
+        requireManage(groupId, account);
+        requireOpen(groupId);
+    }
+
+    /**
+     * {@code GROUP_CLOSED} if the group is closed. An open one stays open until the transaction ends: closing waits.
+     * Lock the player first, if any (see {@link GroupRepository}).
+     */
+    @Transactional
+    public void requireOpen(UUID groupId) {
+        if (groups.findForChangeInside(groupId).filter(Group::isClosed).isPresent()) {
+            throw new DomainException(GroupErrorCode.GROUP_CLOSED);
         }
     }
 

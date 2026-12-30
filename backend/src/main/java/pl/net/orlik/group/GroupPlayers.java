@@ -36,9 +36,9 @@ public class GroupPlayers {
         players.findLocked(playerId);
     }
 
-    /** Locks a player of a group the account runs (see {@link GroupAccess#requireManage}). */
+    /** Locks a player of an open group the account runs (see {@link GroupAccess#requireChange}). */
     public void lockManaged(UUID playerId, CurrentAccount account) {
-        access.requireManage(findLocked(playerId).getGroup().getId(), account);
+        access.requireChange(findLocked(playerId).getGroup().getId(), account);
     }
 
     /** As {@link #lockManaged}; {@code PLAYER_HAS_ACCOUNT} if the profile is already somebody's. */
@@ -71,13 +71,14 @@ public class GroupPlayers {
 
     /**
      * Makes the profile the account's own, with its history; {@code ALREADY_IN_GROUP} if the account has another one
-     * in the group. No access check: the caller holds an invitation.
+     * in the group, {@code GROUP_CLOSED} if the group is closed. No access check: the caller holds an invitation.
      *
      * @return the group joined
      */
     public UUID claim(UUID playerId, String displayName, CurrentAccount account) {
         Player player = findLocked(playerId);
         UUID groupId = player.getGroup().getId();
+        access.requireOpen(groupId);
         if (isMember(groupId, account.id())) {
             throw new DomainException(GroupErrorCode.ALREADY_IN_GROUP);
         }
