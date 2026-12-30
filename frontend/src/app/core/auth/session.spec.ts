@@ -22,6 +22,7 @@ describe('Session', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     router.url = '/';
     TestBed.configureTestingModule({
       providers: [

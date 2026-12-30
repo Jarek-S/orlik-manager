@@ -12,6 +12,7 @@ describe('returnGuard', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -26,6 +27,7 @@ describe('returnGuard', () => {
   afterEach(() => {
     vi.useRealTimers();
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   async function start(): Promise<string> {
@@ -54,6 +56,49 @@ describe('returnGuard', () => {
     rememberReturn('/groups/1');
 
     expect(await start()).toBe('/groups/1');
+    expect(await start()).toBe('/');
+  });
+
+  /** Another tab has its own session storage; the local one is shared. */
+  function inAnotherTab(): void {
+    sessionStorage.clear();
+  }
+
+  it('goes back in the tab from the e-mail also when the first one has just gone back', async () => {
+    signedIn.set(true);
+    rememberReturn('/invite/abc');
+    expect(await start()).toBe('/invite/abc');
+
+    inAnotherTab();
+    expect(await start()).toBe('/invite/abc');
+    expect(await start()).toBe('/');
+  });
+
+  it('goes back where this tab signed in from, whatever other tabs do', async () => {
+    signedIn.set(true);
+    rememberReturn('/invite/abc');
+    localStorage.clear();
+
+    expect(await start()).toBe('/invite/abc');
+  });
+
+  it('goes back again after signing in again from the same page', async () => {
+    signedIn.set(true);
+    rememberReturn('/invite/abc');
+    expect(await start()).toBe('/invite/abc');
+    rememberReturn('/invite/abc');
+
+    expect(await start()).toBe('/invite/abc');
+  });
+
+  it('does not send another tab back later', async () => {
+    signedIn.set(true);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    rememberReturn('/groups/1');
+    expect(await start()).toBe('/groups/1');
+
+    inAnotherTab();
+    vi.setSystemTime(Date.now() + 60 * 1000 + 1);
     expect(await start()).toBe('/');
   });
 
