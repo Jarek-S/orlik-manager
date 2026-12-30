@@ -17,7 +17,8 @@
       "error": "Could not load your groups.",
       "empty": "You do not belong to any group. Create your own or ask somebody who runs one for an invitation.",
       "create": "Create a group",
-      "emptyHint": "Create the first one for your regular team."
+      "emptyHint": "Create the first one for your regular team.",
+      "closed": "closed"
     },
     "create": {
       "title": "New group",
@@ -37,7 +38,10 @@
       "myRole": "Your role: {{role}}",
       "operator": "You are viewing this group as a platform operator.",
       "players": "Players ({{count}})",
-      "me": "you"
+      "me": "you",
+      "closed": "This group was closed on {{date}}.",
+      "closedOwner": "Nothing in it changes until you open it again.",
+      "closedMember": "Nothing in it changes until the owner opens it again."
     },
     "role": {
       "OWNER": "owner",
@@ -109,6 +113,17 @@
       "question": "Leave the group? You will lose access to it at once and can return only with a new invitation.",
       "confirm": "Yes, leave",
       "cancel": "No"
+    },
+    "close": {
+      "action": "Close the group",
+      "question": "Close the group? Its players will still see it, but nothing in it can be changed and the invitations sent will stop working. You can open it again later.",
+      "confirm": "Yes, close the group",
+      "cancel": "No",
+      "reopen": "Open again",
+      "delete": "Delete the group for good",
+      "deleteQuestion": "Delete the group for good? The profiles of all its players, also former ones, will be gone. This cannot be undone.",
+      "typeName": "To confirm, type the name of the group: {{name}}",
+      "deleteConfirm": "Delete for good"
     }
   },
   "quickList": {

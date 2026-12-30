@@ -17,7 +17,8 @@
       "error": "Nie udało się pobrać grup.",
       "empty": "Nie należysz do żadnej grupy. Załóż własną albo poproś o zaproszenie kogoś, kto prowadzi grupę.",
       "create": "Załóż grupę",
-      "emptyHint": "Załóż pierwszą dla swojej stałej ekipy."
+      "emptyHint": "Załóż pierwszą dla swojej stałej ekipy.",
+      "closed": "zamknięta"
     },
     "create": {
       "title": "Nowa grupa",
@@ -37,7 +38,10 @@
       "myRole": "Twoja rola: {{role}}",
       "operator": "Przeglądasz tę grupę jako operator platformy.",
       "players": "Zawodnicy ({{count}})",
-      "me": "Ty"
+      "me": "Ty",
+      "closed": "Grupa zamknięta {{date}}.",
+      "closedOwner": "Nic się w niej nie zmieni, dopóki nie otworzysz jej ponownie.",
+      "closedMember": "Nic się w niej nie zmieni, dopóki właściciel nie otworzy jej ponownie."
     },
     "role": {
       "OWNER": "właściciel",
@@ -109,6 +113,17 @@
       "question": "Opuścić grupę? Od razu stracisz do niej dostęp, a wrócić można tylko z nowym zaproszeniem.",
       "confirm": "Tak, opuść",
       "cancel": "Nie"
+    },
+    "close": {
+      "action": "Zamknij grupę",
+      "question": "Zamknąć grupę? Zawodnicy nadal będą ją widzieć, ale nic nie będzie można w niej zmienić, a wysłane zaproszenia przestaną działać. Możesz ją później otworzyć ponownie.",
+      "confirm": "Tak, zamknij grupę",
+      "cancel": "Nie",
+      "reopen": "Otwórz ponownie",
+      "delete": "Usuń grupę na stałe",
+      "deleteQuestion": "Usunąć grupę na stałe? Znikną profile wszystkich zawodników, także byłych. Tego nie da się cofnąć.",
+      "typeName": "Aby potwierdzić, wpisz nazwę grupy: {{name}}",
+      "deleteConfirm": "Usuń na stałe"
     }
   },
   "quickList": {

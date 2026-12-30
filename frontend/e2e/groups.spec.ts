@@ -33,7 +33,7 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await page.keyboard.type('Marek');
   await page.keyboard.press('Enter');
   await expect(players).toHaveCount(3);
-  await page.getByRole('button', { name: 'Zamknij' }).click();
+  await page.getByRole('button', { name: 'Zamknij', exact: true }).click();
 
   await page.getByRole('button', { name: 'Edytuj: Wojtek' }).click();
   await playerName.fill('Wojtas');
@@ -49,6 +49,24 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await expect(
     page.getByRole('region', { name: 'Twoje grupy' }).getByRole('link', { name }),
   ).toBeVisible();
+
+  // Closed: only to look at, until opened again or deleted for good
+  await page.getByRole('link', { name }).click();
+  await page.getByRole('button', { name: 'Zamknij grupę' }).click();
+  await page.getByRole('button', { name: 'Tak, zamknij grupę' }).click();
+  await expect(page.getByTestId('closed')).toContainText('Grupa zamknięta');
+  await expect(page.getByRole('button', { name: 'Dodaj zawodnika' })).toBeHidden();
+  await page.reload();
+  await page.getByRole('button', { name: 'Otwórz ponownie' }).click();
+  await expect(page.getByRole('button', { name: 'Dodaj zawodnika' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zamknij grupę' }).click();
+  await page.getByRole('button', { name: 'Tak, zamknij grupę' }).click();
+  await page.getByRole('button', { name: 'Usuń grupę na stałe' }).click();
+  await expect(page.getByRole('button', { name: 'Usuń na stałe' })).toBeDisabled();
+  await page.getByLabel('wpisz nazwę grupy').fill(name);
+  await page.getByRole('button', { name: 'Usuń na stałe' }).click();
+  await expect(page.getByRole('region', { name: 'Twoje grupy' })).toBeVisible();
+  await expect(page.getByRole('link', { name })).toBeHidden();
 });
 
 test("sends a visitor from a group's page to the start page and, once signed in, back", async ({
@@ -97,6 +115,7 @@ for (const viewport of [
           id: `g${id}`,
           name: `Grupa ${id}`,
           myRole: 'OWNER',
+          closedAt: null,
         }));
         return route.fulfill({ json: { data: { myGroups } } });
       }
@@ -115,6 +134,7 @@ for (const viewport of [
           id: 'g0',
           name: 'Grupa 0',
           myRole: 'OWNER',
+          closedAt: null,
           players,
           formerPlayers: [],
         };

@@ -34,14 +34,16 @@ type FormerPlayer = NonNullable<GroupFieldsFragment['formerPlayers']>[number];
       <summary class="min-h-8 cursor-pointer content-center text-sm text-muted-foreground">
         {{ t('title', { count: players().length }) }}
       </summary>
-      <p class="py-1 text-sm text-muted-foreground">{{ t('hint') }}</p>
+      @if (!readOnly()) {
+        <p class="py-1 text-sm text-muted-foreground">{{ t('hint') }}</p>
+      }
       @if (error()) {
         <app-api-error [error]="error()" />
       }
       <ul class="flex flex-col">
         @for (player of players(); track player.id) {
           <li class="border-t border-white/15 py-2">
-            @if (confirming() === player.id) {
+            @if (!readOnly() && confirming() === player.id) {
               <div class="flex flex-wrap items-center gap-2">
                 <p class="w-full text-sm wrap-break-word">
                   {{ t('deleteQuestion', { name: player.displayName }) }}
@@ -68,30 +70,32 @@ type FormerPlayer = NonNullable<GroupFieldsFragment['formerPlayers']>[number];
                     {{ t('left', { date: day(player) }) }}
                   </p>
                 </div>
-                <button
-                  hlmBtn
-                  variant="outline"
-                  size="sm"
-                  type="button"
-                  class="shrink-0"
-                  [disabled]="busy()"
-                  [attr.aria-label]="t('restoreName', { name: player.displayName })"
-                  (click)="restore(player)"
-                >
-                  {{ t('restore') }}
-                </button>
-                <button
-                  hlmBtn
-                  variant="ghost"
-                  size="icon-sm"
-                  type="button"
-                  class="shrink-0 text-destructive"
-                  [disabled]="busy()"
-                  [attr.aria-label]="t('delete', { name: player.displayName })"
-                  (click)="confirming.set(player.id)"
-                >
-                  <ng-icon name="lucideTrash2" aria-hidden="true" />
-                </button>
+                @if (!readOnly()) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    class="shrink-0"
+                    [disabled]="busy()"
+                    [attr.aria-label]="t('restoreName', { name: player.displayName })"
+                    (click)="restore(player)"
+                  >
+                    {{ t('restore') }}
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    type="button"
+                    class="shrink-0 text-destructive"
+                    [disabled]="busy()"
+                    [attr.aria-label]="t('delete', { name: player.displayName })"
+                    (click)="confirming.set(player.id)"
+                  >
+                    <ng-icon name="lucideTrash2" aria-hidden="true" />
+                  </button>
+                }
               </div>
             }
           </li>
@@ -105,6 +109,8 @@ export class FormerPlayers {
   private readonly transloco = inject(TranslocoService);
 
   readonly players = input.required<readonly FormerPlayer[]>();
+  /** In a closed group: only the list. */
+  readonly readOnly = input(false);
   readonly changed = output<GroupFieldsFragment>();
 
   protected readonly busy = signal(false);

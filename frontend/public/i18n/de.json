@@ -17,7 +17,8 @@
       "error": "Deine Gruppen konnten nicht geladen werden.",
       "empty": "Du gehörst zu keiner Gruppe. Gründe eine eigene oder bitte jemanden, der eine leitet, um eine Einladung.",
       "create": "Gruppe gründen",
-      "emptyHint": "Gründe die erste für dein festes Team."
+      "emptyHint": "Gründe die erste für dein festes Team.",
+      "closed": "geschlossen"
     },
     "create": {
       "title": "Neue Gruppe",
@@ -37,7 +38,10 @@
       "myRole": "Deine Rolle: {{role}}",
       "operator": "Du siehst diese Gruppe als Plattformbetreiber.",
       "players": "Spieler ({{count}})",
-      "me": "du"
+      "me": "du",
+      "closed": "Diese Gruppe wurde am {{date}} geschlossen.",
+      "closedOwner": "Nichts ändert sich darin, bis du sie wieder öffnest.",
+      "closedMember": "Nichts ändert sich darin, bis der Inhaber sie wieder öffnet."
     },
     "role": {
       "OWNER": "Inhaber",
@@ -109,6 +113,17 @@
       "question": "Gruppe verlassen? Du verlierst sofort den Zugang und kannst nur mit einer neuen Einladung zurückkehren.",
       "confirm": "Ja, verlassen",
       "cancel": "Nein"
+    },
+    "close": {
+      "action": "Gruppe schließen",
+      "question": "Gruppe schließen? Die Spieler sehen sie weiterhin, aber nichts darin lässt sich ändern, und verschickte Einladungen funktionieren nicht mehr. Du kannst sie später wieder öffnen.",
+      "confirm": "Ja, Gruppe schließen",
+      "cancel": "Nein",
+      "reopen": "Wieder öffnen",
+      "delete": "Gruppe endgültig löschen",
+      "deleteQuestion": "Gruppe endgültig löschen? Die Profile aller Spieler, auch der ehemaligen, verschwinden. Das lässt sich nicht rückgängig machen.",
+      "typeName": "Gib zur Bestätigung den Namen der Gruppe ein: {{name}}",
+      "deleteConfirm": "Endgültig löschen"
     }
   },
   "quickList": {

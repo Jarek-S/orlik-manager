@@ -7,8 +7,10 @@ import pl from '../../../../public/i18n/pl.json';
 import { Session } from '../../core/auth/session';
 import {
   AddPlayerDocument,
+  CloseGroupDocument,
   CreateGroupDocument,
   DeleteFormerPlayerDocument,
+  DeleteGroupDocument,
   DetachPlayerAccountDocument,
   GroupDocument,
   GroupInvitationsDocument,
@@ -18,6 +20,7 @@ import {
   LeaveGroupDocument,
   MyGroupsDocument,
   RemovePlayerDocument,
+  ReopenGroupDocument,
   RestorePlayerDocument,
   RevokeInvitationDocument,
   SetAdminDocument,
@@ -72,7 +75,22 @@ describe('groups', () => {
     it('links to each group and names the role in it', async () => {
       const { page, settle } = create(MyGroups);
       apollo.expectOne(MyGroupsDocument).flushData({
-        myGroups: [{ __typename: 'Group', id: GROUP_ID, name: 'Czwartkowa', myRole: 'OWNER' }],
+        myGroups: [
+          {
+            __typename: 'Group',
+            id: GROUP_ID,
+            name: 'Czwartkowa',
+            myRole: 'OWNER',
+            closedAt: null,
+          },
+          {
+            __typename: 'Group',
+            id: 'g2',
+            name: 'Dawna',
+            myRole: 'PLAYER',
+            closedAt: '2026-12-01T12:00:00+01:00',
+          },
+        ],
       });
       await settle();
 
@@ -80,6 +98,8 @@ describe('groups', () => {
       expect(link.getAttribute('href')).toBe(`/groups/${GROUP_ID}`);
       expect(link.textContent).toContain('Czwartkowa');
       expect(link.textContent).toContain('właściciel');
+      expect(link.textContent).not.toContain('zamknięta');
+      expect(page.querySelectorAll('li a')[1].textContent).toContain('zamknięta');
     });
 
     it('invites someone without a group to create one', async () => {
@@ -166,6 +186,7 @@ describe('groups', () => {
           id: GROUP_ID,
           name: 'Czwartkowa',
           myRole: 'PLAYER',
+          closedAt: null,
           players: [
             {
               id: 'p1',
@@ -522,6 +543,83 @@ describe('groups', () => {
 
         expect(names(page)[1]).toBe('Jan właściciel');
         expect(page.querySelector('app-leave-group')).not.toBeNull();
+      });
+
+      const closedAt = '2026-12-30T12:00:00+01:00';
+      const formerPlayers = [
+        { id: 'p4', displayName: 'Marek', leftAt: '2026-12-01T12:00:00+01:00' },
+      ];
+
+      it('lets the owner close the group after a confirmation and open it again', async () => {
+        const { page, settle, step } = await open('Zamknij grupę', { myRole: 'OWNER' });
+        apollo.expectNone(CloseGroupDocument);
+        click(page, 'Tak, zamknij grupę');
+        const closing = apollo.expectOne(CloseGroupDocument);
+        expect(closing.operation.variables).toEqual({ groupId: GROUP_ID });
+        closing.flushData({
+          closeGroup: group({ myRole: 'OWNER', players, formerPlayers, closedAt }).group,
+        });
+        await settle();
+
+        expect(page.querySelector('[data-testid="closed"]')?.textContent).toContain('30 grudnia');
+        // Nothing left to change
+        const buttons = [...page.querySelectorAll('button')].map((item) =>
+          item.textContent?.trim(),
+        );
+        expect(buttons).toEqual(['Otwórz ponownie', 'Usuń grupę na stałe']);
+        expect(page.textContent).toContain('Byli zawodnicy (1)');
+
+        click(page, 'Otwórz ponownie');
+        apollo
+          .expectOne(ReopenGroupDocument)
+          .flushData({ reopenGroup: group({ myRole: 'OWNER', players }).group });
+        await step();
+        apollo.expectOne(GroupInvitationsDocument).flushData({ groupInvitations: [] });
+        await settle();
+        expect(page.querySelector('[data-testid="closed"]')).toBeNull();
+        expect(page.textContent).toContain('Dodaj zawodnika');
+      });
+
+      it('deletes a closed group only after its name is typed', async () => {
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        const { page, settle } = create(GroupPage, { id: GROUP_ID });
+        apollo.expectOne(GroupDocument).flushData(group({ myRole: 'OWNER', players, closedAt }));
+        await settle();
+        click(page, 'Usuń grupę na stałe');
+        await settle();
+
+        const field = page.querySelector<HTMLInputElement>('#delete-group-name')!;
+        const confirm = page.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+        const typeName = async (name: string) => {
+          field.value = name;
+          field.dispatchEvent(new Event('input'));
+          await settle();
+        };
+        await typeName('Czwartk');
+        expect(confirm.disabled).toBe(true);
+        field.form!.dispatchEvent(new Event('submit', { cancelable: true }));
+        apollo.expectNone(DeleteGroupDocument);
+
+        await typeName('Czwartkowa ');
+        expect(confirm.disabled).toBe(false);
+        confirm.click();
+        const operation = apollo.expectOne(DeleteGroupDocument);
+        expect(operation.operation.variables).toEqual({ groupId: GROUP_ID });
+        operation.flushData({ deleteGroup: true });
+        await settle();
+        expect(navigate).toHaveBeenCalledWith(['/'], { replaceUrl: true });
+      });
+
+      it('shows a closed group to an admin, who can only leave it', async () => {
+        const { page, settle } = create(GroupPage, { id: GROUP_ID });
+        apollo.expectOne(GroupDocument).flushData(group({ myRole: 'ADMIN', players, closedAt }));
+        await settle();
+
+        const buttons = [...page.querySelectorAll('button')].map((item) =>
+          item.textContent?.trim(),
+        );
+        expect(buttons).toEqual(['Opuść grupę']);
+        expect(page.textContent).toContain('dopóki właściciel nie otworzy');
       });
 
       it('leaves roles to the owner', async () => {

@@ -3,6 +3,7 @@ query MyGroups {
     id
     name
     myRole
+    closedAt
   }
 }
 
@@ -10,6 +11,7 @@ fragment GroupFields on Group {
   id
   name
   myRole
+  closedAt
   players {
     id
     displayName
@@ -77,6 +79,22 @@ mutation HandOverGroup($playerId: UUID!) {
   handOverGroup(playerId: $playerId) {
     ...GroupFields
   }
+}
+
+mutation CloseGroup($groupId: UUID!) {
+  closeGroup(groupId: $groupId) {
+    ...GroupFields
+  }
+}
+
+mutation ReopenGroup($groupId: UUID!) {
+  reopenGroup(groupId: $groupId) {
+    ...GroupFields
+  }
+}
+
+mutation DeleteGroup($groupId: UUID!) {
+  deleteGroup(groupId: $groupId)
 }
 
 mutation LeaveGroup($groupId: UUID!) {

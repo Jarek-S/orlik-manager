@@ -36,7 +36,14 @@ import { ApiError } from '../../shared/api-error/api-error';
                 [routerLink]="['/groups', group.id]"
                 class="flex items-baseline justify-between gap-4 rounded-md border border-white/15 px-4 py-3 hover:bg-white/10"
               >
-                <span class="min-w-0 font-medium wrap-break-word">{{ group.name }}</span>
+                <span class="min-w-0 font-medium wrap-break-word">
+                  {{ group.name }}
+                  @if (group.closedAt) {
+                    <span class="text-sm font-normal text-muted-foreground"
+                      >({{ t('mine.closed') }})</span
+                    >
+                  }
+                </span>
                 @if (group.myRole; as role) {
                   <span class="shrink-0 text-sm text-muted-foreground">{{
                     t('role.' + role)

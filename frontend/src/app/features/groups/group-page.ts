@@ -7,8 +7,13 @@ import { lucideArrowLeft, lucidePencil } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
-import { GroupDocument, GroupInvitationsDocument } from '../../core/graphql/generated';
+import {
+  GroupDocument,
+  type GroupFieldsFragment,
+  GroupInvitationsDocument,
+} from '../../core/graphql/generated';
 import { ApiError } from '../../shared/api-error/api-error';
+import { CloseGroup } from './close-group';
 import { FormerPlayers } from './former-players';
 import { LeaveGroup } from './leave-group';
 import { type GroupPlayer, PlayerForm } from './player-form';
@@ -26,6 +31,7 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
     PlayerForm,
     FormerPlayers,
     LeaveGroup,
+    CloseGroup,
     PlayerInvitation,
   ],
   providers: [provideIcons({ lucideArrowLeft, lucidePencil })],
@@ -63,7 +69,15 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
                   : t('page.operator')
               }}
             </p>
-            @if (group.myRole && group.myRole !== 'OWNER') {
+            @if (group.closedAt) {
+              <p class="mt-2 rounded-md border border-white/15 px-4 py-3" data-testid="closed">
+                {{ t('page.closed', { date: date(group.closedAt) }) }}
+                {{ group.myRole === 'OWNER' ? t('page.closedOwner') : t('page.closedMember') }}
+              </p>
+            }
+            @if (group.myRole === 'OWNER') {
+              <app-close-group [group]="group" (changed)="show($event)" />
+            } @else if (group.myRole) {
               <app-leave-group [groupId]="group.id" />
             }
           </header>
@@ -179,6 +193,7 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
               @if (group.formerPlayers?.length) {
                 <app-former-players
                   [players]="group.formerPlayers!"
+                  [readOnly]="!manages()"
                   (changed)="this.group.set($event)"
                 />
               }
@@ -204,10 +219,13 @@ export class GroupPage {
         .pipe(map((result) => result.data?.group ?? null)),
   });
 
-  /** The signed-in user runs the group; the backend (`GroupAccess`) decides, this only hides what would fail. */
+  /**
+   * The signed-in user runs the group and it is open; the backend (`GroupAccess`) decides, this only hides what would
+   * fail.
+   */
   protected readonly manages = computed(() => {
-    const role = this.group.hasValue() ? this.group.value()?.myRole : null;
-    return role === 'OWNER' || role === 'ADMIN';
+    const group = this.group.hasValue() ? this.group.value() : null;
+    return !group?.closedAt && (group?.myRole === 'OWNER' || group?.myRole === 'ADMIN');
   });
   /** Links waiting to be used, for those who may invite. */
   protected readonly invitations = rxResource({
@@ -233,6 +251,12 @@ export class GroupPage {
     computation: () => null,
   });
 
+  /** After closing the group or opening it again. */
+  protected show(group: GroupFieldsFragment): void {
+    this.open.set(null);
+    this.group.set(group);
+  }
+
   protected invitationOf(player: GroupPlayer): Invitation | null {
     const invitations = this.invitations.hasValue() ? this.invitations.value() : [];
     return invitations.find((invitation) => invitation.playerId === player.id) ?? null;
@@ -243,6 +267,12 @@ export class GroupPage {
       ...(invitations ?? []).filter((other) => other.playerId !== player.id),
       ...(invitation ? [invitation] : []),
     ]);
+  }
+
+  protected date(time: string): string {
+    return new Intl.DateTimeFormat(this.transloco.getActiveLang(), { dateStyle: 'long' }).format(
+      new Date(time),
+    );
   }
 
   /** The last day of the link, e.g. "30.12". */
