@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
+import { pickDayInAWeek } from './pick-day';
 
 /**
  * The quick list without accounts: every browser is a separate person, recognized only by its cookie. The
@@ -24,20 +25,6 @@ async function signUp(page: Page, name: string): Promise<void> {
   await expect(page.getByLabel('Imię', { exact: true })).toHaveValue('');
 }
 
-/** Picks the day a week from now in the date picker's calendar (moving to the next month when needed). */
-async function pickDayInAWeek(page: Page): Promise<void> {
-  const day = new Date(Date.now() + 7 * 24 * 3600 * 1000);
-  await page.locator('#ql-date').click();
-  if (day.getMonth() !== new Date().getMonth()) {
-    await page.getByRole('button', { name: 'Następny miesiąc' }).click();
-  }
-  await page
-    .locator('button[role="gridcell"]:not([data-outside="true"])')
-    .getByText(String(day.getDate()), { exact: true })
-    .click();
-  await expect(page.locator('#ql-date')).not.toContainText('Wybierz dzień');
-}
-
 interface Links {
   readonly playerLink: string;
   readonly organizerLink: string;
@@ -52,7 +39,7 @@ async function createList(
 ): Promise<Links> {
   await organizer.goto('/');
   await organizer.getByRole('link', { name: 'Utwórz listę graczy' }).click();
-  await pickDayInAWeek(organizer);
+  await pickDayInAWeek(organizer, 'ql-date');
   await organizer.getByLabel('Godzina', { exact: true }).click();
   await organizer.getByRole('option', { name: '20:30' }).click();
   await organizer.getByLabel('Miejsce', { exact: true }).fill(venue);

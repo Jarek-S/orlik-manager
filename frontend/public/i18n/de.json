@@ -41,7 +41,8 @@
       "me": "du",
       "closed": "Diese Gruppe wurde am {{date}} geschlossen.",
       "closedOwner": "Nichts ändert sich darin, bis du sie wieder öffnest.",
-      "closedMember": "Nichts ändert sich darin, bis der Inhaber sie wieder öffnet."
+      "closedMember": "Nichts ändert sich darin, bis der Inhaber sie wieder öffnet.",
+      "matches": "Spiele"
     },
     "role": {
       "OWNER": "Inhaber",
@@ -132,7 +133,7 @@
       "cancel": "Nein",
       "reopen": "Wieder öffnen",
       "delete": "Gruppe endgültig löschen",
-      "deleteQuestion": "Gruppe endgültig löschen? Die Profile aller Spieler, auch der ehemaligen, verschwinden. Das lässt sich nicht rückgängig machen.",
+      "deleteQuestion": "Gruppe endgültig löschen? Die Spiele und die Profile aller Spieler, auch der ehemaligen, verschwinden. Das lässt sich nicht rückgängig machen.",
       "typeName": "Gib zur Bestätigung den Namen der Gruppe ein: {{name}}",
       "deleteConfirm": "Endgültig löschen"
     },
@@ -164,6 +165,42 @@
       "deleteConfirm": "Ja, löschen",
       "deleteCancel": "Nein"
     }
+  },
+  "matches": {
+    "title": "Spiele",
+    "loading": "Spiele werden geladen…",
+    "error": "Die Spiele konnten nicht geladen werden.",
+    "home": "Deine Gruppen",
+    "empty": "Noch keine Spiele geplant.",
+    "emptyManager": "Noch keine Spiele geplant. Füge das erste hinzu.",
+    "add": "Spiel hinzufügen",
+    "edit": "Spiel bearbeiten",
+    "editName": "Spiel bearbeiten: {{date}}",
+    "teams": "{{count}} gegen {{count}}",
+    "noGoalkeeper": "ohne Torwart",
+    "places": "Plätze: {{count}}",
+    "deadline": "Anmeldung bis: {{date}}",
+    "past": "Vergangene Spiele",
+    "place": "Ort",
+    "otherPlace": "Anderer Ort…",
+    "venue": "Wo ihr spielt",
+    "venuePlaceholder": "z. B. Platz an der Schule Nr. 5",
+    "venueRequired": "Gib den Ort ein – mindestens einen Buchstaben.",
+    "playersPerTeam": "Teamgröße",
+    "limit": "Anzahl der Plätze",
+    "limitHint": "Von {{min}} (zwei volle Teams) bis {{max}}.",
+    "withGoalkeeper": "Wir spielen mit Torwart (zählt zum Team)",
+    "signupsUntil": "Anmeldung bis",
+    "untilKickOff": "zum Anpfiff",
+    "hoursBefore": "{{hours}} Std. vor dem Spiel",
+    "note": "Notiz (optional)",
+    "submit": "Hinzufügen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Spiel löschen",
+    "deleteQuestion": "Dieses Spiel löschen? Das lässt sich nicht rückgängig machen.",
+    "deleteConfirm": "Ja, löschen",
+    "deleteCancel": "Nein"
   },
   "quickList": {
     "form": {
@@ -406,7 +443,7 @@
     "TOO_MANY_REQUESTS": "Zu viele Versuche von dieser Adresse. Versuche es in {{minutes}} Min. erneut.",
     "INTERNAL_ERROR": "Auf dem Server ist ein Fehler aufgetreten. Versuche es gleich noch einmal.",
     "SIGNUPS_CLOSED": "Der Organisator hat die Anmeldung geschlossen.",
-    "MATCH_STARTED": "Das Spiel hat schon begonnen – An- und Abmelden ist nicht mehr möglich.",
+    "MATCH_STARTED": "Das Spiel hat schon begonnen – für diese Änderung ist es zu spät.",
     "BROWSER_SIGNUP_LIMIT": "Von einem Browser aus kannst du höchstens {{max}} Personen eintragen.",
     "NAME_TAKEN": "„{{name}}“ steht schon auf der Liste – füge z. B. den ersten Buchstaben des Nachnamens hinzu.",
     "SIGNUPS_OPEN": "Teams können erst eingeteilt werden, wenn die Anmeldung geschlossen ist.",
@@ -428,6 +465,8 @@
     "INVITATION_INVALID": "Diese Einladung ist ungültig oder wurde schon benutzt. Bitte um einen neuen Link.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut.",
-    "PITCH_LIMIT": "Die Gruppe kann höchstens {{max}} Plätze haben."
+    "PITCH_LIMIT": "Die Gruppe kann höchstens {{max}} Plätze haben.",
+    "TOO_FEW_PLACES": "Zwei volle Teams brauchen mindestens {{min}} Plätze.",
+    "MATCH_LIMIT": "Eine Gruppe kann höchstens {{max}} geplante Spiele haben."
   }
 }

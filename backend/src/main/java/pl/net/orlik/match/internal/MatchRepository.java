@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -32,4 +33,15 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
             where m.mode = pl.net.orlik.match.internal.MatchMode.QUICK_LIST
               and m.status = pl.net.orlik.match.internal.MatchStatus.PLAYED and m.startsAt < :cutoff""")
     List<UUID> findQuickListPlayedBefore(Instant cutoff);
+
+    /** Empty for a match without a group (a quick list one) too. */
+    @Query("select m.groupId from Match m where m.id = :id and m.groupId is not null")
+    Optional<UUID> findGroupId(UUID id);
+
+    long countByGroupIdAndStartsAtAfter(UUID groupId, Instant time);
+
+    List<Match> findByGroupIdAndStartsAtAfterOrderByStartsAtAscIdAsc(UUID groupId, Instant time);
+
+    List<Match> findByGroupIdAndStartsAtLessThanEqualOrderByStartsAtDescIdDesc(UUID groupId, Instant time,
+            Limit limit);
 }

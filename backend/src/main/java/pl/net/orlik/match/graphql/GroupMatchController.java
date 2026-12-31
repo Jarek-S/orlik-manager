@@ -1,0 +1,99 @@
+package pl.net.orlik.match.graphql;
+
+import static pl.net.orlik.common.UserText.Kind.LINE;
+import static pl.net.orlik.common.UserText.Kind.LINES;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.MutationMapping;
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import pl.net.orlik.account.CurrentAccount;
+import pl.net.orlik.common.AllowedText;
+import pl.net.orlik.common.PlatformTime;
+import pl.net.orlik.match.internal.GroupMatchDetails;
+import pl.net.orlik.match.internal.GroupMatchList;
+import pl.net.orlik.match.internal.GroupMatchView;
+import pl.net.orlik.match.internal.GroupMatches;
+
+/** {@code match.graphqls}. */
+@Controller
+class GroupMatchController {
+
+    private final GroupMatches matches;
+
+    GroupMatchController(GroupMatches matches) {
+        this.matches = matches;
+    }
+
+    record GroupMatchInput(
+            @NotNull LocalDate date,
+            @NotNull LocalTime time,
+            UUID pitchId,
+            @Size(max = 120) @AllowedText(LINE) String venue,
+            @Min(4) @Max(11) int playersPerTeam,
+            boolean withGoalkeeper,
+            @Min(8) @Max(50) int signupLimit,
+            @Min(0) @Max(168) int signupsEndHoursBefore,
+            @Size(max = 500) @AllowedText(LINES) String note) {
+
+        /** Either a pitch or a typed place. */
+        @AssertTrue
+        boolean isOnePlace() {
+            return (pitchId == null) != (venue == null || venue.isBlank());
+        }
+
+        GroupMatchDetails details() {
+            return new GroupMatchDetails(date, time, pitchId, venue, playersPerTeam, withGoalkeeper, signupLimit,
+                    signupsEndHoursBefore, note);
+        }
+    }
+
+    @QueryMapping
+    GroupMatchList groupMatches(@Argument UUID groupId, @AuthenticationPrincipal CurrentAccount account) {
+        return matches.inGroup(groupId, account);
+    }
+
+    @MutationMapping
+    GroupMatchList createGroupMatch(@Argument UUID groupId, @Argument @Valid GroupMatchInput input,
+                                    @AuthenticationPrincipal CurrentAccount account) {
+        return matches.create(groupId, input.details(), account);
+    }
+
+    @MutationMapping
+    GroupMatchList updateGroupMatch(@Argument UUID matchId, @Argument @Valid GroupMatchInput input,
+                                    @AuthenticationPrincipal CurrentAccount account) {
+        return matches.update(matchId, input.details(), account);
+    }
+
+    @MutationMapping
+    GroupMatchList deleteGroupMatch(@Argument UUID matchId, @AuthenticationPrincipal CurrentAccount account) {
+        return matches.delete(matchId, account);
+    }
+
+    @SchemaMapping(typeName = "GroupMatch")
+    OffsetDateTime startsAt(GroupMatchView groupMatch) {
+        return inPlatformTime(groupMatch.startsAt());
+    }
+
+    @SchemaMapping(typeName = "GroupMatch")
+    OffsetDateTime signupDeadline(GroupMatchView groupMatch) {
+        return inPlatformTime(groupMatch.signupDeadline());
+    }
+
+    private static OffsetDateTime inPlatformTime(Instant time) {
+        return time.atZone(PlatformTime.ZONE).toOffsetDateTime();
+    }
+}

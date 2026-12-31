@@ -1,0 +1,63 @@
+# Module match: matches of a group, among its own players. Everything here needs a signed-in user. (The quick list has
+# its own types: no accounts there.)
+
+extend type Query {
+    "The group's matches, for whoever may see the group."
+    groupMatches(groupId: UUID!): GroupMatchList!
+}
+
+# For the owner and admins; GROUP_CLOSED in a closed group. Each change returns the group's matches.
+extend type Mutation {
+    "MATCH_DATE_OUT_OF_RANGE, TOO_FEW_PLACES (fewer than two full teams), MATCH_LIMIT (too many matches ahead) or NOT_FOUND (not a pitch of the group)."
+    createGroupMatch(groupId: UUID!, input: GroupMatchInput!): GroupMatchList!
+    "Replaces all values; MATCH_STARTED after the kick-off."
+    updateGroupMatch(matchId: UUID!, input: GroupMatchInput!): GroupMatchList!
+    "Deletes the match for good; MATCH_STARTED after the kick-off."
+    deleteGroupMatch(matchId: UUID!): GroupMatchList!
+}
+
+input GroupMatchInput {
+    "Match day (Polish time)."
+    date: Date!
+    "Kick-off (Polish time)."
+    time: LocalTime!
+    "One of the group's pitches — or venue, never both."
+    pitchId: UUID
+    "A place typed in, up to 120 characters."
+    venue: String
+    "4–11, with the goalkeeper if there is one."
+    playersPerTeam: Int!
+    withGoalkeeper: Boolean!
+    "Places in the match, from two full teams up to 50."
+    signupLimit: Int!
+    "Sign-ups end this many hours before the kick-off (0–168); 0: at the kick-off."
+    signupsEndHoursBefore: Int!
+    "Up to 500 characters."
+    note: String
+}
+
+type GroupMatchList {
+    "The nearest first; a match stays here for 3 hours after the kick-off."
+    upcoming: [GroupMatch!]!
+    "The latest 20, the latest first."
+    past: [GroupMatch!]!
+}
+
+type GroupMatch {
+    id: UUID!
+    date: Date!
+    time: LocalTime!
+    startsAt: DateTime!
+    "null: the place was typed in. May be a pitch no longer on the group's list."
+    pitchId: UUID
+    "The pitch's name or the place typed in."
+    venue: String!
+    "The pitch's address, if given."
+    address: String
+    playersPerTeam: Int!
+    withGoalkeeper: Boolean!
+    signupLimit: Int!
+    signupDeadline: DateTime!
+    signupsEndHoursBefore: Int!
+    note: String
+}

@@ -11,7 +11,7 @@ extend type Mutation {
     addPitch(groupId: UUID!, input: PitchInput!): [Pitch!]!
     "Replaces all values."
     updatePitch(pitchId: UUID!, input: PitchInput!): [Pitch!]!
-    "Deletes the pitch for good."
+    "Takes the pitch off the list for good; matches on it still show it."
     deletePitch(pitchId: UUID!): [Pitch!]!
 }
 

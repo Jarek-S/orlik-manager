@@ -16,7 +16,7 @@ import { CopyLink } from '../../shared/copy-link/copy-link';
 import { touchScreen } from '../../shared/device';
 import { QrCode } from '../../shared/qr-code/qr-code';
 import { organizerLink, playerLink } from './links';
-import { dayOf, formatMatchDate } from './match-date';
+import { dayOf, formatMatchDate } from '../../shared/match-time/match-date';
 import {
   MatchDetailsFields,
   matchDetailsControls,

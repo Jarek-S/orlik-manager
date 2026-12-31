@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pickDayInAWeek } from './pick-day';
 import { anna, signIn } from './sign-in';
 
 test('creates a group as its owner and finds it among their groups', async ({ page }) => {
@@ -61,6 +62,24 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await page.reload();
   await pitches.getByText('Boiska').click();
   await expect(pitches.getByRole('listitem')).toHaveText(/Orlik Północ\s*Piasek/);
+
+  // A match on that pitch, then moved somewhere else
+  await page.getByRole('link', { name: 'Mecze' }).click();
+  await page.getByRole('button', { name: 'Dodaj mecz' }).click();
+  await pickDayInAWeek(page, 'match-date');
+  await page.getByLabel('Wielkość drużyny').selectOption('6 na 6');
+  await page.getByLabel('Zapisy do').selectOption('24 godz. przed meczem');
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  const matches = page.getByTestId('upcoming').getByRole('listitem');
+  await expect(matches).toHaveText(/20:00\s*Orlik Północ.*6 na 6\s*· miejsca: 12\s*Zapisy do:/s);
+  await page.getByRole('button', { name: /Edytuj mecz/ }).click();
+  await page.getByLabel('Miejsce', { exact: true }).selectOption('Inne miejsce…');
+  await page.getByLabel('Gdzie gracie').fill('Plaża miejska');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(matches).toContainText('Plaża miejska');
+  await page.reload();
+  await expect(matches).toContainText('Plaża miejska');
+  await page.getByRole('link', { name }).click();
 
   await page.getByRole('link', { name: 'Twoje grupy' }).click();
   await expect(

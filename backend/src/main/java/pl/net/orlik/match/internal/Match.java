@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
@@ -32,6 +33,7 @@ import pl.net.orlik.match.MatchErrorCode;
 import pl.net.orlik.match.MatchView;
 import pl.net.orlik.match.SignupStatus;
 import pl.net.orlik.match.TeamSide;
+import pl.net.orlik.pitch.PitchPlace;
 
 /**
  * A match with its sign-ups and its two teams — one aggregate: every change of the entries goes through here, with
@@ -63,7 +65,8 @@ public class Match {
     @Column(name = "starts_at", nullable = false)
     private Instant startsAt;
 
-    @Column(name = "venue_text", nullable = false)
+    /** Typed in; {@code null}: a match of a group on one of its pitches ({@link #pitchId}). */
+    @Column(name = "venue_text")
     private String venue;
 
     @Column(name = "signup_limit", nullable = false)
@@ -77,6 +80,30 @@ public class Match {
 
     @Column(name = "lineups_published", nullable = false)
     private boolean lineupsPublished;
+
+    /** This and the fields up to {@link #updatedBy}: only in a match of a group, {@code null} in a quick list one. */
+    @Column(name = "group_id", updatable = false)
+    private UUID groupId;
+
+    @Column(name = "pitch_id")
+    private UUID pitchId;
+
+    /** With the goalkeeper, if they play with one. */
+    @Column(name = "players_per_team")
+    private Integer playersPerTeam;
+
+    @Column(name = "with_goalkeeper")
+    private Boolean withGoalkeeper;
+
+    /** Until when members sign up; at the latest the kick-off. */
+    @Column(name = "signup_deadline")
+    private Instant signupDeadline;
+
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
+
+    @Column(name = "updated_by")
+    private UUID updatedBy;
 
     /**
      * The entry of the person who picks the teams instead of the organizer; {@code null}: nobody, the organizer does.
@@ -117,24 +144,77 @@ public class Match {
 
     /** A quick list match: first come, first served. */
     public static Match quickList(MatchDetails details, Instant now) {
-        Match match = new Match();
-        match.mode = MatchMode.QUICK_LIST;
-        match.status = MatchStatus.SCHEDULED;
+        Match match = new Match(MatchMode.QUICK_LIST, now);
         match.setDetails(details);
-        match.createdAt = now;
-        match.updatedAt = now;
-        for (TeamSide side : TeamSide.values()) {
-            match.teams.add(new MatchTeam(match, side));
-        }
         return match;
+    }
+
+    /** A match of a group, among its own players. */
+    static Match ofGroup(UUID groupId, GroupMatchDetails details, UUID createdBy, Instant now) {
+        Match match = new Match(MatchMode.GROUP, now);
+        match.groupId = groupId;
+        match.createdBy = createdBy;
+        match.setGroupDetails(details, createdBy);
+        return match;
+    }
+
+    private Match(MatchMode mode, Instant now) {
+        this.mode = mode;
+        this.status = MatchStatus.SCHEDULED;
+        this.createdAt = now;
+        this.updatedAt = now;
+        for (TeamSide side : TeamSide.values()) {
+            teams.add(new MatchTeam(this, side));
+        }
+    }
+
+    private void setGroupDetails(GroupMatchDetails details, UUID changedBy) {
+        int twoTeams = 2 * details.playersPerTeam();
+        if (details.signupLimit() < twoTeams) {
+            throw new DomainException(MatchErrorCode.TOO_FEW_PLACES, Map.of("min", twoTeams));
+        }
+        this.matchDate = details.date();
+        this.startsAt = KickOff.at(details.date(), details.time());
+        this.pitchId = details.pitchId();
+        this.venue = details.pitchId() == null ? UserText.clean(details.venue()) : null;
+        this.playersPerTeam = details.playersPerTeam();
+        this.withGoalkeeper = details.withGoalkeeper();
+        this.signupLimit = details.signupLimit();
+        this.signupDeadline = startsAt.minus(Duration.ofHours(details.signupsEndHoursBefore()));
+        setNote(details.note());
+        this.updatedBy = changedBy;
+    }
+
+    private void setNote(String note) {
+        this.note = note == null || note.isBlank() ? null : UserText.clean(note);
+    }
+
+    /** As {@link #changeDetails}, in a match of a group. */
+    void changeGroupDetails(GroupMatchDetails details, UUID changedBy, Instant now) {
+        requireOpen(now);
+        setGroupDetails(details, changedBy);
+        assignPlaces();
+        updatedAt = now;
+    }
+
+    UUID pitchId() {
+        return pitchId;
+    }
+
+    /** @param pitch where {@link #pitchId} is; {@code null} without one */
+    GroupMatchView toGroupView(PitchPlace pitch) {
+        return new GroupMatchView(id, matchDate, startsAt.atZone(PlatformTime.ZONE).toLocalTime(), startsAt, pitchId,
+                pitch == null ? venue : pitch.name(), pitch == null ? null : pitch.address(), playersPerTeam,
+                withGoalkeeper, signupLimit, signupDeadline,
+                (int) Duration.between(signupDeadline, startsAt).toHours(), note);
     }
 
     private void setDetails(MatchDetails details) {
         this.matchDate = details.date();
-        this.startsAt = ZonedDateTime.of(details.date(), details.time(), PlatformTime.ZONE).toInstant();
+        this.startsAt = KickOff.at(details.date(), details.time());
         this.venue = UserText.clean(details.venue());
         this.signupLimit = details.signupLimit();
-        this.note = details.note() == null || details.note().isBlank() ? null : UserText.clean(details.note());
+        setNote(details.note());
     }
 
     /** Confirmed while there is a free place, otherwise on the waiting list. */
@@ -350,7 +430,7 @@ public class Match {
         }
     }
 
-    private void requireOpen(Instant now) {
+    void requireOpen(Instant now) {
         if (!now.isBefore(startsAt)) {
             throw new DomainException(MatchErrorCode.MATCH_STARTED);
         }

@@ -1,12 +1,9 @@
 package pl.net.orlik.match;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
-import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -16,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.net.orlik.common.BrowserId;
 import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
-import pl.net.orlik.common.PlatformTime;
+import pl.net.orlik.match.internal.KickOff;
 import pl.net.orlik.match.internal.Match;
 import pl.net.orlik.match.internal.MatchRepository;
 
@@ -29,9 +26,6 @@ import pl.net.orlik.match.internal.MatchRepository;
 @Transactional
 public class MatchSignups {
 
-    /** A match can be planned at most this far ahead. */
-    static final int MAX_DAYS_AHEAD = 366;
-
     private final MatchRepository matches;
     private final Clock clock;
 
@@ -43,7 +37,7 @@ public class MatchSignups {
     /** A quick list match; fails with {@code MATCH_DATE_OUT_OF_RANGE} for a past or too distant date. */
     public UUID createQuickListMatch(MatchDetails details) {
         Instant now = Instant.now(clock);
-        requireDateInRange(details, now);
+        KickOff.requireInRange(details.date(), details.time(), now);
         return matches.save(Match.quickList(details, now)).id();
     }
 
@@ -80,7 +74,7 @@ public class MatchSignups {
     /** New details; the same date rules as when creating ({@code MATCH_DATE_OUT_OF_RANGE}). */
     public MatchView changeDetails(UUID matchId, MatchDetails details, Optional<BrowserId> viewer) {
         return change(matchId, viewer, (match, now) -> {
-            requireDateInRange(details, now);
+            KickOff.requireInRange(details.date(), details.time(), now);
             match.changeDetails(details, now);
         });
     }
@@ -178,13 +172,6 @@ public class MatchSignups {
         change.accept(match, Instant.now(clock));
         matches.flush();
         return match.toView(viewer);
-    }
-
-    private static void requireDateInRange(MatchDetails details, Instant now) {
-        Instant startsAt = ZonedDateTime.of(details.date(), details.time(), PlatformTime.ZONE).toInstant();
-        if (!startsAt.isAfter(now) || startsAt.isAfter(now.plus(Duration.ofDays(MAX_DAYS_AHEAD)))) {
-            throw new DomainException(MatchErrorCode.MATCH_DATE_OUT_OF_RANGE, Map.of("maxDays", MAX_DAYS_AHEAD));
-        }
     }
 
     private Match find(UUID matchId) {

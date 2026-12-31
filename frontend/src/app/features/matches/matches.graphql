@@ -1,0 +1,54 @@
+fragment GroupMatchFields on GroupMatch {
+  id
+  date
+  time
+  startsAt
+  pitchId
+  venue
+  address
+  playersPerTeam
+  withGoalkeeper
+  signupLimit
+  signupDeadline
+  signupsEndHoursBefore
+  note
+}
+
+fragment GroupMatchListFields on GroupMatchList {
+  upcoming {
+    ...GroupMatchFields
+  }
+  past {
+    ...GroupMatchFields
+  }
+}
+
+query GroupMatches($groupId: UUID!) {
+  group(id: $groupId) {
+    id
+    name
+    myRole
+    closedAt
+  }
+  groupMatches(groupId: $groupId) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation CreateGroupMatch($groupId: UUID!, $input: GroupMatchInput!) {
+  createGroupMatch(groupId: $groupId, input: $input) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation UpdateGroupMatch($matchId: UUID!, $input: GroupMatchInput!) {
+  updateGroupMatch(matchId: $matchId, input: $input) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation DeleteGroupMatch($matchId: UUID!) {
+  deleteGroupMatch(matchId: $matchId) {
+    ...GroupMatchListFields
+  }
+}

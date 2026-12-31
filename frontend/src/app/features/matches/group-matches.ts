@@ -1,0 +1,187 @@
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideArrowLeft, lucidePencil } from '@ng-icons/lucide';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { Apollo } from 'apollo-angular';
+import { map } from 'rxjs';
+import {
+  type GroupMatchFieldsFragment,
+  type GroupMatchListFieldsFragment,
+  GroupMatchesDocument,
+} from '../../core/graphql/generated';
+import { ApiError } from '../../shared/api-error/api-error';
+import { formatMatchDate } from '../../shared/match-time/match-date';
+import { MatchForm } from './match-form';
+
+/** A group's matches (`/groups/<id>/matches`): its members see them, the owner and admins plan them. */
+@Component({
+  selector: 'app-group-matches',
+  imports: [TranslocoDirective, RouterLink, HlmButton, NgIcon, ApiError, MatchForm],
+  providers: [provideIcons({ lucideArrowLeft, lucidePencil })],
+  host: { class: 'flex min-h-0 flex-col' },
+  template: `
+    <div *transloco="let t; prefix: 'matches'" class="panel-page items-center">
+      @if (page.isLoading()) {
+        <p class="text-muted-foreground">{{ t('loading') }}</p>
+      } @else if (page.error()) {
+        <section class="glass-panel flex w-full max-w-md flex-col gap-4 p-6">
+          <p class="font-medium">{{ t('error') }}</p>
+          <app-api-error [error]="page.error()" />
+          <a hlmBtn routerLink="/" class="self-start">{{ t('home') }}</a>
+        </section>
+      } @else if (page.value(); as data) {
+        <section
+          aria-labelledby="matches-title"
+          class="glass-panel flex min-h-0 w-full max-w-xl flex-col gap-4 p-6"
+        >
+          <header class="flex shrink-0 flex-col gap-1">
+            <a
+              [routerLink]="['/groups', id()]"
+              class="mb-2 flex items-center gap-1.5 self-start text-sm wrap-anywhere text-muted-foreground hover:text-foreground hover:underline"
+            >
+              <ng-icon name="lucideArrowLeft" aria-hidden="true" class="shrink-0" />
+              {{ data.group.name }}
+            </a>
+            <div class="flex min-h-8 items-center justify-between gap-3">
+              <h1 id="matches-title" class="text-2xl font-semibold">{{ t('title') }}</h1>
+              @if (manages() && open() !== 'new') {
+                <button hlmBtn size="sm" type="button" (click)="open.set('new')">
+                  {{ t('add') }}
+                </button>
+              }
+            </div>
+          </header>
+          <div class="panel-list">
+            @if (manages() && open() === 'new') {
+              <app-match-form
+                class="mb-3"
+                [groupId]="id()"
+                (changed)="show($event)"
+                (closed)="open.set(null)"
+              />
+            }
+            @if (!data.matches.upcoming.length && open() !== 'new') {
+              <p class="text-muted-foreground">{{ t(manages() ? 'emptyManager' : 'empty') }}</p>
+            }
+            <ul class="flex flex-col" data-testid="upcoming">
+              @for (match of data.matches.upcoming; track match.id) {
+                <li class="border-t border-white/15 py-3">
+                  @if (mayEdit(match) && open() === match.id) {
+                    <app-match-form
+                      [groupId]="id()"
+                      [match]="match"
+                      (changed)="show($event)"
+                      (closed)="open.set(null)"
+                    />
+                  } @else {
+                    <div class="flex items-start gap-3">
+                      <div class="min-w-0 flex-1 wrap-anywhere">
+                        <p class="font-medium">{{ date(match.startsAt) }}</p>
+                        <p>
+                          {{ match.venue }}
+                          @if (match.address) {
+                            <span class="text-sm text-muted-foreground">· {{ match.address }}</span>
+                          }
+                        </p>
+                        <p class="text-sm text-muted-foreground">
+                          {{ t('teams', { count: match.playersPerTeam }) }}
+                          @if (!match.withGoalkeeper) {
+                            · {{ t('noGoalkeeper') }}
+                          }
+                          · {{ t('places', { count: match.signupLimit }) }}
+                        </p>
+                        @if (match.signupsEndHoursBefore) {
+                          <p class="text-sm text-muted-foreground">
+                            {{ t('deadline', { date: date(match.signupDeadline) }) }}
+                          </p>
+                        }
+                        @if (match.note) {
+                          <p class="mt-1 text-sm whitespace-pre-line">{{ match.note }}</p>
+                        }
+                      </div>
+                      @if (mayEdit(match)) {
+                        <button
+                          hlmBtn
+                          variant="ghost"
+                          size="icon-sm"
+                          type="button"
+                          class="shrink-0"
+                          [attr.aria-label]="t('editName', { date: date(match.startsAt) })"
+                          (click)="open.set(match.id)"
+                        >
+                          <ng-icon name="lucidePencil" aria-hidden="true" />
+                        </button>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+            @if (data.matches.past.length) {
+              <details class="border-t border-white/15 py-2" data-testid="past">
+                <summary
+                  class="min-h-8 cursor-pointer content-center text-sm text-muted-foreground"
+                >
+                  {{ t('past') }}
+                </summary>
+                <ul class="flex flex-col">
+                  @for (match of data.matches.past; track match.id) {
+                    <li class="border-t border-white/15 py-2 wrap-anywhere">
+                      <p>{{ date(match.startsAt) }}</p>
+                      <p class="text-sm text-muted-foreground">{{ match.venue }}</p>
+                    </li>
+                  }
+                </ul>
+              </details>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  `,
+})
+export class GroupMatches {
+  private readonly apollo = inject(Apollo);
+  private readonly lang = toSignal(inject(TranslocoService).langChanges$, { initialValue: 'pl' });
+
+  /** Route parameter: the group. */
+  readonly id = input.required<string>();
+
+  protected readonly page = rxResource({
+    params: () => this.id(),
+    stream: ({ params: groupId }) =>
+      this.apollo
+        .query({
+          query: GroupMatchesDocument,
+          variables: { groupId },
+          fetchPolicy: 'network-only',
+        })
+        .pipe(map(({ data }) => (data ? { group: data.group, matches: data.groupMatches } : null))),
+  });
+  /** The signed-in user runs the group and it is open; the backend decides, this only hides what would fail. */
+  protected readonly manages = computed(() => {
+    const group = this.page.hasValue() ? this.page.value()?.group : null;
+    return !group?.closedAt && (group?.myRole === 'OWNER' || group?.myRole === 'ADMIN');
+  });
+  /** Whose form is open: a match's id or `new`. */
+  protected readonly open = linkedSignal<string, string | null>({
+    source: this.id,
+    computation: () => null,
+  });
+
+  /** Until the kick-off. */
+  protected mayEdit(match: GroupMatchFieldsFragment): boolean {
+    return this.manages() && new Date(match.startsAt).getTime() > Date.now();
+  }
+
+  protected date(time: string): string {
+    return formatMatchDate(time, this.lang());
+  }
+
+  protected show(matches: GroupMatchListFieldsFragment): void {
+    this.page.update((page) => page && { ...page, matches });
+  }
+}

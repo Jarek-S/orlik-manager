@@ -8,11 +8,13 @@ import org.springframework.data.jpa.repository.Query;
 
 interface PitchRepository extends JpaRepository<Pitch, UUID> {
 
-    @Query("select p from Pitch p where p.groupId = :groupId order by p.createdAt, p.id")
+    @Query("select p from Pitch p where p.groupId = :groupId and p.removedAt is null order by p.createdAt, p.id")
     List<Pitch> findInGroup(UUID groupId);
 
-    long countByGroupId(UUID groupId);
+    long countByGroupIdAndRemovedAtIsNull(UUID groupId);
 
-    @Query("select p.groupId from Pitch p where p.id = :id")
+    @Query("select p.groupId from Pitch p where p.id = :id and p.removedAt is null")
     Optional<UUID> findGroupId(UUID id);
+
+    boolean existsByIdAndGroupIdAndRemovedAtIsNull(UUID id, UUID groupId);
 }

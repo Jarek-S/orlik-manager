@@ -2,9 +2,11 @@ package pl.net.orlik.pitch.internal;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.net.orlik.account.CurrentAccount;
@@ -12,6 +14,7 @@ import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
 import pl.net.orlik.group.GroupAccess;
 import pl.net.orlik.pitch.PitchErrorCode;
+import pl.net.orlik.pitch.PitchPlace;
 
 /** A group's pitches: every member sees them, the owner and admins change them. */
 @Service
@@ -40,7 +43,7 @@ public class Pitches {
     public List<PitchView> add(UUID groupId, String name, String address, PitchSurface surface,
                                CurrentAccount account) {
         access.requireChange(groupId, account);
-        if (pitches.countByGroupId(groupId) >= MAX_PITCHES) {
+        if (pitches.countByGroupIdAndRemovedAtIsNull(groupId) >= MAX_PITCHES) {
             throw new DomainException(PitchErrorCode.PITCH_LIMIT, Map.of("max", MAX_PITCHES));
         }
         pitches.save(new Pitch(groupId, name, address, surface, account.id(), Instant.now(clock)));
@@ -54,12 +57,24 @@ public class Pitches {
         return views(groupOf(pitchId));
     }
 
-    /** For good, as nothing refers to a pitch yet; with matches, only one nobody has played on will be. */
+    /** Off the list for good; matches on it still show where they are played. */
     public List<PitchView> delete(UUID pitchId, CurrentAccount account) {
         Pitch pitch = managedBy(account, pitchId);
         UUID groupId = groupOf(pitchId);
-        pitches.delete(pitch);
+        pitch.remove(account.id(), Instant.now(clock));
         return views(groupId);
+    }
+
+    /** For {@link pl.net.orlik.pitch.PitchPlaces}, without checking who asks. */
+    @Transactional(readOnly = true)
+    public boolean onList(UUID pitchId, UUID groupId) {
+        return pitches.existsByIdAndGroupIdAndRemovedAtIsNull(pitchId, groupId);
+    }
+
+    /** For {@link pl.net.orlik.pitch.PitchPlaces}, without checking who asks. */
+    @Transactional(readOnly = true)
+    public Map<UUID, PitchPlace> places(Collection<UUID> pitchIds) {
+        return pitches.findAllById(pitchIds).stream().collect(Collectors.toMap(Pitch::id, Pitch::place));
     }
 
     /**

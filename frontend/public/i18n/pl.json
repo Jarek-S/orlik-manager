@@ -41,7 +41,8 @@
       "me": "Ty",
       "closed": "Grupa zamknięta {{date}}.",
       "closedOwner": "Nic się w niej nie zmieni, dopóki nie otworzysz jej ponownie.",
-      "closedMember": "Nic się w niej nie zmieni, dopóki właściciel nie otworzy jej ponownie."
+      "closedMember": "Nic się w niej nie zmieni, dopóki właściciel nie otworzy jej ponownie.",
+      "matches": "Mecze"
     },
     "role": {
       "OWNER": "właściciel",
@@ -132,7 +133,7 @@
       "cancel": "Nie",
       "reopen": "Otwórz ponownie",
       "delete": "Usuń grupę na stałe",
-      "deleteQuestion": "Usunąć grupę na stałe? Znikną profile wszystkich zawodników, także byłych. Tego nie da się cofnąć.",
+      "deleteQuestion": "Usunąć grupę na stałe? Znikną mecze i profile wszystkich zawodników, także byłych. Tego nie da się cofnąć.",
       "typeName": "Aby potwierdzić, wpisz nazwę grupy: {{name}}",
       "deleteConfirm": "Usuń na stałe"
     },
@@ -164,6 +165,42 @@
       "deleteConfirm": "Tak, usuń",
       "deleteCancel": "Nie"
     }
+  },
+  "matches": {
+    "title": "Mecze",
+    "loading": "Wczytywanie meczów…",
+    "error": "Nie udało się pobrać meczów.",
+    "home": "Twoje grupy",
+    "empty": "Nie ma jeszcze zaplanowanych meczów.",
+    "emptyManager": "Nie ma jeszcze zaplanowanych meczów. Dodaj pierwszy.",
+    "add": "Dodaj mecz",
+    "edit": "Edycja meczu",
+    "editName": "Edytuj mecz: {{date}}",
+    "teams": "{{count}} na {{count}}",
+    "noGoalkeeper": "bez bramkarza",
+    "places": "miejsca: {{count}}",
+    "deadline": "Zapisy do: {{date}}",
+    "past": "Rozegrane mecze",
+    "place": "Miejsce",
+    "otherPlace": "Inne miejsce…",
+    "venue": "Gdzie gracie",
+    "venuePlaceholder": "np. Orlik przy szkole nr 5",
+    "venueRequired": "Wpisz miejsce — co najmniej jedną literę.",
+    "playersPerTeam": "Wielkość drużyny",
+    "limit": "Liczba miejsc",
+    "limitHint": "Od {{min}} (dwie pełne drużyny) do {{max}}.",
+    "withGoalkeeper": "Gramy z bramkarzami (liczą się do drużyny)",
+    "signupsUntil": "Zapisy do",
+    "untilKickOff": "rozpoczęcia meczu",
+    "hoursBefore": "{{hours}} godz. przed meczem",
+    "note": "Notatka (opcjonalnie)",
+    "submit": "Dodaj",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "delete": "Usuń mecz",
+    "deleteQuestion": "Usunąć ten mecz? Tego nie da się cofnąć.",
+    "deleteConfirm": "Tak, usuń",
+    "deleteCancel": "Nie"
   },
   "quickList": {
     "form": {
@@ -406,7 +443,7 @@
     "TOO_MANY_REQUESTS": "Za dużo prób z tego adresu. Spróbuj ponownie za {{minutes}} min.",
     "INTERNAL_ERROR": "Wystąpił błąd po stronie serwera. Spróbuj ponownie za chwilę.",
     "SIGNUPS_CLOSED": "Organizator zamknął zapisy.",
-    "MATCH_STARTED": "Mecz już się zaczął — nie można się już dopisać ani wypisać.",
+    "MATCH_STARTED": "Mecz już się zaczął — na tę zmianę jest za późno.",
     "BROWSER_SIGNUP_LIMIT": "Z jednej przeglądarki można dopisać najwyżej {{max}} osoby.",
     "NAME_TAKEN": "„{{name}}” już jest na liście — dodaj np. pierwszą literę nazwiska.",
     "SIGNUPS_OPEN": "Składy można układać dopiero po zamknięciu zapisów.",
@@ -428,6 +465,8 @@
     "INVITATION_INVALID": "To zaproszenie jest nieważne albo zostało już użyte. Poproś o nowy link.",
     "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
     "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie.",
-    "PITCH_LIMIT": "Grupa może mieć najwyżej {{max}} boisk."
+    "PITCH_LIMIT": "Grupa może mieć najwyżej {{max}} boisk.",
+    "TOO_FEW_PLACES": "Dwie pełne drużyny potrzebują co najmniej {{min}} miejsc.",
+    "MATCH_LIMIT": "Grupa może mieć najwyżej {{max}} zaplanowanych meczów."
   }
 }

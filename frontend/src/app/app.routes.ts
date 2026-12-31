@@ -42,6 +42,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/groups/group-page').then((page) => page.GroupPage),
   },
   {
+    path: 'groups/:id/matches',
+    canActivate: [signedInGuard],
+    loadComponent: () =>
+      import('./features/matches/group-matches').then((page) => page.GroupMatches),
+  },
+  {
     path: 'invite/:token',
     loadComponent: () =>
       import('./features/invitation/invitation-page').then((page) => page.InvitationPage),

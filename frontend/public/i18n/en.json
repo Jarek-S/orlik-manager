@@ -41,7 +41,8 @@
       "me": "you",
       "closed": "This group was closed on {{date}}.",
       "closedOwner": "Nothing in it changes until you open it again.",
-      "closedMember": "Nothing in it changes until the owner opens it again."
+      "closedMember": "Nothing in it changes until the owner opens it again.",
+      "matches": "Matches"
     },
     "role": {
       "OWNER": "owner",
@@ -132,7 +133,7 @@
       "cancel": "No",
       "reopen": "Open again",
       "delete": "Delete the group for good",
-      "deleteQuestion": "Delete the group for good? The profiles of all its players, also former ones, will be gone. This cannot be undone.",
+      "deleteQuestion": "Delete the group for good? Its matches and the profiles of all its players, also former ones, will be gone. This cannot be undone.",
       "typeName": "To confirm, type the name of the group: {{name}}",
       "deleteConfirm": "Delete for good"
     },
@@ -164,6 +165,42 @@
       "deleteConfirm": "Yes, delete",
       "deleteCancel": "No"
     }
+  },
+  "matches": {
+    "title": "Matches",
+    "loading": "Loading matches…",
+    "error": "The matches could not be loaded.",
+    "home": "Your groups",
+    "empty": "No matches planned yet.",
+    "emptyManager": "No matches planned yet. Add the first one.",
+    "add": "Add a match",
+    "edit": "Edit the match",
+    "editName": "Edit the match: {{date}}",
+    "teams": "{{count}} a side",
+    "noGoalkeeper": "no goalkeepers",
+    "places": "places: {{count}}",
+    "deadline": "Sign-ups until: {{date}}",
+    "past": "Past matches",
+    "place": "Place",
+    "otherPlace": "Another place…",
+    "venue": "Where you play",
+    "venuePlaceholder": "e.g. the pitch by school no. 5",
+    "venueRequired": "Enter the place — at least one letter.",
+    "playersPerTeam": "Team size",
+    "limit": "Number of places",
+    "limitHint": "From {{min}} (two full teams) to {{max}}.",
+    "withGoalkeeper": "We play with goalkeepers (they count in the team)",
+    "signupsUntil": "Sign-ups until",
+    "untilKickOff": "the kick-off",
+    "hoursBefore": "{{hours}} h before the match",
+    "note": "Note (optional)",
+    "submit": "Add",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete the match",
+    "deleteQuestion": "Delete this match? This cannot be undone.",
+    "deleteConfirm": "Yes, delete",
+    "deleteCancel": "No"
   },
   "quickList": {
     "form": {
@@ -406,7 +443,7 @@
     "TOO_MANY_REQUESTS": "Too many attempts from this address. Try again in {{minutes}} min.",
     "INTERNAL_ERROR": "Something went wrong on the server. Try again in a moment.",
     "SIGNUPS_CLOSED": "The organizer has closed sign-ups.",
-    "MATCH_STARTED": "The match has already started — you can no longer sign up or withdraw.",
+    "MATCH_STARTED": "The match has already started — it is too late for this change.",
     "BROWSER_SIGNUP_LIMIT": "One browser can add at most {{max}} people.",
     "NAME_TAKEN": "“{{name}}” is already on the list — add e.g. the first letter of the surname.",
     "SIGNUPS_OPEN": "Teams can be picked only once the sign-ups are closed.",
@@ -428,6 +465,8 @@
     "INVITATION_INVALID": "This invitation is not valid or has already been used. Ask for a new link.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",
     "UNKNOWN": "Something went wrong. Try again.",
-    "PITCH_LIMIT": "The group can have at most {{max}} pitches."
+    "PITCH_LIMIT": "The group can have at most {{max}} pitches.",
+    "TOO_FEW_PLACES": "Two full teams need at least {{min}} places.",
+    "MATCH_LIMIT": "A group can have at most {{max}} matches planned."
   }
 }

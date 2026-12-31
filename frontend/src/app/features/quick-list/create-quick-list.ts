@@ -11,7 +11,7 @@ import { CopyLink } from '../../shared/copy-link/copy-link';
 import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 import { HumanCheck } from '../../shared/human-check/human-check';
 import { organizerLink, playerLink } from './links';
-import { formatMatchDate } from './match-date';
+import { formatMatchDate } from '../../shared/match-time/match-date';
 import {
   MatchDetailsFields,
   matchDetailsControls,
