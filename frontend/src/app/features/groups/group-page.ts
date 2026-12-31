@@ -19,7 +19,10 @@ import { LeaveGroup } from './leave-group';
 import { type GroupPlayer, PlayerForm } from './player-form';
 import { expired, type Invitation, PlayerInvitation } from './player-invitation';
 
-/** A group for its members (`/groups/<id>`): its players and their roles. The owner and admins manage and invite them. */
+/**
+ * A group for its members (`/groups/<id>`): its players and their roles. The owner and admins manage
+ * and invite them, the others change only their own profile.
+ */
 @Component({
   selector: 'app-group-page',
   imports: [
@@ -107,7 +110,7 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
               <ul class="flex flex-col gap-1" data-testid="players">
                 @for (player of group.players; track player.id) {
                   <li class="border-t border-white/15 py-2">
-                    @if (manages() && open() === player.id) {
+                    @if (mayEdit(player) && open() === player.id) {
                       <app-player-form
                         [group]="group"
                         [player]="player"
@@ -172,7 +175,7 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
                             {{ t('player.invite') }}
                           </button>
                         }
-                        @if (manages()) {
+                        @if (mayEdit(player)) {
                           <button
                             hlmBtn
                             variant="ghost"
@@ -227,6 +230,11 @@ export class GroupPage {
     const group = this.group.hasValue() ? this.group.value() : null;
     return !group?.closedAt && (group?.myRole === 'OWNER' || group?.myRole === 'ADMIN');
   });
+  /** As `GroupAccess.requireProfileChange`: one's own profile, or anybody's for whoever runs the group. */
+  protected mayEdit(player: GroupPlayer): boolean {
+    return this.manages() || (player.me && !this.group.value()?.closedAt);
+  }
+
   /** Links waiting to be used, for those who may invite. */
   protected readonly invitations = rxResource({
     params: () => (this.manages() ? this.id() : undefined),

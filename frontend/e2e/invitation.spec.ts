@@ -44,6 +44,13 @@ test('an invited person signs in, comes back and joins the group', async ({ page
     /7\s*Janek\s*\(Ty\)/,
   ]);
 
+  // Their own name and number are theirs to change, nobody else's
+  await expect(guest.getByRole('button', { name: 'Edytuj: Ania' })).toHaveCount(0);
+  await guest.getByRole('button', { name: 'Edytuj: Janek' }).click();
+  await guest.getByLabel('Numer', { exact: true }).fill('10');
+  await guest.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(guest.getByTestId('players')).toContainText(/10\s*Janek/);
+
   // The link is used up: it leads the same person to the group and nobody else anywhere
   await guest.goto(path);
   await expect(guest).toHaveURL(/\/groups\//);

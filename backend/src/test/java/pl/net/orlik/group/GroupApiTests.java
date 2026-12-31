@@ -184,6 +184,41 @@ class GroupApiTests {
     }
 
     @Test
+    void aMemberCorrectsOnlyTheirOwnProfileAndOnlyInAnOpenGroup() {
+        HttpGraphQlTester owner = as("group-own-owner");
+        UUID group = createdId(owner, "Własne profile");
+        HttpGraphQlTester member = as("group-own-member");
+        addPlayer(group, accountId(member), "Marek", "PLAYER");
+        List<UUID> players = playerIds(owner, group);
+
+        update(member, players.get(1), " Mareczek ", 10)
+                .path("updatePlayer.myRole").entity(String.class).isEqualTo("PLAYER")
+                .path("updatePlayer.players[1].displayName").entity(String.class).isEqualTo("Mareczek")
+                .path("updatePlayer.players[1].shirtNumber").entity(Integer.class).isEqualTo(10);
+        expectCode(update(member, players.get(0), "Obcy", null), "ACCESS_DENIED");
+        expectCode(update(member, players.get(1), " ", null), "INVALID_INPUT");
+        // Still only the owner's and admins' to do, also to oneself
+        expectCode(remove(member, players.get(1)), "ACCESS_DENIED");
+
+        owner.document("mutation($id: UUID!) { closeGroup(groupId: $id) { id } }").variable("id", group)
+                .execute().path("closeGroup.id").hasValue();
+        expectCode(update(member, players.get(1), "Marek", null), "GROUP_CLOSED");
+    }
+
+    @Test
+    void aDetachedMemberNoLongerCorrectsTheProfile() {
+        HttpGraphQlTester owner = as("group-lost-owner");
+        UUID group = createdId(owner, "Odłączone profile");
+        HttpGraphQlTester member = as("group-lost-member");
+        addPlayer(group, accountId(member), "Marek", "PLAYER");
+        UUID player = playerIds(owner, group).get(1);
+
+        owner.document("mutation($id: UUID!) { detachPlayerAccount(playerId: $id) { id } }").variable("id", player)
+                .execute().path("detachPlayerAccount.id").hasValue();
+        expectCode(update(member, player, "Obcy", null), "NOT_FOUND");
+    }
+
+    @Test
     void nobodyElseManagesPlayers() {
         HttpGraphQlTester owner = as("group-guarded-owner");
         UUID group = createdId(owner, "Pilnowana");

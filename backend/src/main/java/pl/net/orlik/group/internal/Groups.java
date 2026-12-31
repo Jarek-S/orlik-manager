@@ -100,9 +100,12 @@ public class Groups {
         return find(groupId, account);
     }
 
-    /** An admin corrects anybody's profile, also of a player with an account. */
+    /** People with accounts correct their own profile, an admin anybody's. */
     public GroupView updatePlayer(UUID playerId, String displayName, Integer shirtNumber, CurrentAccount account) {
-        Player player = managedBy(account, playerId);
+        // Locked: somebody whose account is being detached at the same moment is no longer the profile's owner
+        Player player = players.findLocked(playerId)
+                .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
+        access.requireProfileChange(player.getGroup().getId(), player.belongsTo(account.id()), account);
         player.change(displayName, shirtNumber, account.id(), Instant.now(clock));
         return find(player.getGroup().getId(), account);
     }

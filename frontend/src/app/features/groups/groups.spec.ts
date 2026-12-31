@@ -224,8 +224,48 @@ describe('groups', () => {
         item.textContent?.replace(/\s+/g, ' ').trim(),
       );
       expect(players).toEqual(['7 Ania właściciel', 'Jan (Ty)']);
-      const buttons = [...page.querySelectorAll('button')].map((item) => item.textContent?.trim());
-      expect(buttons).toEqual(['Opuść grupę']);
+      const buttons = [...page.querySelectorAll('button')].map(
+        (item) => item.getAttribute('aria-label') ?? item.textContent?.trim(),
+      );
+      expect(buttons).toEqual(['Opuść grupę', 'Edytuj: Jan']);
+    });
+
+    it('lets a member change only the name and number in their own profile', async () => {
+      const { page, settle } = create(GroupPage, { id: GROUP_ID });
+      apollo.expectOne(GroupDocument).flushData(group());
+      await settle();
+      page.querySelector<HTMLButtonElement>('[aria-label="Edytuj: Jan"]')!.click();
+      await settle();
+      const buttons = [...page.querySelectorAll('form button')].map((item) =>
+        item.textContent?.trim(),
+      );
+      expect(buttons).toEqual(['Zapisz', 'Anuluj']);
+
+      const number = page.querySelector<HTMLInputElement>('[formcontrolname="shirtNumber"]')!;
+      number.value = '10';
+      number.dispatchEvent(new Event('input'));
+      page.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      const operation = apollo.expectOne(UpdatePlayerDocument);
+      expect(operation.operation.variables).toEqual({
+        playerId: 'p2',
+        input: { displayName: 'Jan', shirtNumber: 10 },
+      });
+      const [owner, jan] = group().group.players;
+      operation.flushData({
+        updatePlayer: group({ players: [owner, { ...jan, shirtNumber: 10 }] }).group,
+      });
+      await settle();
+
+      expect(page.querySelector('form')).toBeNull();
+      expect(page.querySelector('[data-testid="players"]')?.textContent).toMatch(/10\s*Jan/);
+    });
+
+    it('changes nothing in a closed group', async () => {
+      const { page, settle } = create(GroupPage, { id: GROUP_ID });
+      apollo.expectOne(GroupDocument).flushData(group({ closedAt: '2026-12-30T12:00:00+01:00' }));
+      await settle();
+
+      expect(page.querySelector('[aria-label^="Edytuj"]')).toBeNull();
     });
 
     it('lets a member leave after a confirmation and shows them their groups', async () => {

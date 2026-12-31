@@ -42,9 +42,10 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
 
 /**
  * For whoever runs the group: adds a player without an account, or changes ({@link player}) anybody's name and shirt
- * number, removes a player and detaches the account of somebody who joined by mistake. A repeated name or number is
- * only pointed out. The owner also decides here who is an admin and hands the group over. Every change gives the whole group back through {@link changed}. After adding, the form is empty
- * again and ready for the next player.
+ * number, removes a player and detaches the account of somebody who joined by mistake. The owner also decides here who
+ * is an admin and hands the group over. An ordinary player only changes the name and number in their own profile.
+ * A repeated name or number is only pointed out. Every change gives the whole group back through {@link changed}.
+ * After adding, the form is empty again and ready for the next player.
  */
 @Component({
   selector: 'app-player-form',
@@ -221,7 +222,11 @@ export class PlayerForm implements OnInit {
   /** The owner takes out admins and players, an admin only players (as `GroupAccess.requireTakeOut`). */
   protected readonly mayTakeOut = computed(() => {
     const role = this.player()?.role;
-    return role === 'PLAYER' || (role === 'ADMIN' && this.group().myRole === 'OWNER');
+    const myRole = this.group().myRole;
+    return (
+      (role === 'PLAYER' && (myRole === 'OWNER' || myRole === 'ADMIN')) ||
+      (role === 'ADMIN' && myRole === 'OWNER')
+    );
   });
 
   /** The owner decides about roles of people with accounts and hands the group over only to an admin. */

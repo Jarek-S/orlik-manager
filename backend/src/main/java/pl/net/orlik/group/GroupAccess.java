@@ -57,6 +57,18 @@ public class GroupAccess {
     }
 
     /**
+     * Lets in whoever may correct a profile in an open group: the person whose it is ({@code own}) and those who run
+     * the group; anyone else as in {@link #requireManage}.
+     */
+    @Transactional
+    public void requireProfileChange(UUID groupId, boolean own, CurrentAccount account) {
+        if (!own) {
+            requireManage(groupId, account);
+        }
+        requireOpen(groupId);
+    }
+
+    /**
      * {@code GROUP_CLOSED} if the group is closed. An open one stays open until the transaction ends: closing waits.
      * Lock the player first, if any (see {@link GroupRepository}).
      */

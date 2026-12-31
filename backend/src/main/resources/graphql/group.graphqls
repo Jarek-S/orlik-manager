@@ -13,7 +13,7 @@ extend type Mutation {
     createGroup(input: CreateGroupInput!): Group!
     "The owner or an admin adds somebody without an account. GROUP_FULL when the group has no more places."
     addPlayer(groupId: UUID!, input: PlayerInput!): Group!
-    "The owner or an admin corrects a player's profile, also of a player with an account. Replaces both values."
+    "Corrects a player's profile: one's own, or anybody's for the owner and admins. Replaces both values."
     updatePlayer(playerId: UUID!, input: PlayerInput!): Group!
     "Takes a player off the list. Somebody with an account loses access to the group and joins its former players; a player without an account is deleted for good. The owner removes admins and players, an admin only players; nobody the owner (ACCESS_DENIED)."
     removePlayer(playerId: UUID!): Group!
