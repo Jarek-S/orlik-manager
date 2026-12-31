@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { anna, jan, signIn } from './sign-in';
+import { anna, jan, signIn, verificationLink } from './sign-in';
 
 /** Anna's new group with one player without an account; returns the group's name and the path of that player's link. */
 async function invite(page: Page, playerName: string) {
@@ -166,18 +166,3 @@ test('an invited person without an account registers and joins, with the e-mail 
   await join.click();
   await expect(tab.getByTestId('players')).toContainText('Nowy');
 });
-
-/** From the verification e-mail caught by Mailpit. */
-async function verificationLink(page: Page, email: string): Promise<string> {
-  const mailpit = 'http://localhost:8025/api/v1';
-  let link = '';
-  await expect(async () => {
-    const found = await page.request.get(`${mailpit}/search`, {
-      params: { query: `to:"${email}"` },
-    });
-    const { messages } = await found.json();
-    const message = await page.request.get(`${mailpit}/message/${messages[0].ID}`);
-    link = /https?:\/\/\S+\/login-actions\/action-token\?\S+/.exec((await message.json()).Text)![0];
-  }).toPass({ timeout: 10_000 });
-  return link;
-}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { anna, signIn } from './sign-in';
+import { anna, signIn, verificationLink } from './sign-in';
 
 test('signs in through Keycloak, shows the account from the API and signs out', async ({
   page,
@@ -52,4 +52,55 @@ test('asks a new user only for an e-mail address', async ({ page }) => {
   const form = page.locator('#kc-register-form');
   await expect(form.getByRole('textbox')).toHaveCount(1);
   await expect(form.getByRole('textbox', { name: /e-mail/i })).toBeVisible();
+});
+
+test('a new user owning a group cannot delete the account until the group is gone', async ({
+  page,
+}) => {
+  const email = `e2e-${Date.now()}@example.com`;
+  const password = 'long-enough-password';
+  await page.goto('/');
+  await page.getByTestId('auth').click();
+  await page.getByRole('link', { name: 'Zarejestruj się' }).click();
+  await page.locator('#email').fill(email);
+  await page.locator('#kc-register-form').getByRole('button').click();
+  // Wait for "verify your e-mail": leaving earlier would cancel sending it
+  await expect(page.locator('#kc-register-form')).toHaveCount(0);
+  await page.goto(await verificationLink(page, email));
+  await page.locator('#password-new').fill(password);
+  await page.locator('#password-confirm').fill(password);
+  await page.getByRole('button', { name: 'Zatwierdź' }).click();
+  await expect(page).toHaveURL('http://localhost:4200/');
+
+  const name = `Ekipa E2E ${Date.now()}`;
+  await page.getByRole('link', { name: 'Załóż grupę' }).click();
+  await page.getByLabel('Nazwa grupy').fill(name);
+  await page.getByLabel('Twoje imię lub pseudonim w grupie').fill('Ela');
+  await page.getByRole('button', { name: 'Załóż grupę' }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+
+  const menu = page.getByRole('navigation', { name: 'Menu' });
+  await menu.getByRole('link', { name: 'Konto' }).click();
+  await page.getByRole('button', { name: 'Usuń konto' }).click();
+  await page.getByTestId('owned-groups').getByRole('link', { name }).click();
+  await page.getByRole('button', { name: 'Zamknij grupę' }).click();
+  await page.getByRole('button', { name: 'Tak, zamknij grupę' }).click();
+  await page.getByRole('button', { name: 'Usuń grupę na stałe' }).click();
+  await page.getByLabel(/wpisz nazwę grupy/).fill(name);
+  await page.getByRole('button', { name: 'Usuń na stałe' }).click();
+  await expect(page).toHaveURL('http://localhost:4200/');
+
+  await menu.getByRole('link', { name: 'Konto' }).click();
+  await page.getByRole('button', { name: 'Usuń konto' }).click();
+  await page.getByLabel(/wpisz swój adres e-mail/).fill(email);
+  await page.getByRole('button', { name: 'Usuń konto na stałe' }).click();
+  await expect(page.getByRole('heading', { name: 'Konto usunięte' })).toBeVisible();
+  await expect(page.getByTestId('auth')).toHaveText('Zaloguj się');
+
+  // Keycloak does not know them either, and has no session left
+  await page.getByTestId('auth').click();
+  await page.locator('#username').fill(email);
+  await page.locator('#password').fill(password);
+  await page.locator('#kc-login').click();
+  await expect(page.locator('#input-error, [id^="input-error"]').first()).toBeVisible();
 });

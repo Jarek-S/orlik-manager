@@ -6,3 +6,7 @@ query Me {
     operator
   }
 }
+
+mutation DeleteAccount($removeNames: Boolean!) {
+  deleteAccount(removeNames: $removeNames)
+}

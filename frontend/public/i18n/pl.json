@@ -305,7 +305,23 @@
     "verified": "potwierdzony",
     "notVerified": "niepotwierdzony",
     "role": "Rola",
-    "operator": "operator platformy"
+    "operator": "operator platformy",
+    "delete": {
+      "action": "Usuń konto",
+      "question": "Usunąć konto na stałe? Od razu stracisz dostęp do swoich grup, a Twoje profile trafią tam do „Byłych zawodników”. Tego nie da się cofnąć.",
+      "removeNames": "Usuń też moje imię z grup",
+      "removeNamesHint": "Dotyczy grup, do których teraz należysz. O usunięcie z grup opuszczonych wcześniej poproś ich właścicieli.",
+      "typeEmail": "Aby potwierdzić, wpisz swój adres e-mail: {{email}}",
+      "confirm": "Usuń konto na stałe",
+      "cancel": "Nie",
+      "ownerFirst": "Zanim usuniesz konto, przekaż komuś albo usuń grupy, których jesteś właścicielem — także zamknięte:",
+      "close": "Zamknij"
+    },
+    "deleted": {
+      "title": "Konto usunięte",
+      "text": "Twoje konto zostało usunięte. Jeśli zechcesz wrócić, możesz założyć nowe, także na ten sam adres e-mail.",
+      "home": "Strona główna"
+    }
   },
   "lang": {
     "label": "Język",

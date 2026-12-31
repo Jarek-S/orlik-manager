@@ -1,8 +1,10 @@
 import { ApolloLink, InMemoryCache } from '@apollo/client';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { provideRouter } from '@angular/router';
 import { applicationConfig } from '@storybook/angular-vite';
 import { provideApollo } from 'apollo-angular';
 import { NEVER, Observable, of, throwError } from 'rxjs';
+import { Session } from '../../core/auth/session';
 import type { MeQuery } from '../../core/graphql/generated';
 import { MyAccount } from './my-account';
 
@@ -10,6 +12,8 @@ import { MyAccount } from './my-account';
 function apollo(answer: () => Observable<ApolloLink.Result>) {
   return applicationConfig({
     providers: [
+      provideRouter([]),
+      { provide: Session, useValue: { forget: () => undefined } },
       provideApollo(() => ({ link: new ApolloLink(answer), cache: new InMemoryCache() })),
     ],
   });
@@ -33,7 +37,7 @@ const meta: Meta<MyAccount> = {
   title: 'Features/MyAccount',
   component: MyAccount,
   // `account` is the component's internal resource, not an input.
-  parameters: { layout: 'padded', controls: { exclude: ['account'] } },
+  parameters: { layout: 'padded', controls: { exclude: ['account', 'deleted'] } },
 };
 export default meta;
 

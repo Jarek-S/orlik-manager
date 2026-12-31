@@ -305,7 +305,23 @@
     "verified": "verified",
     "notVerified": "not verified",
     "role": "Role",
-    "operator": "platform operator"
+    "operator": "platform operator",
+    "delete": {
+      "action": "Delete account",
+      "question": "Delete your account for good? You will lose access to your groups at once, and your profiles there will move to “Former players”. This cannot be undone.",
+      "removeNames": "Also remove my name from the groups",
+      "removeNamesHint": "This covers the groups you belong to now. For groups you left earlier, ask their owners.",
+      "typeEmail": "To confirm, type your e-mail address: {{email}}",
+      "confirm": "Delete account for good",
+      "cancel": "No",
+      "ownerFirst": "Before you delete your account, hand over or delete the groups you own — closed ones too:",
+      "close": "Close"
+    },
+    "deleted": {
+      "title": "Account deleted",
+      "text": "Your account has been deleted. If you want to come back, you can create a new one, also with the same e-mail address.",
+      "home": "Start page"
+    }
   },
   "lang": {
     "label": "Language",

@@ -6,8 +6,8 @@ describe('apiErrorCode', () => {
     return new CombinedGraphQLErrors({ errors: [{ message: 'Failed', extensions }] });
   }
 
-  function serverError(status: number) {
-    return new ServerError('Failed', { response: new Response(null, { status }), bodyText: '' });
+  function serverError(status: number, bodyText = '') {
+    return new ServerError('Failed', { response: new Response(null, { status }), bodyText });
   }
 
   it('takes the code and parameters of the first GraphQL error', () => {
@@ -22,6 +22,11 @@ describe('apiErrorCode', () => {
 
   it('asks to sign in again on HTTP 401', () => {
     expect(apiErrorCode(serverError(401)).code).toBe('UNAUTHENTICATED');
+  });
+
+  it('tells a deleted account apart from an expired session', () => {
+    const body = '{"errors":[{"message":"x","extensions":{"code":"ACCOUNT_DELETED"}}]}';
+    expect(apiErrorCode(serverError(401, body)).code).toBe('ACCOUNT_DELETED');
   });
 
   it('reports other HTTP failures and transport errors as no connection', () => {

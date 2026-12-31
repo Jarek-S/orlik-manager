@@ -1,14 +1,25 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
-import { MeDocument, type MeQuery } from '../../core/graphql/generated';
+import { Session } from '../../core/auth/session';
+import {
+  DeleteAccountDocument,
+  type GroupRole,
+  MeDocument,
+  type MeQuery,
+  MyGroupsDocument,
+} from '../../core/graphql/generated';
 import { MyAccount } from './my-account';
 
 describe('MyAccount', () => {
   let apollo: ApolloTestingController;
+  const session = { signedIn: signal(true), forget: vi.fn() };
 
   beforeEach(() => {
+    session.forget.mockClear();
     TestBed.configureTestingModule({
       imports: [
         MyAccount,
@@ -18,6 +29,7 @@ describe('MyAccount', () => {
           translocoConfig: { availableLangs: ['pl'], defaultLang: 'pl' },
         }),
       ],
+      providers: [provideRouter([]), { provide: Session, useValue: session }],
     });
     apollo = TestBed.inject(ApolloTestingController);
   });
@@ -73,5 +85,86 @@ describe('MyAccount', () => {
 
     expect(page.textContent).toContain('Nie udało się pobrać danych konta.');
     expect(page.querySelector('[role="alert"]')?.textContent).toBe('Nie masz do tego dostępu.');
+  });
+
+  describe('deleting the account', () => {
+    /** The page after "Usuń konto", with the roles the user has in their groups. */
+    async function ask(roles: GroupRole[], overrides: Partial<MeQuery['me']> = {}) {
+      const fixture = TestBed.createComponent(MyAccount);
+      const page = fixture.nativeElement as HTMLElement;
+      const settle = async () => {
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+      fixture.detectChanges();
+      apollo.expectOne(MeDocument).flushData(me(overrides));
+      await settle();
+      button(page, 'Usuń konto').click();
+      apollo.expectOne(MyGroupsDocument).flushData({
+        myGroups: roles.map((myRole, i) => ({
+          id: `g${i}`,
+          name: `Grupa ${i}`,
+          myRole,
+          closedAt: null,
+        })),
+      });
+      await settle();
+      return { page, settle };
+    }
+
+    function button(page: HTMLElement, text: string): HTMLButtonElement {
+      return [...page.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+    }
+
+    function type(page: HTMLElement, email: string): void {
+      const field = page.querySelector<HTMLInputElement>('#delete-account-email')!;
+      field.value = email;
+      field.dispatchEvent(new Event('input'));
+    }
+
+    it('names the groups to hand over first and offers nothing more', async () => {
+      const { page } = await ask(['PLAYER', 'OWNER']);
+
+      const links = [...page.querySelectorAll('[data-testid="owned-groups"] a')];
+      expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+        ['Grupa 1', '/groups/g1'],
+      ]);
+      expect(page.querySelector('form')).toBeNull();
+    });
+
+    it('needs the own e-mail address, then deletes, signs out and says so', async () => {
+      const { page, settle } = await ask(['ADMIN']);
+      const confirm = button(page, 'Usuń konto na stałe');
+      expect(confirm.disabled).toBe(true);
+      type(page, 'jan@example.com');
+      await settle();
+      expect(confirm.disabled).toBe(true);
+      type(page, ' Anna@Example.com ');
+      page.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+      await settle();
+      expect(confirm.disabled).toBe(false);
+
+      confirm.click();
+      const operation = apollo.expectOne(DeleteAccountDocument);
+      expect(operation.operation.variables).toEqual({ removeNames: true });
+      operation.flushData({ deleteAccount: true });
+      await settle();
+
+      expect(session.forget).toHaveBeenCalled();
+      expect(page.querySelector('h1')?.textContent).toBe('Konto usunięte');
+      expect(page.textContent).not.toContain('anna@example.com');
+    });
+
+    it('keeps the names unless asked, and the account when the API refuses', async () => {
+      const { page, settle } = await ask([], { email: null });
+      button(page, 'Usuń konto na stałe').click();
+      const operation = apollo.expectOne(DeleteAccountDocument);
+      expect(operation.operation.variables).toEqual({ removeNames: false });
+      operation.graphqlErrors([{ message: 'x', extensions: { code: 'OWNS_GROUP' } }]);
+      await settle();
+
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('Jesteś właścicielem');
+      expect(session.forget).not.toHaveBeenCalled();
+    });
   });
 });

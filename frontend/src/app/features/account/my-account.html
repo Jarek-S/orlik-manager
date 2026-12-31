@@ -3,27 +3,36 @@
   aria-labelledby="my-account-title"
   class="glass-panel mx-auto w-full max-w-xl p-6"
 >
-  <h1 id="my-account-title" class="mb-4 text-2xl font-semibold">{{ t('title') }}</h1>
-  @if (account.isLoading()) {
-    <p class="text-muted-foreground">{{ t('loading') }}</p>
-  } @else if (account.error()) {
-    <p class="mb-1 font-medium">{{ t('error') }}</p>
-    <app-api-error [error]="account.error()" />
-  } @else if (account.value(); as me) {
-    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-      <dt class="text-muted-foreground">{{ t('email') }}</dt>
-      <dd data-testid="email">
-        {{ me.email ?? t('noEmail') }}
-        @if (me.email) {
-          <span class="text-sm text-muted-foreground"
-            >({{ me.emailVerified ? t('verified') : t('notVerified') }})</span
-          >
+  @if (deleted()) {
+    <h1 id="my-account-title" class="mb-4 text-2xl font-semibold">{{ t('deleted.title') }}</h1>
+    <p role="status" class="mb-4">{{ t('deleted.text') }}</p>
+    <a hlmBtn routerLink="/">{{ t('deleted.home') }}</a>
+  } @else {
+    <h1 id="my-account-title" class="mb-4 text-2xl font-semibold">{{ t('title') }}</h1>
+    @if (account.isLoading()) {
+      <p class="text-muted-foreground">{{ t('loading') }}</p>
+    } @else if (account.error()) {
+      <p class="mb-1 font-medium">{{ t('error') }}</p>
+      <app-api-error [error]="account.error()" />
+    } @else if (account.value(); as me) {
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+        <dt class="text-muted-foreground">{{ t('email') }}</dt>
+        <dd data-testid="email">
+          {{ me.email ?? t('noEmail') }}
+          @if (me.email) {
+            <span class="text-sm text-muted-foreground"
+              >({{ me.emailVerified ? t('verified') : t('notVerified') }})</span
+            >
+          }
+        </dd>
+        @if (me.operator) {
+          <dt class="text-muted-foreground">{{ t('role') }}</dt>
+          <dd>{{ t('operator') }}</dd>
         }
-      </dd>
-      @if (me.operator) {
-        <dt class="text-muted-foreground">{{ t('role') }}</dt>
-        <dd>{{ t('operator') }}</dd>
-      }
-    </dl>
+      </dl>
+      <div class="mt-6 border-t border-border pt-4">
+        <app-delete-account [email]="me.email ?? null" (deleted)="forget()" />
+      </div>
+    }
   }
 </section>

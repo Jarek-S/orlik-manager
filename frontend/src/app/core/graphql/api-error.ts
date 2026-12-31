@@ -16,7 +16,7 @@ export interface ApiErrorCode {
 
 /**
  * The code of a failed Apollo operation: the first GraphQL error's `extensions.code` (with
- * `extensions.parameters`), `UNAUTHENTICATED` for HTTP 401 (token missing or expired), `NETWORK` when the API
+ * `extensions.parameters`), `UNAUTHENTICATED` for HTTP 401 (token missing or expired; `ACCOUNT_DELETED` when its body says so), `NETWORK` when the API
  * cannot be reached or answers with a server error page.
  */
 export function apiErrorCode(error: unknown): ApiErrorCode {
@@ -30,7 +30,12 @@ export function apiErrorCode(error: unknown): ApiErrorCode {
     };
   }
   if (ServerError.is(error)) {
-    return { code: error.statusCode === 401 ? 'UNAUTHENTICATED' : 'NETWORK', parameters: {} };
+    if (error.statusCode !== 401) {
+      return { code: 'NETWORK', parameters: {} };
+    }
+    // The one 401 with a code of its own: signing in again does not help
+    const deleted = error.bodyText.includes('"ACCOUNT_DELETED"');
+    return { code: deleted ? 'ACCOUNT_DELETED' : 'UNAUTHENTICATED', parameters: {} };
   }
   return { code: 'NETWORK', parameters: {} };
 }

@@ -305,7 +305,23 @@
     "verified": "bestätigt",
     "notVerified": "nicht bestätigt",
     "role": "Rolle",
-    "operator": "Plattformbetreiber"
+    "operator": "Plattformbetreiber",
+    "delete": {
+      "action": "Konto löschen",
+      "question": "Konto endgültig löschen? Du verlierst sofort den Zugriff auf deine Gruppen, und deine Profile kommen dort zu den „Ehemaligen Spielern“. Das lässt sich nicht rückgängig machen.",
+      "removeNames": "Auch meinen Namen aus den Gruppen entfernen",
+      "removeNamesHint": "Das gilt für Gruppen, denen du jetzt angehörst. Bei früher verlassenen Gruppen wende dich an deren Inhaber.",
+      "typeEmail": "Gib zur Bestätigung deine E-Mail-Adresse ein: {{email}}",
+      "confirm": "Konto endgültig löschen",
+      "cancel": "Nein",
+      "ownerFirst": "Bevor du dein Konto löschst, übergib oder lösche die Gruppen, deren Inhaber du bist – auch geschlossene:",
+      "close": "Schließen"
+    },
+    "deleted": {
+      "title": "Konto gelöscht",
+      "text": "Dein Konto wurde gelöscht. Wenn du zurückkommen möchtest, kannst du ein neues erstellen, auch mit derselben E-Mail-Adresse.",
+      "home": "Startseite"
+    }
   },
   "lang": {
     "label": "Sprache",

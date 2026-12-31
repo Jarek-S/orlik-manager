@@ -36,8 +36,21 @@ export class Session {
     });
   }
 
-  /** Signs out in Keycloak too (revokes the refresh token) and comes back to the start page. */
+  /**
+   * Signs out in Keycloak too (revokes the refresh token) and comes back to the start page. When Keycloak refuses,
+   * e.g. because the account was deleted on another device, at least here.
+   */
   signOut(): void {
-    this.oidc.logoffAndRevokeTokens().subscribe();
+    this.oidc.logoffAndRevokeTokens().subscribe({
+      error: () => {
+        this.forget();
+        void this.router.navigateByUrl('/');
+      },
+    });
+  }
+
+  /** Signs out only in this app: after deleting the account Keycloak has no session left to end. */
+  forget(): void {
+    this.oidc.logoffLocal();
   }
 }

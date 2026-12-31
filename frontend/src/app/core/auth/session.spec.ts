@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
-import { of } from 'rxjs';
+import { type Observable, of, throwError } from 'rxjs';
 import { Session } from './session';
 
 describe('Session', () => {
@@ -15,10 +15,11 @@ describe('Session', () => {
     authenticated: signal({ isAuthenticated: true, allConfigsAuthenticated: [] }),
     userData,
     authorize: vi.fn(),
-    logoffAndRevokeTokens: vi.fn(() => of(null)),
+    logoffAndRevokeTokens: vi.fn((): Observable<unknown> => of(null)),
+    logoffLocal: vi.fn(),
   };
 
-  const router = { url: '/' };
+  const router = { url: '/', navigateByUrl: vi.fn() };
 
   beforeEach(() => {
     localStorage.clear();
@@ -65,5 +66,15 @@ describe('Session', () => {
     TestBed.inject(Session).signOut();
 
     expect(oidc.logoffAndRevokeTokens).toHaveBeenCalled();
+    expect(oidc.logoffLocal).not.toHaveBeenCalled();
+  });
+
+  it('signs out at least here when Keycloak refuses', () => {
+    oidc.logoffAndRevokeTokens.mockReturnValueOnce(throwError(() => new Error('revoke failed')));
+
+    TestBed.inject(Session).signOut();
+
+    expect(oidc.logoffLocal).toHaveBeenCalled();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
   });
 });
