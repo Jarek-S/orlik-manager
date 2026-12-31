@@ -7,8 +7,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.net.orlik.account.AccountDeleted;
+import pl.net.orlik.account.Accounts;
 import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
@@ -28,20 +31,23 @@ public class Groups {
     private final GroupRepository groups;
     private final PlayerRepository players;
     private final GroupAccess access;
+    private final Accounts accounts;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    Groups(GroupRepository groups, PlayerRepository players, GroupAccess access, ApplicationEventPublisher events,
-           Clock clock) {
+    Groups(GroupRepository groups, PlayerRepository players, GroupAccess access, Accounts accounts,
+           ApplicationEventPublisher events, Clock clock) {
         this.groups = groups;
         this.players = players;
         this.access = access;
+        this.accounts = accounts;
         this.events = events;
         this.clock = clock;
     }
 
     /** Anyone signed in may create a group; they become its owner and first player. */
     public GroupView create(String name, String ownerName, CurrentAccount account) {
+        accounts.requireActive(account);
         Instant now = Instant.now(clock);
         Group group = groups.save(new Group(name, account.id(), now));
         players.save(Player.owner(group, account.id(), ownerName, now));
@@ -126,6 +132,25 @@ public class Groups {
             throw new DomainException(GroupErrorCode.OWNER_CANNOT_LEAVE);
         }
         player.leave(account.id(), Instant.now(clock));
+    }
+
+    /**
+     * Somebody deletes their account: they leave every group, also a closed one, or have their profiles deleted. With
+     * matches, a profile that has any history will stay, without the name and the number. In the deleting
+     * transaction: the owner of a group cannot do it, and then nothing changes.
+     */
+    @EventListener
+    void on(AccountDeleted deleted) {
+        List<Player> own = players.findAllOwnLocked(deleted.accountId());
+        if (own.stream().anyMatch(player -> player.getRole() == GroupRole.OWNER)) {
+            throw new DomainException(GroupErrorCode.OWNS_GROUP);
+        }
+        if (deleted.removeNames()) {
+            players.deleteAll(own);
+        } else {
+            Instant now = Instant.now(clock);
+            own.forEach(player -> player.leave(deleted.accountId(), now));
+        }
     }
 
     /** The owner makes a member an admin, or an ordinary player again; not themselves. */

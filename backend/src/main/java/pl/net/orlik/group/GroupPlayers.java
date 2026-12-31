@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import pl.net.orlik.account.Accounts;
 import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
@@ -23,11 +24,13 @@ public class GroupPlayers {
 
     private final PlayerRepository players;
     private final GroupAccess access;
+    private final Accounts accounts;
     private final Clock clock;
 
-    GroupPlayers(PlayerRepository players, GroupAccess access, Clock clock) {
+    GroupPlayers(PlayerRepository players, GroupAccess access, Accounts accounts, Clock clock) {
         this.players = players;
         this.access = access;
+        this.accounts = accounts;
         this.clock = clock;
     }
 
@@ -79,6 +82,7 @@ public class GroupPlayers {
         Player player = findLocked(playerId);
         UUID groupId = player.getGroup().getId();
         access.requireOpen(groupId);
+        accounts.requireActive(account);
         if (isMember(groupId, account.id())) {
             throw new DomainException(GroupErrorCode.ALREADY_IN_GROUP);
         }

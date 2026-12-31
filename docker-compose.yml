@@ -43,6 +43,8 @@ services:
       KC_HTTP_PORT: 8080
       # Placeholders in the realm file
       ORLIK_WEB_URL: ${ORLIK_WEB_URL:-http://localhost:4200}
+      # No default: this client manages users, so its secret must not be a value from the repository
+      ORLIK_BACKEND_CLIENT_SECRET: ${ORLIK_BACKEND_CLIENT_SECRET:?set it in .env, see .env.example}
       GOOGLE_LOGIN_ENABLED: ${GOOGLE_LOGIN_ENABLED:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-configured}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-configured}

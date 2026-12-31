@@ -40,8 +40,13 @@ class Account {
     @Column(name = "last_login_at", nullable = false)
     private Instant lastLoginAt;
 
+    /** Set: the person deleted the account; the row stays, without their data, for what refers to it. */
     @Column(name = "deleted_at")
     private Instant deletedAt;
+
+    /** When the user of a deleted account was removed from Keycloak; {@code null}: still to be done. */
+    @Column(name = "identity_removed_at")
+    private Instant identityRemovedAt;
 
     protected Account() {
     }
@@ -61,6 +66,35 @@ class Account {
         if (identity.loginAt().isAfter(lastLoginAt)) {
             this.lastLoginAt = identity.loginAt();
         }
+    }
+
+    /** Whether {@link #refresh} would change anything. */
+    boolean isOutdated(TokenIdentity identity) {
+        return !Objects.equals(email, identity.email()) || emailVerified != identity.emailVerified()
+                || identity.loginAt().isAfter(lastLoginAt);
+    }
+
+    /**
+     * Forgets the person. {@code keycloak_sub} stays, so that a token issued earlier is recognised and does not
+     * create the account anew.
+     */
+    void delete(Instant now) {
+        this.email = null;
+        this.emailVerified = false;
+        this.platformRole = null;
+        this.deletedAt = now;
+    }
+
+    void identityRemoved(Instant now) {
+        this.identityRemovedAt = now;
+    }
+
+    boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    String getKeycloakSub() {
+        return keycloakSub;
     }
 
     void grantOperator() {

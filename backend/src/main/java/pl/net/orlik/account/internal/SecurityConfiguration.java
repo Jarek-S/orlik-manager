@@ -44,7 +44,9 @@ class SecurityConfiguration {
                         // and the manifest of a list added to a home screen (QuickListManifestController)
                         .requestMatchers(HttpMethod.GET, "/m/*", "/m/*/manifest.webmanifest").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(accountConverter)))
+                .oauth2ResourceServer(server -> server
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(accountConverter))
+                        .authenticationEntryPoint(new ApiAuthenticationEntryPoint()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // No CSRF token: the only cookie (orlik_browser, quick list) is SameSite=Lax, /graphql accepts only
                 // application/json, and CORS refuses other origins — another site cannot send a request with it

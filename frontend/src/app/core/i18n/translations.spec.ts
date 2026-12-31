@@ -33,6 +33,8 @@ describe('translations', () => {
       'HUMAN_CHECK_FAILED',
       'TOO_MANY_REQUESTS',
       'INTERNAL_ERROR',
+      // account.AccountErrorCode
+      'ACCOUNT_DELETED',
       // match.MatchErrorCode
       'SIGNUPS_CLOSED',
       'MATCH_STARTED',
@@ -50,6 +52,7 @@ describe('translations', () => {
       'GROUP_FULL',
       'PLAYER_HAS_ACCOUNT',
       'OWNER_CANNOT_LEAVE',
+      'OWNS_GROUP',
       'PLAYER_WITHOUT_ACCOUNT',
       'NOT_AN_ADMIN',
       'GROUP_CLOSED',

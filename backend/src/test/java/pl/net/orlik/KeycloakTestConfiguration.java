@@ -19,6 +19,7 @@ import org.testcontainers.utility.MountableFile;
 public class KeycloakTestConfiguration {
 
     public static final String WEB_URL = "http://localhost:4200";
+    private static final String BACKEND_SECRET = "backend-test-secret";
     private static final Path IMPORT = Path.of("../docker/keycloak/import");
     /** The look of the sign-in pages (the realm's {@code loginTheme}); its templates are ours to break. */
     private static final Path THEME = Path.of("../docker/keycloak/themes/orlik");
@@ -39,6 +40,7 @@ public class KeycloakTestConfiguration {
                 .withNetwork(keycloakNetwork)
                 // Placeholders in the realm file (docker-compose.yml passes them the same way)
                 .withEnv("ORLIK_WEB_URL", WEB_URL)
+                .withEnv("ORLIK_BACKEND_CLIENT_SECRET", BACKEND_SECRET)
                 .withEnv("SMTP_HOST", Mailpit.NETWORK_ALIAS)
                 .withEnv("SMTP_PORT", String.valueOf(Mailpit.SMTP_PORT));
         // Files in /opt/keycloak/data/import are imported on start (the container always runs --import-realm)
@@ -55,8 +57,11 @@ public class KeycloakTestConfiguration {
 
     @Bean
     DynamicPropertyRegistrar keycloakIssuer(KeycloakContainer keycloak) {
-        return registry -> registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri",
-                () -> realmUrl(keycloak));
+        return registry -> {
+            registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> realmUrl(keycloak));
+            registry.add("orlik.keycloak.url", keycloak::getAuthServerUrl);
+            registry.add("orlik.keycloak.client-secret", () -> BACKEND_SECRET);
+        };
     }
 
     public static String realmUrl(KeycloakContainer keycloak) {

@@ -78,6 +78,42 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "orlik-backend",
+      "name": "Orlik Manager (backend: deletes the users of deleted accounts)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${ORLIK_BACKEND_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["basic", "roles", "kc-admin-api"],
+      "optionalClientScopes": []
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "orlik-backend",
+        "roles": ["manage-users"]
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "service-account-orlik-backend",
+      "enabled": true,
+      "serviceAccountClientId": "orlik-backend",
+      "clientRoles": {
+        "realm-management": ["manage-users"]
+      }
     }
   ],
   "identityProviders": [

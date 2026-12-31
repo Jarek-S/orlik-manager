@@ -13,6 +13,8 @@ public enum GroupErrorCode implements ErrorCode {
     ALREADY_IN_GROUP(ErrorCategory.CONFLICT),
     /** A group always has an owner: they hand it over first. */
     OWNER_CANNOT_LEAVE(ErrorCategory.CONFLICT),
+    /** Deleting an account: its owner hands over or deletes every group first, also a closed one. */
+    OWNS_GROUP(ErrorCategory.CONFLICT),
     /** Only somebody who can sign in may run the group. */
     PLAYER_WITHOUT_ACCOUNT(ErrorCategory.CONFLICT),
     /** The group is handed over only to one of its admins. */

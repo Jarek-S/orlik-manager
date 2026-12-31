@@ -55,6 +55,13 @@ server:
 orlik:
   # The address people open (frontend): links and images in link previews (.env: ORLIK_WEB_URL)
   public-url: ${ORLIK_WEB_URL:http://localhost:4200}
+  # The backend's own client in Keycloak, which deletes the user of a deleted account. No default secret (.env:
+  # ORLIK_BACKEND_CLIENT_SECRET): without one the user waits in Keycloak and the job reports it
+  keycloak:
+    url: ${ORLIK_KEYCLOAK_URL:http://localhost:${KEYCLOAK_PORT:8080}}
+    realm: orlik
+    client-id: orlik-backend
+    client-secret: ${ORLIK_BACKEND_CLIENT_SECRET:}
   graphql:
     # Checked before a query runs; raise when real queries of the frontend or the notebook need more
     max-depth: 10

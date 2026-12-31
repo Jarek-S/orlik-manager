@@ -61,6 +61,11 @@ public final class Mailpit implements AutoCloseable {
         throw new IllegalStateException("No e-mail to " + recipient + " within " + WAIT);
     }
 
+    /** Deletes every e-mail, for a test that awaits a second one to the same address. */
+    public void clear() {
+        send(HttpRequest.newBuilder(uri("/api/v1/messages")).DELETE().build());
+    }
+
     private String newestText(String recipient) {
         Map<String, Object> found = get("/api/v1/search?query=" + encode("to:\"" + recipient + "\""));
         List<?> messages = (List<?>) found.get("messages");
@@ -72,14 +77,21 @@ public final class Mailpit implements AutoCloseable {
     }
 
     private Map<String, Object> get(String path) {
-        URI uri = URI.create("http://" + container.getHost() + ":" + container.getMappedPort(API_PORT) + path);
+        return JsonParserFactory.getJsonParser().parseMap(send(HttpRequest.newBuilder(uri(path)).build()));
+    }
+
+    private URI uri(String path) {
+        return URI.create("http://" + container.getHost() + ":" + container.getMappedPort(API_PORT) + path);
+    }
+
+    private String send(HttpRequest request) {
         try {
-            HttpResponse<String> response = http.send(HttpRequest.newBuilder(uri).build(),
-                    HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
-                throw new IllegalStateException("Mailpit " + path + ": " + response.statusCode() + " " + response.body());
+                throw new IllegalStateException("Mailpit " + request.uri().getPath() + ": " + response.statusCode()
+                        + " " + response.body());
             }
-            return JsonParserFactory.getJsonParser().parseMap(response.body());
+            return response.body();
         } catch (IOException e) {
             throw new IllegalStateException(e);
         } catch (InterruptedException e) {

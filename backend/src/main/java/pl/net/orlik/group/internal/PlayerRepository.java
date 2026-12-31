@@ -50,6 +50,11 @@ public interface PlayerRepository extends JpaRepository<Player, UUID> {
     @Query("select p from Player p where p.group.id = :groupId and p.accountId = :accountId")
     Optional<Player> findOwnLocked(UUID groupId, UUID accountId);
 
+    /** As {@link #findLocked}, for the account's profiles in all groups, also closed ones. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Player p where p.accountId = :accountId order by p.id")
+    List<Player> findAllOwnLocked(UUID accountId);
+
     /** Everybody in the group, also those who left. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Player p where p.group.id = :groupId order by p.id")

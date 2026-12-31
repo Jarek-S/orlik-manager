@@ -5,6 +5,15 @@ type Query {
     me: Account!
 }
 
+extend type Mutation {
+    """
+    The signed-in user deletes their account for good. OWNS_GROUP while they own any group, also a closed one: they
+    hand it over or delete it first. Their profiles become former players without an account; with removeNames the
+    profiles are deleted too. Afterwards every request with the user's tokens gets HTTP 401 with ACCOUNT_DELETED.
+    """
+    deleteAccount(removeNames: Boolean!): Boolean!
+}
+
 "A platform account: identity only — names and other personal data are in group profiles."
 type Account {
     id: UUID!
