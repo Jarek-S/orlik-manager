@@ -1,0 +1,30 @@
+fragment PitchFields on Pitch {
+  id
+  name
+  address
+  surface
+}
+
+query GroupPitches($groupId: UUID!) {
+  groupPitches(groupId: $groupId) {
+    ...PitchFields
+  }
+}
+
+mutation AddPitch($groupId: UUID!, $input: PitchInput!) {
+  addPitch(groupId: $groupId, input: $input) {
+    ...PitchFields
+  }
+}
+
+mutation UpdatePitch($pitchId: UUID!, $input: PitchInput!) {
+  updatePitch(pitchId: $pitchId, input: $input) {
+    ...PitchFields
+  }
+}
+
+mutation DeletePitch($pitchId: UUID!) {
+  deletePitch(pitchId: $pitchId) {
+    ...PitchFields
+  }
+}

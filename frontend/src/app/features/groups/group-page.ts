@@ -15,6 +15,7 @@ import {
 import { ApiError } from '../../shared/api-error/api-error';
 import { CloseGroup } from './close-group';
 import { FormerPlayers } from './former-players';
+import { GroupPitches } from './group-pitches';
 import { LeaveGroup } from './leave-group';
 import { type GroupPlayer, PlayerForm } from './player-form';
 import { expired, type Invitation, PlayerInvitation } from './player-invitation';
@@ -33,6 +34,7 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
     NgIcon,
     PlayerForm,
     FormerPlayers,
+    GroupPitches,
     LeaveGroup,
     CloseGroup,
     PlayerInvitation,
@@ -196,6 +198,7 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
                   </li>
                 }
               </ul>
+              <app-group-pitches [groupId]="group.id" [manages]="manages()" />
               @if (group.formerPlayers?.length) {
                 <app-former-players
                   [players]="group.formerPlayers!"

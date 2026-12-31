@@ -58,6 +58,8 @@ describe('translations', () => {
       'GROUP_CLOSED',
       'GROUP_NOT_CLOSED',
       'ALREADY_IN_GROUP',
+      // pitch.PitchErrorCode
+      'PITCH_LIMIT',
       // invitation.InvitationErrorCode
       'INVITATION_INVALID',
     ];

@@ -135,6 +135,34 @@
       "deleteQuestion": "Gruppe endgültig löschen? Die Profile aller Spieler, auch der ehemaligen, verschwinden. Das lässt sich nicht rückgängig machen.",
       "typeName": "Gib zur Bestätigung den Namen der Gruppe ein: {{name}}",
       "deleteConfirm": "Endgültig löschen"
+    },
+    "pitches": {
+      "title": "Plätze",
+      "loading": "Plätze werden geladen…",
+      "empty": "Die Gruppe hat noch keine gespeicherten Plätze.",
+      "emptyManager": "Füge den ersten Platz hinzu, auf dem ihr spielt – du wählst ihn später beim Spiel aus.",
+      "add": "Platz hinzufügen",
+      "editName": "Bearbeiten: {{name}}",
+      "name": "Name",
+      "namePlaceholder": "z. B. Platz an der Schule Nr. 5",
+      "nameRequired": "Gib einen Namen ein – mindestens einen Buchstaben.",
+      "address": "Adresse (optional)",
+      "addressLetter": "Die Adresse braucht mindestens einen Buchstaben.",
+      "surface": "Belag",
+      "surfaces": {
+        "ARTIFICIAL_GRASS": "Kunstrasen",
+        "GRASS": "Rasen",
+        "INDOOR": "Halle",
+        "SAND": "Sand",
+        "OTHER": "Anderer"
+      },
+      "submit": "Hinzufügen",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "delete": "Platz löschen",
+      "deleteQuestion": "Platz löschen: {{name}}? Das lässt sich nicht rückgängig machen.",
+      "deleteConfirm": "Ja, löschen",
+      "deleteCancel": "Nein"
     }
   },
   "quickList": {
@@ -399,6 +427,7 @@
     "NOT_AN_ADMIN": "Die Gruppe kann nur einem Admin übergeben werden. Gib dieser Person zuerst die Adminrolle.",
     "INVITATION_INVALID": "Diese Einladung ist ungültig oder wurde schon benutzt. Bitte um einen neuen Link.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
-    "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut."
+    "UNKNOWN": "Etwas ist schiefgelaufen. Versuche es erneut.",
+    "PITCH_LIMIT": "Die Gruppe kann höchstens {{max}} Plätze haben."
   }
 }

@@ -1,0 +1,40 @@
+# Module pitch: the places a group plays at, to choose from when a match is created. Everything here needs a signed-in user.
+
+extend type Query {
+    "The group's pitches in the order they were added, for whoever may see the group."
+    groupPitches(groupId: UUID!): [Pitch!]!
+}
+
+# For the owner and admins; GROUP_CLOSED in a closed group. Each change returns all pitches of the group.
+extend type Mutation {
+    "PITCH_LIMIT when the group has as many pitches as it may."
+    addPitch(groupId: UUID!, input: PitchInput!): [Pitch!]!
+    "Replaces all values."
+    updatePitch(pitchId: UUID!, input: PitchInput!): [Pitch!]!
+    "Deletes the pitch for good."
+    deletePitch(pitchId: UUID!): [Pitch!]!
+}
+
+input PitchInput {
+    "Up to 60 characters."
+    name: String!
+    "Up to 120 characters; null or empty: none."
+    address: String
+    surface: PitchSurface!
+}
+
+type Pitch {
+    id: UUID!
+    name: String!
+    address: String
+    surface: PitchSurface!
+}
+
+enum PitchSurface {
+    GRASS
+    ARTIFICIAL_GRASS
+    "A sports hall."
+    INDOOR
+    SAND
+    OTHER
+}

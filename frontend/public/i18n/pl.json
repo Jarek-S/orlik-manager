@@ -135,6 +135,34 @@
       "deleteQuestion": "Usunąć grupę na stałe? Znikną profile wszystkich zawodników, także byłych. Tego nie da się cofnąć.",
       "typeName": "Aby potwierdzić, wpisz nazwę grupy: {{name}}",
       "deleteConfirm": "Usuń na stałe"
+    },
+    "pitches": {
+      "title": "Boiska",
+      "loading": "Wczytywanie boisk…",
+      "empty": "Grupa nie ma jeszcze zapisanych boisk.",
+      "emptyManager": "Dodaj pierwsze boisko, na którym gracie — wybierzesz je potem przy meczu.",
+      "add": "Dodaj boisko",
+      "editName": "Edytuj: {{name}}",
+      "name": "Nazwa",
+      "namePlaceholder": "np. Orlik przy szkole nr 5",
+      "nameRequired": "Wpisz nazwę — co najmniej jedną literę.",
+      "address": "Adres (opcjonalnie)",
+      "addressLetter": "Adres musi mieć co najmniej jedną literę.",
+      "surface": "Nawierzchnia",
+      "surfaces": {
+        "ARTIFICIAL_GRASS": "Sztuczna trawa",
+        "GRASS": "Trawa",
+        "INDOOR": "Hala",
+        "SAND": "Piasek",
+        "OTHER": "Inna"
+      },
+      "submit": "Dodaj",
+      "save": "Zapisz",
+      "cancel": "Anuluj",
+      "delete": "Usuń boisko",
+      "deleteQuestion": "Usunąć boisko: {{name}}? Tego nie da się cofnąć.",
+      "deleteConfirm": "Tak, usuń",
+      "deleteCancel": "Nie"
     }
   },
   "quickList": {
@@ -399,6 +427,7 @@
     "NOT_AN_ADMIN": "Grupę można przekazać tylko adminowi. Najpierw nadaj tej osobie rolę admina.",
     "INVITATION_INVALID": "To zaproszenie jest nieważne albo zostało już użyte. Poproś o nowy link.",
     "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
-    "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie."
+    "UNKNOWN": "Coś poszło nie tak. Spróbuj ponownie.",
+    "PITCH_LIMIT": "Grupa może mieć najwyżej {{max}} boisk."
   }
 }

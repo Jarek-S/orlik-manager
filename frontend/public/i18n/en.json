@@ -135,6 +135,34 @@
       "deleteQuestion": "Delete the group for good? The profiles of all its players, also former ones, will be gone. This cannot be undone.",
       "typeName": "To confirm, type the name of the group: {{name}}",
       "deleteConfirm": "Delete for good"
+    },
+    "pitches": {
+      "title": "Pitches",
+      "loading": "Loading pitches…",
+      "empty": "The group has no saved pitches yet.",
+      "emptyManager": "Add the first pitch you play on — you will pick it later for a match.",
+      "add": "Add a pitch",
+      "editName": "Edit: {{name}}",
+      "name": "Name",
+      "namePlaceholder": "e.g. School no. 5 pitch",
+      "nameRequired": "Enter a name — at least one letter.",
+      "address": "Address (optional)",
+      "addressLetter": "The address needs at least one letter.",
+      "surface": "Surface",
+      "surfaces": {
+        "ARTIFICIAL_GRASS": "Artificial grass",
+        "GRASS": "Grass",
+        "INDOOR": "Sports hall",
+        "SAND": "Sand",
+        "OTHER": "Other"
+      },
+      "submit": "Add",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete the pitch",
+      "deleteQuestion": "Delete the pitch: {{name}}? This cannot be undone.",
+      "deleteConfirm": "Yes, delete",
+      "deleteCancel": "No"
     }
   },
   "quickList": {
@@ -399,6 +427,7 @@
     "NOT_AN_ADMIN": "The group can be handed over only to an admin. Give this person the admin role first.",
     "INVITATION_INVALID": "This invitation is not valid or has already been used. Ask for a new link.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",
-    "UNKNOWN": "Something went wrong. Try again."
+    "UNKNOWN": "Something went wrong. Try again.",
+    "PITCH_LIMIT": "The group can have at most {{max}} pitches."
   }
 }

@@ -45,6 +45,23 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await page.reload();
   await expect(players).toHaveText([/Ania/, /7\s*Wojtas\s*bez konta/]);
 
+  // Pitches to choose from for matches
+  const pitches = page.getByTestId('pitches');
+  await pitches.getByText('Boiska').click();
+  await pitches.getByRole('button', { name: 'Dodaj boisko' }).click();
+  await pitches.getByLabel('Nazwa').fill('Orlik Północ');
+  await pitches.getByLabel('Adres').fill('ul. Sportowa 1');
+  await pitches.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(pitches.getByRole('listitem')).toHaveText(
+    /Orlik Północ\s*Sztuczna trawa · ul\. Sportowa 1/,
+  );
+  await pitches.getByRole('button', { name: 'Edytuj: Orlik Północ' }).click();
+  await pitches.getByLabel('Nawierzchnia').selectOption('Piasek');
+  await pitches.getByRole('button', { name: 'Zapisz' }).click();
+  await page.reload();
+  await pitches.getByText('Boiska').click();
+  await expect(pitches.getByRole('listitem')).toHaveText(/Orlik Północ\s*Piasek/);
+
   await page.getByRole('link', { name: 'Twoje grupy' }).click();
   await expect(
     page.getByRole('region', { name: 'Twoje grupy' }).getByRole('link', { name }),
