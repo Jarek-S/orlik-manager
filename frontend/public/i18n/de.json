@@ -83,7 +83,18 @@
       "revokeAdminConfirm": "Ja, entziehen",
       "handOver": "Gruppe übergeben",
       "handOverQuestion": "Gruppe übergeben: {{name}}? Diese Person wird Inhaber und du wirst Admin. Nur der neue Inhaber kann das rückgängig machen.",
-      "handOverConfirm": "Ja, übergeben"
+      "handOverConfirm": "Ja, übergeben",
+      "birthYear": "Geburtsjahr",
+      "heightCm": "Größe (cm)",
+      "weightKg": "Gewicht (kg)",
+      "birthYearRange": "Geburtsjahr: von {{min}} bis {{max}}.",
+      "heightCmRange": "Größe: von {{min}} bis {{max}} cm.",
+      "weightKgRange": "Gewicht: von {{min}} bis {{max}} kg.",
+      "detailsWho": "Wer sieht Geburtsjahr, Größe und Gewicht?",
+      "detailsPrivate": "Nur ich, der Inhaber und die Admins",
+      "detailsGroup": "Die ganze Gruppe",
+      "detailsHidden": "Geburtsjahr, Größe und Gewicht sehen nur diese Person, der Inhaber und die Admins.",
+      "detailsSeenByGroup": "Geburtsjahr, Größe und Gewicht sieht die ganze Gruppe – so hat es diese Person gewählt."
     },
     "invitation": {
       "title": "Einladung: {{name}}",

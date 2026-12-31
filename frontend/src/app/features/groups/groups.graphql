@@ -19,6 +19,12 @@ fragment GroupFields on Group {
     role
     me
     hasAccount
+    details {
+      birthYear
+      heightCm
+      weightKg
+      shared
+    }
   }
   formerPlayers {
     id
@@ -45,8 +51,8 @@ mutation AddPlayer($groupId: UUID!, $input: PlayerInput!) {
   }
 }
 
-mutation UpdatePlayer($playerId: UUID!, $input: PlayerInput!) {
-  updatePlayer(playerId: $playerId, input: $input) {
+mutation UpdatePlayer($playerId: UUID!, $input: PlayerInput!, $shareDetails: Boolean) {
+  updatePlayer(playerId: $playerId, input: $input, shareDetails: $shareDetails) {
     ...GroupFields
   }
 }

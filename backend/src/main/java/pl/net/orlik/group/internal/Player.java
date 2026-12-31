@@ -47,6 +47,19 @@ public class Player {
     @Column(name = "shirt_number")
     private Integer shirtNumber;
 
+    @Column(name = "birth_year")
+    private Integer birthYear;
+
+    @Column(name = "height_cm")
+    private Integer heightCm;
+
+    @Column(name = "weight_kg")
+    private Integer weightKg;
+
+    /** The whole group sees the {@link PlayerDetails}; only the person decides, so never without an account. */
+    @Column(name = "details_shared", nullable = false)
+    private boolean detailsShared;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     private GroupRole role;
@@ -114,6 +127,21 @@ public class Player {
         this.updatedBy = changedBy;
     }
 
+    void changeDetails(PlayerDetails details, UUID changedBy, Instant now) {
+        this.birthYear = details.birthYear();
+        this.heightCm = details.heightCm();
+        this.weightKg = details.weightKg();
+        this.updatedAt = now;
+        this.updatedBy = changedBy;
+    }
+
+    /** The person's own choice who sees their details: the whole group, or only they and those who run it. */
+    void shareDetails(boolean shared, Instant now) {
+        this.detailsShared = shared;
+        this.updatedAt = now;
+        this.updatedBy = accountId;
+    }
+
     /** Somebody invited makes the profile their own. */
     public void claim(UUID accountId, String displayName, Instant now) {
         this.accountId = accountId;
@@ -122,9 +150,13 @@ public class Player {
         this.updatedBy = accountId;
     }
 
-    /** Back to a player without an account; whoever had it loses access to the group and any role in it. */
+    /**
+     * Back to a player without an account; whoever had it loses access to the group and any role in it.
+     * Their consent to show the details to the whole group ends too.
+     */
     void detachAccount(UUID changedBy, Instant now) {
         this.accountId = null;
+        this.detailsShared = false;
         this.role = GroupRole.PLAYER;
         this.updatedAt = now;
         this.updatedBy = changedBy;
@@ -166,6 +198,14 @@ public class Player {
 
     Integer getShirtNumber() {
         return shirtNumber;
+    }
+
+    PlayerDetails getDetails() {
+        return new PlayerDetails(birthYear, heightCm, weightKg);
+    }
+
+    boolean isDetailsShared() {
+        return detailsShared;
     }
 
     GroupRole getRole() {

@@ -128,6 +128,7 @@ for (const viewport of [
           role: id ? 'PLAYER' : 'OWNER',
           me: !id,
           hasAccount: !id,
+          details: null,
         }));
         const group = {
           __typename: 'Group',

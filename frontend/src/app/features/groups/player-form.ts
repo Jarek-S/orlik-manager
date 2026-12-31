@@ -31,6 +31,12 @@ import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/u
 /** The API's limits (`GroupController.PlayerInput`). */
 const MAX_NAME = 40;
 const MAX_NUMBER = 99;
+/** As `GroupController.PlayerDetailsInput`; nobody is born in the future. */
+const LIMITS = {
+  birthYear: { min: 1900, max: new Date().getFullYear() },
+  heightCm: { min: 100, max: 250 },
+  weightKg: { min: 20, max: 250 },
+};
 
 /**
  * What is done to a player only after a question: `remove` takes them out of the group, `detach` only their account
@@ -43,7 +49,8 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
 /**
  * For whoever runs the group: adds a player without an account, or changes ({@link player}) anybody's name and shirt
  * number, removes a player and detaches the account of somebody who joined by mistake. The owner also decides here who
- * is an admin and hands the group over. An ordinary player only changes the name and number in their own profile.
+ * is an admin and hands the group over. An ordinary player only changes their own profile. Birth year, height and
+ * weight are optional; only the person decides whether the whole group sees them.
  * A repeated name or number is only pointed out. Every change gives the whole group back through {@link changed}.
  * After adding, the form is empty again and ready for the next player.
  */
@@ -106,6 +113,84 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
           </p>
         }
       </div>
+      @if (player(); as player) {
+        <div class="grid grid-cols-3 gap-3">
+          <div class="flex min-w-0 flex-col justify-end gap-1">
+            <label class="text-sm" [for]="id('birthYear')">{{ t('birthYear') }}</label>
+            <input
+              class="form-input"
+              type="number"
+              inputmode="numeric"
+              formControlName="birthYear"
+              [id]="id('birthYear')"
+              [min]="limits.birthYear.min"
+              [max]="limits.birthYear.max"
+              [attr.aria-invalid]="invalid('birthYear')"
+              [attr.aria-describedby]="id('details-notes')"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col justify-end gap-1">
+            <label class="text-sm" [for]="id('heightCm')">{{ t('heightCm') }}</label>
+            <input
+              class="form-input"
+              type="number"
+              inputmode="numeric"
+              formControlName="heightCm"
+              [id]="id('heightCm')"
+              [min]="limits.heightCm.min"
+              [max]="limits.heightCm.max"
+              [attr.aria-invalid]="invalid('heightCm')"
+              [attr.aria-describedby]="id('details-notes')"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col justify-end gap-1">
+            <label class="text-sm" [for]="id('weightKg')">{{ t('weightKg') }}</label>
+            <input
+              class="form-input"
+              type="number"
+              inputmode="numeric"
+              formControlName="weightKg"
+              [id]="id('weightKg')"
+              [min]="limits.weightKg.min"
+              [max]="limits.weightKg.max"
+              [attr.aria-invalid]="invalid('weightKg')"
+              [attr.aria-describedby]="id('details-notes')"
+            />
+          </div>
+        </div>
+        <div class="flex flex-col gap-1 text-sm" [id]="id('details-notes')" aria-live="polite">
+          @if (invalid('birthYear')) {
+            <p class="text-destructive">{{ t('birthYearRange', limits.birthYear) }}</p>
+          }
+          @if (invalid('heightCm')) {
+            <p class="text-destructive">{{ t('heightCmRange', limits.heightCm) }}</p>
+          }
+          @if (invalid('weightKg')) {
+            <p class="text-destructive">{{ t('weightKgRange', limits.weightKg) }}</p>
+          }
+          @if (!player.me) {
+            <p class="text-muted-foreground">
+              {{ t(player.details?.shared ? 'detailsSeenByGroup' : 'detailsHidden') }}
+            </p>
+          }
+        </div>
+        @if (player.me) {
+          <fieldset class="flex flex-col gap-2 text-sm">
+            <legend class="mb-1">{{ t('detailsWho') }}</legend>
+            @for (shared of [false, true]; track shared) {
+              <label class="flex items-start gap-2">
+                <input
+                  type="radio"
+                  class="mt-0.5 size-4 shrink-0 accent-(--stadium-accent)"
+                  formControlName="shared"
+                  [value]="shared"
+                />
+                {{ t(shared ? 'detailsGroup' : 'detailsPrivate') }}
+              </label>
+            }
+          </fieldset>
+        }
+      }
       @if (error()) {
         <app-api-error [error]="error()" />
       }
@@ -197,6 +282,7 @@ export class PlayerForm implements OnInit {
 
   protected readonly maxName = MAX_NAME;
   protected readonly maxNumber = MAX_NUMBER;
+  protected readonly limits = LIMITS;
   protected readonly form = new FormGroup({
     displayName: new FormControl('', {
       nonNullable: true,
@@ -212,6 +298,10 @@ export class PlayerForm implements OnInit {
       Validators.max(MAX_NUMBER),
       Validators.pattern(/^\d+$/),
     ]),
+    birthYear: optionalNumber(LIMITS.birthYear),
+    heightCm: optionalNumber(LIMITS.heightCm),
+    weightKg: optionalNumber(LIMITS.weightKg),
+    shared: new FormControl(false, { nonNullable: true }),
   });
   private readonly typed = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
@@ -262,6 +352,10 @@ export class PlayerForm implements OnInit {
       this.form.setValue({
         displayName: player.displayName,
         shirtNumber: player.shirtNumber ?? null,
+        birthYear: player.details?.birthYear ?? null,
+        heightCm: player.details?.heightCm ?? null,
+        weightKg: player.details?.weightKg ?? null,
+        shared: player.details?.shared ?? false,
       });
     }
   }
@@ -271,7 +365,7 @@ export class PlayerForm implements OnInit {
     if (this.form.invalid || this.busy()) {
       return;
     }
-    const { displayName, shirtNumber } = this.form.getRawValue();
+    const { displayName, shirtNumber, shared, ...details } = this.form.getRawValue();
     const values = { displayName: cleanText(displayName), shirtNumber };
     const player = this.player();
     if (player) {
@@ -280,7 +374,11 @@ export class PlayerForm implements OnInit {
           .mutate({
             mutation: UpdatePlayerDocument,
             fetchPolicy: 'no-cache',
-            variables: { playerId: player.id, input: values },
+            variables: {
+              playerId: player.id,
+              input: { ...values, details },
+              shareDetails: player.me ? shared : null,
+            },
           })
           .pipe(map((result) => result.data?.updatePlayer)),
         () => this.closed.emit(),
@@ -356,10 +454,18 @@ export class PlayerForm implements OnInit {
     return `player-${this.player()?.id ?? 'new'}-${field}`;
   }
 
-  protected invalid(name: 'displayName' | 'shirtNumber'): boolean {
+  protected invalid(name: keyof typeof this.form.controls): boolean {
     const control = this.form.controls[name];
     return control.touched && control.invalid;
   }
+}
+
+function optionalNumber({ min, max }: { min: number; max: number }): FormControl<number | null> {
+  return new FormControl<number | null>(null, [
+    Validators.min(min),
+    Validators.max(max),
+    Validators.pattern(/^\d+$/),
+  ]);
 }
 
 /** Names differing only in case or spaces are the same name to people. */

@@ -13,8 +13,11 @@ extend type Mutation {
     createGroup(input: CreateGroupInput!): Group!
     "The owner or an admin adds somebody without an account. GROUP_FULL when the group has no more places."
     addPlayer(groupId: UUID!, input: PlayerInput!): Group!
-    "Corrects a player's profile: one's own, or anybody's for the owner and admins. Replaces both values."
-    updatePlayer(playerId: UUID!, input: PlayerInput!): Group!
+    """
+    Corrects a player's profile: one's own, or anybody's for the owner and admins. Replaces the name and the number.
+    shareDetails: whether the whole group sees the details; only in one's own profile (ACCESS_DENIED), null: unchanged.
+    """
+    updatePlayer(playerId: UUID!, input: PlayerInput!, shareDetails: Boolean): Group!
     "Takes a player off the list. Somebody with an account loses access to the group and joins its former players; a player without an account is deleted for good. The owner removes admins and players, an admin only players; nobody the owner (ACCESS_DENIED)."
     removePlayer(playerId: UUID!): Group!
     "The owner makes a member an admin (true) or an ordinary player again (false). PLAYER_WITHOUT_ACCOUNT for somebody who cannot sign in."
@@ -42,6 +45,18 @@ input PlayerInput {
     displayName: String!
     "The usual shirt number, 1-99; may repeat. Null: none."
     shirtNumber: Int
+    "Null: unchanged (none for a new player); otherwise replaces all of them."
+    details: PlayerDetailsInput
+}
+
+"Each one optional; null: not given."
+input PlayerDetailsInput {
+    "From 1900 to the current year."
+    birthYear: Int
+    "100-250."
+    heightCm: Int
+    "20-250."
+    weightKg: Int
 }
 
 input CreateGroupInput {
@@ -90,4 +105,15 @@ type GroupPlayer {
     me: Boolean!
     "False: somebody without an account, whose profile the owner and admins run."
     hasAccount: Boolean!
+    "Null: the signed-in user may not see them. The person, the owner and admins always do, other members only if the person shares them."
+    details: PlayerDetails
+}
+
+"What a person is like; each value null when not given."
+type PlayerDetails {
+    birthYear: Int
+    heightCm: Int
+    weightKg: Int
+    "The whole group sees them; the person's own choice, false until they make it."
+    shared: Boolean!
 }

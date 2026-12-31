@@ -83,7 +83,18 @@
       "revokeAdminConfirm": "Tak, odbierz",
       "handOver": "Przekaż grupę",
       "handOverQuestion": "Przekazać grupę: {{name}}? Ta osoba zostanie właścicielem, a Ty adminem. Cofnąć to może tylko nowy właściciel.",
-      "handOverConfirm": "Tak, przekaż"
+      "handOverConfirm": "Tak, przekaż",
+      "birthYear": "Rok urodzenia",
+      "heightCm": "Wzrost (cm)",
+      "weightKg": "Waga (kg)",
+      "birthYearRange": "Rok urodzenia: od {{min}} do {{max}}.",
+      "heightCmRange": "Wzrost: od {{min}} do {{max}} cm.",
+      "weightKgRange": "Waga: od {{min}} do {{max}} kg.",
+      "detailsWho": "Kto widzi rok urodzenia, wzrost i wagę?",
+      "detailsPrivate": "Tylko ja, właściciel i admini",
+      "detailsGroup": "Cała grupa",
+      "detailsHidden": "Rok urodzenia, wzrost i wagę widzą tylko ta osoba, właściciel i admini.",
+      "detailsSeenByGroup": "Rok urodzenia, wzrost i wagę widzi cała grupa — tak wybrała ta osoba."
     },
     "invitation": {
       "title": "Zaproszenie: {{name}}",

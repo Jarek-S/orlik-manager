@@ -141,6 +141,9 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
                                 >({{ t('page.me') }})</span
                               >
                             }
+                            @if (details(player); as details) {
+                              <span class="block text-sm text-muted-foreground">{{ details }}</span>
+                            }
                           </p>
                           @if (manages() && !player.hasAccount) {
                             <p class="text-sm text-muted-foreground sm:shrink-0">
@@ -233,6 +236,17 @@ export class GroupPage {
   /** As `GroupAccess.requireProfileChange`: one's own profile, or anybody's for whoever runs the group. */
   protected mayEdit(player: GroupPlayer): boolean {
     return this.manages() || (player.me && !this.group.value()?.closedAt);
+  }
+
+  /** The given ones of the birth year, height and weight, e.g. "1985 · 180 cm"; empty if none or not for this user. */
+  protected details({ details }: GroupPlayer): string {
+    return [
+      details?.birthYear,
+      details?.heightCm && `${details.heightCm} cm`,
+      details?.weightKg && `${details.weightKg} kg`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   /** Links waiting to be used, for those who may invite. */

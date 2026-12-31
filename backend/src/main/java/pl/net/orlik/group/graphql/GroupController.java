@@ -24,6 +24,7 @@ import pl.net.orlik.common.PlatformTime;
 import pl.net.orlik.group.internal.FormerPlayerView;
 import pl.net.orlik.group.internal.GroupView;
 import pl.net.orlik.group.internal.Groups;
+import pl.net.orlik.group.internal.PlayerDetails;
 import pl.net.orlik.group.internal.PlayerView;
 
 /** {@code group.graphqls}: groups of the signed-in user. */
@@ -43,7 +44,19 @@ class GroupController {
 
     record PlayerInput(
             @NotBlank @Size(max = 40) @AllowedText(NAME) String displayName,
-            @Min(1) @Max(99) Integer shirtNumber) {
+            @Min(1) @Max(99) Integer shirtNumber,
+            @Valid PlayerDetailsInput details) {
+    }
+
+    /** A birth year in the future is refused by {@link Groups}. */
+    record PlayerDetailsInput(
+            @Min(1900) @Max(2100) Integer birthYear,
+            @Min(100) @Max(250) Integer heightCm,
+            @Min(20) @Max(250) Integer weightKg) {
+
+        static PlayerDetails toDetails(PlayerDetailsInput input) {
+            return input == null ? null : new PlayerDetails(input.birthYear, input.heightCm, input.weightKg);
+        }
     }
 
     @QueryMapping
@@ -64,13 +77,15 @@ class GroupController {
     @MutationMapping
     GroupView addPlayer(@Argument UUID groupId, @Argument @Valid PlayerInput input,
                         @AuthenticationPrincipal CurrentAccount account) {
-        return groups.addPlayer(groupId, input.displayName(), input.shirtNumber(), account);
+        return groups.addPlayer(groupId, input.displayName(), input.shirtNumber(),
+                PlayerDetailsInput.toDetails(input.details()), account);
     }
 
     @MutationMapping
-    GroupView updatePlayer(@Argument UUID playerId, @Argument @Valid PlayerInput input,
+    GroupView updatePlayer(@Argument UUID playerId, @Argument @Valid PlayerInput input, @Argument Boolean shareDetails,
                            @AuthenticationPrincipal CurrentAccount account) {
-        return groups.updatePlayer(playerId, input.displayName(), input.shirtNumber(), account);
+        return groups.updatePlayer(playerId, input.displayName(), input.shirtNumber(),
+                PlayerDetailsInput.toDetails(input.details()), shareDetails, account);
     }
 
     @MutationMapping

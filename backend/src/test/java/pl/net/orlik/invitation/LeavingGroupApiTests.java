@@ -170,9 +170,10 @@ class LeavingGroupApiTests {
         UUID former = former(owner, group, "former-full-gone");
         jdbc.sql("""
                 INSERT INTO player (id, group_id, display_name, role, joined_at, status,
-                                    created_at, created_by, updated_at, updated_by, version)
+                                    created_at, created_by, updated_at, updated_by, version,
+                                    details_shared)
                 SELECT gen_random_uuid(), id, 'Gracz', 'PLAYER', now(), 'ACTIVE',
-                       now(), created_by, now(), created_by, 0
+                       now(), created_by, now(), created_by, 0, FALSE
                 FROM player_group, generate_series(1, 98) WHERE id = :group""").param("group", group).update();
 
         UUID last = addPlayer(owner, group, "Setny", null);

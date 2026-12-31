@@ -195,6 +195,7 @@ describe('groups', () => {
               role: 'OWNER',
               me: false,
               hasAccount: true,
+              details: null,
             },
             {
               id: 'p2',
@@ -203,6 +204,7 @@ describe('groups', () => {
               role: 'PLAYER',
               me: true,
               hasAccount: true,
+              details: { birthYear: 1985, heightCm: 180, weightKg: null, shared: false },
             },
           ],
           formerPlayers: null,
@@ -223,14 +225,14 @@ describe('groups', () => {
       const players = [...page.querySelectorAll('[data-testid="players"] li')].map((item) =>
         item.textContent?.replace(/\s+/g, ' ').trim(),
       );
-      expect(players).toEqual(['7 Ania właściciel', 'Jan (Ty)']);
+      expect(players).toEqual(['7 Ania właściciel', 'Jan (Ty)1985 · 180 cm']);
       const buttons = [...page.querySelectorAll('button')].map(
         (item) => item.getAttribute('aria-label') ?? item.textContent?.trim(),
       );
       expect(buttons).toEqual(['Opuść grupę', 'Edytuj: Jan']);
     });
 
-    it('lets a member change only the name and number in their own profile', async () => {
+    it('lets a member change only their own profile and choose who sees the details', async () => {
       const { page, settle } = create(GroupPage, { id: GROUP_ID });
       apollo.expectOne(GroupDocument).flushData(group());
       await settle();
@@ -244,11 +246,30 @@ describe('groups', () => {
       const number = page.querySelector<HTMLInputElement>('[formcontrolname="shirtNumber"]')!;
       number.value = '10';
       number.dispatchEvent(new Event('input'));
-      page.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      const weight = page.querySelector<HTMLInputElement>('[formcontrolname="weightKg"]')!;
+      weight.value = '8';
+      weight.dispatchEvent(new Event('input'));
+      const [onlyMe, wholeGroup] = page.querySelectorAll<HTMLInputElement>('[type="radio"]');
+      expect(onlyMe.checked).toBe(true);
+      wholeGroup.click();
+      const submit = page.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      submit.click();
+      await settle();
+      apollo.expectNone(UpdatePlayerDocument);
+      expect(page.querySelector('form')?.textContent).toContain('Waga: od 20 do 250 kg.');
+
+      weight.value = '82';
+      weight.dispatchEvent(new Event('input'));
+      submit.click();
       const operation = apollo.expectOne(UpdatePlayerDocument);
       expect(operation.operation.variables).toEqual({
         playerId: 'p2',
-        input: { displayName: 'Jan', shirtNumber: 10 },
+        input: {
+          displayName: 'Jan',
+          shirtNumber: 10,
+          details: { birthYear: 1985, heightCm: 180, weightKg: 82 },
+        },
+        shareDetails: true,
       });
       const [owner, jan] = group().group.players;
       operation.flushData({
@@ -313,6 +334,7 @@ describe('groups', () => {
         role: 'PLAYER' as const,
         me: false,
         hasAccount: false,
+        details: { birthYear: null, heightCm: null, weightKg: null, shared: false },
       };
       const players = [...group().group.players, managed];
 
@@ -410,7 +432,12 @@ describe('groups', () => {
         const operation = apollo.expectOne(UpdatePlayerDocument);
         expect(operation.operation.variables).toEqual({
           playerId: 'p3',
-          input: { displayName: 'Wojtas', shirtNumber: null },
+          input: {
+            displayName: 'Wojtas',
+            shirtNumber: null,
+            details: { birthYear: null, heightCm: null, weightKg: null },
+          },
+          shareDetails: null,
         });
         const changed = { ...managed, displayName: 'Wojtas', shirtNumber: null };
         operation.flushData({
@@ -491,7 +518,7 @@ describe('groups', () => {
         });
         await settle();
 
-        expect(names(page)[1]).toBe('Jan bez konta Zaproś');
+        expect(names(page)[1]).toBe('Jan 1985 · 180 cm bez konta Zaproś');
         expect(page.querySelector('app-former-players')).toBeNull();
       });
 
@@ -545,7 +572,7 @@ describe('groups', () => {
         });
         await settle();
 
-        expect(names(page)[1]).toBe('Jan bez konta Zaproś');
+        expect(names(page)[1]).toBe('Jan 1985 · 180 cm bez konta Zaproś');
       });
 
       it('lets the owner make a member an admin and then hand the group over', async () => {
@@ -562,7 +589,7 @@ describe('groups', () => {
           setAdmin: group({ myRole: 'OWNER', players: [players[0], admin, managed] }).group,
         });
         await settle();
-        expect(names(page)[1]).toBe('Jan admin');
+        expect(names(page)[1]).toBe('Jan 1985 · 180 cmadmin');
 
         click(page, 'Edytuj: Jan');
         await settle();
@@ -581,7 +608,7 @@ describe('groups', () => {
         });
         await settle();
 
-        expect(names(page)[1]).toBe('Jan właściciel');
+        expect(names(page)[1]).toBe('Jan 1985 · 180 cmwłaściciel');
         expect(page.querySelector('app-leave-group')).not.toBeNull();
       });
 

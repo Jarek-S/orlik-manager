@@ -57,6 +57,15 @@ public class GroupAccess {
     }
 
     /**
+     * Whether somebody with the role {@code viewer} (empty: not a member) sees the birth year, height and weight in a
+     * profile: always in their own ({@code own}) and when they run the group, other members only if the person shares
+     * them; a platform operator never does.
+     */
+    public boolean seesDetails(Optional<GroupRole> viewer, boolean own, boolean shared) {
+        return own || viewer.isPresent() && (shared || viewer.get().managesGroup());
+    }
+
+    /**
      * Lets in whoever may correct a profile in an open group: the person whose it is ({@code own}) and those who run
      * the group; anyone else as in {@link #requireManage}.
      */

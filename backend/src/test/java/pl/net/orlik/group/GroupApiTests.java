@@ -3,6 +3,9 @@ package pl.net.orlik.group;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Clock;
+import java.time.Year;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -206,6 +209,64 @@ class GroupApiTests {
     }
 
     @Test
+    void detailsAreSeenByThePersonAndThoseWhoRunTheGroupUntilThePersonSharesThem() {
+        HttpGraphQlTester owner = as("group-details-owner");
+        UUID group = createdId(owner, "Dane zawodników");
+        HttpGraphQlTester member = as("group-details-member");
+        addPlayer(group, accountId(member), "Marek", "PLAYER");
+        HttpGraphQlTester other = as("group-details-other");
+        addPlayer(group, accountId(other), "Jan", "PLAYER");
+        HttpGraphQlTester admin = as("group-details-admin");
+        addPlayer(group, accountId(admin), "Ela", "ADMIN");
+        UUID player = playerIds(owner, group).get(1);
+
+        updateDetails(member, player, details(1985, 180, 82), null).path("updatePlayer.id").hasValue();
+        Map<String, Object> hidden = Map.of("birthYear", 1985, "heightCm", 180, "weightKg", 82, "shared", false);
+        for (HttpGraphQlTester allowed : List.of(member, owner, admin)) {
+            assertThat(detailsSeen(allowed, group, player)).isEqualTo(hidden);
+        }
+        assertThat(detailsSeen(other, group, player)).isNull();
+        assertThat(detailsSeen(as("operator-sub"), group, player)).isNull();
+
+        updateDetails(member, player, null, true).path("updatePlayer.id").hasValue();
+        assertThat(detailsSeen(other, group, player))
+                .isEqualTo(Map.of("birthYear", 1985, "heightCm", 180, "weightKg", 82, "shared", true));
+        assertThat(detailsSeen(as("operator-sub"), group, player)).isNull();
+
+        // An admin corrects the values, but who sees them is not theirs to decide
+        updateDetails(admin, player, details(1986, 180, 82), null).path("updatePlayer.id").hasValue();
+        expectCode(updateDetails(admin, player, null, false), "ACCESS_DENIED");
+        assertThat(detailsSeen(other, group, player)).containsEntry("birthYear", 1986).containsEntry("shared", true);
+
+        // The consent was the person's: without their account nobody else sees the details any more
+        owner.document("mutation($id: UUID!) { detachPlayerAccount(playerId: $id) { id } }").variable("id", player)
+                .execute().path("detachPlayerAccount.id").hasValue();
+        assertThat(detailsSeen(other, group, player)).isNull();
+        assertThat(detailsSeen(owner, group, player)).containsEntry("birthYear", 1986).containsEntry("shared", false);
+    }
+
+    @Test
+    void detailsAreOptionalAndWithinReason() {
+        HttpGraphQlTester owner = as("group-details-limits");
+        UUID group = createdId(owner, "Granice danych");
+        UUID player = addManaged(owner, group, "Wojtek", 9);
+        // Two years ahead: on New Year's Eve the year in Poland is already the next one
+        int future = Year.now(Clock.systemUTC()).getValue() + 2;
+
+        for (Map<String, Object> wrong : List.of(details(1899, null, null), details(future, null, null),
+                details(null, 99, null), details(null, 251, null), details(null, null, 19), details(null, null, 251))) {
+            expectCode(updateDetails(owner, player, wrong, null), "INVALID_INPUT");
+        }
+        updateDetails(owner, player, details(null, 175, null), null).path("updatePlayer.id").hasValue();
+        // A correction of the name alone keeps them
+        update(owner, player, "Wojtas", 9).path("updatePlayer.id").hasValue();
+        assertThat(detailsSeen(owner, group, player)).containsEntry("heightCm", 175).containsEntry("weightKg", null);
+        updateDetails(owner, player, details(null, null, null), null).path("updatePlayer.id").hasValue();
+        assertThat(detailsSeen(owner, group, player)).containsEntry("heightCm", null);
+        expectCode(updateDetails(owner, player, null, true), "ACCESS_DENIED");
+    }
+
+    @Test
     void aDetachedMemberNoLongerCorrectsTheProfile() {
         HttpGraphQlTester owner = as("group-lost-owner");
         UUID group = createdId(owner, "Odłączone profile");
@@ -256,8 +317,9 @@ class GroupApiTests {
         UUID group = createdId(owner, "Pełna");
         jdbc.sql("""
                 INSERT INTO player (id, group_id, display_name, role, joined_at,
-                                    status, created_at, created_by, updated_at, updated_by, version)
-                SELECT gen_random_uuid(), :group, 'Gracz', 'PLAYER', now(), 'ACTIVE', now(), :account, now(), :account, 0
+                                    status, created_at, created_by, updated_at, updated_by, version,
+                                    details_shared)
+                SELECT gen_random_uuid(), :group, 'Gracz', 'PLAYER', now(), 'ACTIVE', now(), :account, now(), :account, 0, FALSE
                 FROM generate_series(1, 98)""")
                 .param("group", group).param("account", accountId(owner)).update();
 
@@ -358,6 +420,34 @@ class GroupApiTests {
         return user.document(UPDATE).variable("player", player).variable("input", player(name, number)).execute();
     }
 
+    private static GraphQlTester.Response updateDetails(HttpGraphQlTester user, UUID player,
+                                                        Map<String, Object> details, Boolean share) {
+        Map<String, Object> input = new HashMap<>(player("Marek", null));
+        input.put("details", details);
+        return user.document("""
+                        mutation($player: UUID!, $input: PlayerInput!, $share: Boolean) {
+                            updatePlayer(playerId: $player, input: $input, shareDetails: $share) { id } }""")
+                .variable("player", player).variable("input", input).variable("share", share).execute();
+    }
+
+    private static Map<String, Object> details(Integer birthYear, Integer heightCm, Integer weightKg) {
+        Map<String, Object> details = new HashMap<>();
+        details.put("birthYear", birthYear);
+        details.put("heightCm", heightCm);
+        details.put("weightKg", weightKg);
+        return details;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> detailsSeen(HttpGraphQlTester user, UUID group, UUID player) {
+        List<Map<String, Object>> players = (List<Map<String, Object>>) (List<?>) user.document("""
+                        query($id: UUID!) {
+                            group(id: $id) { players { id details { birthYear heightCm weightKg shared } } } }""")
+                .variable("id", group).execute().path("group.players").entityList(Map.class).get();
+        return (Map<String, Object>) players.stream().filter(seen -> seen.get("id").equals(player.toString()))
+                .findFirst().orElseThrow().get("details");
+    }
+
     private static GraphQlTester.Response remove(HttpGraphQlTester user, UUID player) {
         return user.document(REMOVE).variable("player", player).execute();
     }
@@ -392,8 +482,9 @@ class GroupApiTests {
     private void addPlayer(UUID group, UUID account, String name, String role) {
         jdbc.sql("""
                 INSERT INTO player (id, group_id, account_id, display_name, role, joined_at,
-                                    status, created_at, created_by, updated_at, updated_by, version)
-                VALUES (:id, :group, :account, :name, :role, now(), 'ACTIVE', now(), :account, now(), :account, 0)""")
+                                    status, created_at, created_by, updated_at, updated_by, version,
+                                    details_shared)
+                VALUES (:id, :group, :account, :name, :role, now(), 'ACTIVE', now(), :account, now(), :account, 0, FALSE)""")
                 .param("id", UUID.randomUUID()).param("group", group).param("account", account)
                 .param("name", name).param("role", role).update();
     }

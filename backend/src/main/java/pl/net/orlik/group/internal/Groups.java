@@ -2,6 +2,7 @@ package pl.net.orlik.group.internal;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.Year;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,6 +16,7 @@ import pl.net.orlik.account.Accounts;
 import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
+import pl.net.orlik.common.PlatformTime;
 import pl.net.orlik.group.GroupAccess;
 import pl.net.orlik.group.GroupClosed;
 import pl.net.orlik.group.GroupErrorCode;
@@ -71,12 +73,16 @@ public class Groups {
 
     @Transactional(readOnly = true)
     public List<PlayerView> players(UUID groupId, CurrentAccount account) {
-        access.requireView(groupId, account);
-        return players.findInGroup(groupId).stream()
-                .map(player -> new PlayerView(player.getId(), player.getDisplayName(),
-                        player.getShirtNumber(), player.getRole(), player.belongsTo(account.id()),
-                        player.hasAccount()))
-                .toList();
+        Optional<GroupRole> role = access.requireView(groupId, account);
+        return players.findInGroup(groupId).stream().map(player -> view(player, role, account)).toList();
+    }
+
+    private PlayerView view(Player player, Optional<GroupRole> viewer, CurrentAccount account) {
+        boolean own = player.belongsTo(account.id());
+        PlayerDetailsView details = access.seesDetails(viewer, own, player.isDetailsShared())
+                ? PlayerDetailsView.of(player.getDetails(), player.isDetailsShared()) : null;
+        return new PlayerView(player.getId(), player.getDisplayName(), player.getShirtNumber(), player.getRole(), own,
+                player.hasAccount(), details);
     }
 
     /** Those who left or were removed; {@code null} for anyone who does not run the group. */
@@ -91,22 +97,51 @@ public class Groups {
                 .toList();
     }
 
-    /** An admin adds somebody without an account. */
-    public GroupView addPlayer(UUID groupId, String displayName, Integer shirtNumber, CurrentAccount account) {
+    /**
+     * An admin adds somebody without an account.
+     *
+     * @param details {@code null}: none given
+     */
+    public GroupView addPlayer(UUID groupId, String displayName, Integer shirtNumber, PlayerDetails details,
+                               CurrentAccount account) {
         access.requireChange(groupId, account);
         requirePlace(groupId);
-        players.save(Player.managed(groups.getReferenceById(groupId), displayName, shirtNumber, account.id(),
-                Instant.now(clock)));
+        Instant now = Instant.now(clock);
+        Player player = Player.managed(groups.getReferenceById(groupId), displayName, shirtNumber, account.id(), now);
+        if (details != null) {
+            requireBorn(details);
+            player.changeDetails(details, account.id(), now);
+        }
+        players.save(player);
         return find(groupId, account);
     }
 
-    /** People with accounts correct their own profile, an admin anybody's. */
-    public GroupView updatePlayer(UUID playerId, String displayName, Integer shirtNumber, CurrentAccount account) {
+    /**
+     * People with accounts correct their own profile, an admin anybody's.
+     *
+     * @param details      {@code null}: unchanged
+     * @param shareDetails whether the whole group sees the details, only for one's own profile
+     *                     ({@code ACCESS_DENIED}); {@code null}: unchanged
+     */
+    public GroupView updatePlayer(UUID playerId, String displayName, Integer shirtNumber, PlayerDetails details,
+                                  Boolean shareDetails, CurrentAccount account) {
         // Locked: somebody whose account is being detached at the same moment is no longer the profile's owner
         Player player = players.findLocked(playerId)
                 .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
-        access.requireProfileChange(player.getGroup().getId(), player.belongsTo(account.id()), account);
-        player.change(displayName, shirtNumber, account.id(), Instant.now(clock));
+        boolean own = player.belongsTo(account.id());
+        access.requireProfileChange(player.getGroup().getId(), own, account);
+        if (shareDetails != null && !own) {
+            throw new DomainException(CommonErrorCode.ACCESS_DENIED);
+        }
+        Instant now = Instant.now(clock);
+        player.change(displayName, shirtNumber, account.id(), now);
+        if (details != null) {
+            requireBorn(details);
+            player.changeDetails(details, account.id(), now);
+        }
+        if (shareDetails != null) {
+            player.shareDetails(shareDetails, now);
+        }
         return find(player.getGroup().getId(), account);
     }
 
@@ -255,6 +290,12 @@ public class Groups {
                 .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
         access.requireOwner(groupId, account);
         return group;
+    }
+
+    private void requireBorn(PlayerDetails details) {
+        if (details.birthYear() != null && details.birthYear() > Year.now(clock.withZone(PlatformTime.ZONE)).getValue()) {
+            throw new DomainException(CommonErrorCode.INVALID_INPUT);
+        }
     }
 
     private void requirePlace(UUID groupId) {
