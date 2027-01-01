@@ -106,6 +106,16 @@ public class Match {
     @Column(name = "updated_by")
     private UUID updatedBy;
 
+    /** This and the two fields below: only in a match called off; the reason is optional. */
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancelled_by")
+    private UUID cancelledBy;
+
+    @Column(name = "cancellation_reason")
+    private String cancellationReason;
+
     /**
      * The entry of the person who picks the teams instead of the organizer; {@code null}: nobody, the organizer does.
      * An id, not an association: the entry is one of {@link #signups} anyway.
@@ -188,7 +198,11 @@ public class Match {
     }
 
     private void setNote(String note) {
-        this.note = note == null || note.isBlank() ? null : UserText.clean(note);
+        this.note = cleanOrNull(note);
+    }
+
+    private static String cleanOrNull(String text) {
+        return text == null || text.isBlank() ? null : UserText.clean(text);
     }
 
     /** As {@link #changeDetails}, in a match of a group. */
@@ -197,6 +211,25 @@ public class Match {
         setGroupDetails(details, changedBy);
         assignPlaces();
         updatedAt = now;
+    }
+
+    /** Called off, until the kick-off: whoever signed up still sees the match, and nothing in it changes any more. */
+    void cancel(String reason, UUID admin, Instant now) {
+        requireOpen(now);
+        status = MatchStatus.CANCELLED;
+        cancelledAt = now;
+        cancelledBy = admin;
+        cancellationReason = cleanOrNull(reason);
+        updatedBy = admin;
+        updatedAt = now;
+    }
+
+    /** Only a match ahead that nobody is signed up for disappears; the others are called off. */
+    void requireDeletable(Instant now) {
+        requireOpen(now);
+        if (active().findAny().isPresent()) {
+            throw new DomainException(MatchErrorCode.MATCH_HAS_SIGNUPS);
+        }
     }
 
     /** A player of the group signs up, until the deadline; nothing changes for one already signed up. */
@@ -286,7 +319,8 @@ public class Match {
         return new GroupMatchView(id, matchDate, startsAt.atZone(PlatformTime.ZONE).toLocalTime(), startsAt, pitchId,
                 pitch == null ? venue : pitch.name(), pitch == null ? null : pitch.address(), playersPerTeam,
                 withGoalkeeper, signupLimit, signupDeadline,
-                (int) Duration.between(signupDeadline, startsAt).toHours(), note, entries);
+                (int) Duration.between(signupDeadline, startsAt).toHours(), note, cancelledAt, cancellationReason,
+                entries);
     }
 
     private void setDetails(MatchDetails details) {
@@ -508,7 +542,11 @@ public class Match {
         }
     }
 
+    /** Still ahead and not called off. */
     void requireOpen(Instant now) {
+        if (status == MatchStatus.CANCELLED) {
+            throw new DomainException(MatchErrorCode.MATCH_CANCELLED);
+        }
         if (!now.isBefore(startsAt)) {
             throw new DomainException(MatchErrorCode.MATCH_STARTED);
         }

@@ -12,6 +12,8 @@ fragment GroupMatchFields on GroupMatch {
   signupDeadline
   signupsEndHoursBefore
   note
+  cancelledAt
+  cancellationReason
   signups {
     playerId
     name
@@ -54,6 +56,12 @@ mutation CreateGroupMatch($groupId: UUID!, $input: GroupMatchInput!) {
 
 mutation UpdateGroupMatch($matchId: UUID!, $input: GroupMatchInput!) {
   updateGroupMatch(matchId: $matchId, input: $input) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation CancelGroupMatch($matchId: UUID!, $reason: String) {
+  cancelGroupMatch(matchId: $matchId, reason: $reason) {
     ...GroupMatchListFields
   }
 }

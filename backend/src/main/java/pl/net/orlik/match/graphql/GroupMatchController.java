@@ -79,6 +79,13 @@ class GroupMatchController {
     }
 
     @MutationMapping
+    GroupMatchList cancelGroupMatch(@Argument UUID matchId,
+                                    @Argument @Size(max = 200) @AllowedText(LINES) String reason,
+                                    @AuthenticationPrincipal CurrentAccount account) {
+        return matches.cancel(matchId, reason, account);
+    }
+
+    @MutationMapping
     GroupMatchList deleteGroupMatch(@Argument UUID matchId, @AuthenticationPrincipal CurrentAccount account) {
         return matches.delete(matchId, account);
     }
@@ -119,6 +126,11 @@ class GroupMatchController {
     @SchemaMapping(typeName = "GroupMatch")
     OffsetDateTime signupDeadline(GroupMatchView groupMatch) {
         return inPlatformTime(groupMatch.signupDeadline());
+    }
+
+    @SchemaMapping(typeName = "GroupMatch")
+    OffsetDateTime cancelledAt(GroupMatchView groupMatch) {
+        return groupMatch.cancelledAt() == null ? null : inPlatformTime(groupMatch.cancelledAt());
     }
 
     private static OffsetDateTime inPlatformTime(Instant time) {

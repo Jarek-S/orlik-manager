@@ -5,6 +5,7 @@ import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/tes
 import pl from '../../../../public/i18n/pl.json';
 import {
   AddToGroupMatchDocument,
+  CancelGroupMatchDocument,
   CreateGroupMatchDocument,
   DeleteGroupMatchDocument,
   GroupMatchesDocument,
@@ -36,6 +37,8 @@ describe('GroupMatches', () => {
     signupDeadline: '2099-07-04T20:00:00+02:00',
     signupsEndHoursBefore: 24,
     note: 'Białe koszulki',
+    cancelledAt: null,
+    cancellationReason: null,
     signups: [],
   };
   const pitch = {
@@ -266,6 +269,39 @@ describe('GroupMatches', () => {
     await settle();
 
     expect(page.textContent).toContain('Dodaj pierwszy');
+  });
+
+  it('calls a match with sign-ups off instead of deleting it, with a reason everybody sees', async () => {
+    const signed = { ...match, signups: [signup('p1', 'Ania'), signup('p2', 'Wojtek', 1)] };
+    const { page, settle } = await openForm(
+      'Edytuj mecz',
+      [pitch],
+      list([signed, { ...match, id: 'm2' }]),
+    );
+    expect(buttons(page)).not.toContain('Usuń mecz');
+    click(page, 'Odwołaj mecz');
+    await settle();
+    const reason = page.querySelector<HTMLTextAreaElement>('#match-reason')!;
+    reason.value = ' Boisko zalane ';
+    reason.dispatchEvent(new Event('input'));
+    click(page, 'Tak, odwołaj');
+    const operation = apollo.expectOne(CancelGroupMatchDocument);
+    expect(operation.operation.variables).toEqual({ matchId: 'm1', reason: 'Boisko zalane' });
+    const cancelled = {
+      ...signed,
+      cancelledAt: '2099-07-01T10:00:00+02:00',
+      cancellationReason: 'Boisko zalane',
+    };
+    operation.flushData({ cancelGroupMatch: list([cancelled, { ...match, id: 'm2' }]) });
+    await settle();
+
+    const [first, second] = page.querySelectorAll('[data-testid="upcoming"] > li');
+    expect(first.textContent).toContain('Mecz odwołany');
+    expect(first.textContent).toContain('Boisko zalane');
+    expect(first.textContent?.replace(/\s+/g, ' ')).toContain('Byli zapisani: Ania, Wojtek');
+    expect(first.querySelector('button')).toBeNull();
+    // The next one that will take place shows who plays
+    expect(second.querySelector('details')!.open).toBe(true);
   });
 
   it('shows why a match was not changed and keeps the form', async () => {

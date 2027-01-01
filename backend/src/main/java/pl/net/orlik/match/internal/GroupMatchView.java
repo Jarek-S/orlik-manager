@@ -13,11 +13,14 @@ import pl.net.orlik.match.SignupStatus;
  * @param pitchId {@code null}: the place was typed in
  * @param venue   the pitch's name or the place typed in
  * @param address the pitch's; {@code null}: not given
+ * @param cancelledAt        {@code null}: not called off
+ * @param cancellationReason {@code null}: not called off, or no reason given
  * @param signups the list, then the waiting list, each in its order
  */
 public record GroupMatchView(UUID id, LocalDate date, LocalTime time, Instant startsAt, UUID pitchId, String venue,
         String address, int playersPerTeam, boolean withGoalkeeper, int signupLimit, Instant signupDeadline,
-        int signupsEndHoursBefore, String note, List<SignupView> signups) {
+        int signupsEndHoursBefore, String note, Instant cancelledAt, String cancellationReason,
+        List<SignupView> signups) {
 
     /**
      * @param name             {@code null}: a former player whose name has been removed

@@ -6,13 +6,15 @@ extend type Query {
     groupMatches(groupId: UUID!): GroupMatchList!
 }
 
-# For the owner and admins; GROUP_CLOSED in a closed group. Each change returns the group's matches.
+# For the owner and admins; GROUP_CLOSED in a closed group, MATCH_CANCELLED once the match is called off. Each change returns the group's matches.
 extend type Mutation {
     "MATCH_DATE_OUT_OF_RANGE, TOO_FEW_PLACES (fewer than two full teams), MATCH_LIMIT (too many matches ahead) or NOT_FOUND (not a pitch of the group)."
     createGroupMatch(groupId: UUID!, input: GroupMatchInput!): GroupMatchList!
     "Replaces all values; MATCH_STARTED after the kick-off."
     updateGroupMatch(matchId: UUID!, input: GroupMatchInput!): GroupMatchList!
-    "Deletes the match for good, with its sign-ups; MATCH_STARTED after the kick-off."
+    "Calls the match off: it stays on the list, with the reason (up to 200 characters) if given, and nothing in it changes any more. MATCH_STARTED after the kick-off."
+    cancelGroupMatch(matchId: UUID!, reason: String): GroupMatchList!
+    "Deletes the match for good; MATCH_HAS_SIGNUPS when somebody is signed up (it can only be called off), MATCH_STARTED after the kick-off."
     deleteGroupMatch(matchId: UUID!): GroupMatchList!
     "Signs up any player of the group, also after the deadline; MATCH_STARTED after the kick-off."
     addToGroupMatch(matchId: UUID!, playerId: UUID!): GroupMatchList!
@@ -22,7 +24,8 @@ extend type Mutation {
     moveInGroupMatch(matchId: UUID!, playerId: UUID!, ontoList: Boolean!): GroupMatchList!
 }
 
-# For members, themselves; GROUP_CLOSED in a closed group, MATCH_STARTED after the kick-off.
+# For members, themselves; GROUP_CLOSED in a closed group, MATCH_CANCELLED once the match is called off,
+# MATCH_STARTED after the kick-off.
 extend type Mutation {
     "On the list while there are places, otherwise on the waiting list. SIGNUPS_CLOSED after the deadline."
     signUpForGroupMatch(matchId: UUID!): GroupMatchList!
@@ -74,6 +77,10 @@ type GroupMatch {
     signupDeadline: DateTime!
     signupsEndHoursBefore: Int!
     note: String
+    "null: not called off."
+    cancelledAt: DateTime
+    "Only in a match called off, if given."
+    cancellationReason: String
     "The list, then the waiting list, each in its order."
     signups: [GroupMatchSignup!]!
 }

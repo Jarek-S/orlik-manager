@@ -28,7 +28,7 @@ import pl.net.orlik.pitch.PitchPlaces;
 @Transactional
 public class GroupMatches {
 
-    /** Several months of playing twice a week; keeps one account from filling the database. */
+    /** Several months of playing twice a week; keeps one account from filling the database, so cancelled ones count. */
     static final int MAX_UPCOMING = 50;
     static final int PAST_SHOWN = 20;
     /** How long after the kick-off a match still is an upcoming one: people look it up on the way. */
@@ -83,11 +83,18 @@ public class GroupMatches {
         return saved(groupId, account);
     }
 
-    /** For good, with its sign-ups, until the kick-off: nobody has played it yet. */
+    /** Called off, until the kick-off: it stays on the list, with the reason if given. */
+    public GroupMatchList cancel(UUID matchId, String reason, CurrentAccount account) {
+        UUID groupId = groupOf(matchId);
+        managedBy(account, groupId, matchId).cancel(reason, account.id(), Instant.now(clock));
+        return saved(groupId, account);
+    }
+
+    /** For good, until the kick-off and only while nobody is signed up; otherwise see {@link #cancel}. */
     public GroupMatchList delete(UUID matchId, CurrentAccount account) {
         UUID groupId = groupOf(matchId);
         Match match = managedBy(account, groupId, matchId);
-        match.requireOpen(Instant.now(clock));
+        match.requireDeletable(Instant.now(clock));
         matches.delete(match);
         return saved(groupId, account);
     }

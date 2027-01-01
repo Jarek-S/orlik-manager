@@ -80,7 +80,17 @@ import { MatchSignups } from './match-signups';
                   } @else {
                     <div class="flex items-start gap-3">
                       <div class="min-w-0 flex-1 wrap-anywhere">
-                        <p class="font-medium">{{ date(match.startsAt) }}</p>
+                        @if (match.cancelledAt) {
+                          <p class="font-medium text-destructive">{{ t('cancelled') }}</p>
+                          @if (match.cancellationReason) {
+                            <p class="text-sm whitespace-pre-line">
+                              {{ match.cancellationReason }}
+                            </p>
+                          }
+                        }
+                        <p class="font-medium" [class.line-through]="match.cancelledAt">
+                          {{ date(match.startsAt) }}
+                        </p>
                         <p>
                           {{ match.venue }}
                           @if (match.address) {
@@ -93,7 +103,7 @@ import { MatchSignups } from './match-signups';
                             · {{ t('noGoalkeeper') }}
                           }
                         </p>
-                        @if (match.signupsEndHoursBefore) {
+                        @if (match.signupsEndHoursBefore && !match.cancelledAt) {
                           <p class="text-sm text-muted-foreground">
                             {{ t('deadline', { date: date(match.signupDeadline) }) }}
                           </p>
@@ -116,15 +126,24 @@ import { MatchSignups } from './match-signups';
                         </button>
                       }
                     </div>
-                    <app-match-signups
-                      class="mt-2"
-                      [match]="match"
-                      [players]="data.group.players"
-                      [member]="!!data.group.myRole && !data.group.closedAt"
-                      [manages]="manages()"
-                      [expanded]="$first"
-                      (changed)="show($event)"
-                    />
+                    @if (!match.cancelledAt) {
+                      <app-match-signups
+                        class="mt-2"
+                        [match]="match"
+                        [players]="data.group.players"
+                        [member]="!!data.group.myRole && !data.group.closedAt"
+                        [manages]="manages()"
+                        [expanded]="match.id === nearest()"
+                        (changed)="show($event)"
+                      />
+                    } @else if (match.signups.length) {
+                      <p class="mt-1 text-sm text-muted-foreground wrap-anywhere">
+                        {{ t('cancelledSignups') }}
+                        @for (signup of match.signups; track signup.playerId) {
+                          {{ signup.name ?? t('signups.formerPlayer') }}{{ $last ? '' : ', ' }}
+                        }
+                      </p>
+                    }
                   }
                 </li>
               }
@@ -139,7 +158,12 @@ import { MatchSignups } from './match-signups';
                 <ul class="flex flex-col">
                   @for (match of data.matches.past; track match.id) {
                     <li class="border-t border-white/15 py-2 wrap-anywhere">
-                      <p>{{ date(match.startsAt) }}</p>
+                      <p>
+                        {{ date(match.startsAt) }}
+                        @if (match.cancelledAt) {
+                          <span class="text-sm text-destructive">· {{ t('cancelled') }}</span>
+                        }
+                      </p>
                       <p class="text-sm text-muted-foreground">{{ match.venue }}</p>
                       @if (played(match).length) {
                         <p class="text-sm">
@@ -188,14 +212,21 @@ export class GroupMatches {
     computation: () => null,
   });
 
-  /** Until the kick-off. */
+  /** The first match that will take place: the one people look for. */
+  protected readonly nearest = computed(() =>
+    this.page.hasValue()
+      ? this.page.value()?.matches.upcoming.find((match) => !match.cancelledAt)?.id
+      : undefined,
+  );
+
+  /** Until the kick-off, unless called off. */
   protected mayEdit(match: GroupMatchFieldsFragment): boolean {
-    return this.manages() && new Date(match.startsAt).getTime() > Date.now();
+    return this.manages() && !match.cancelledAt && new Date(match.startsAt).getTime() > Date.now();
   }
 
-  /** Those on the list, not the ones who only waited. */
+  /** Those on the list, not the ones who only waited; nobody in a match called off. */
   protected played(match: GroupMatchFieldsFragment) {
-    return match.signups.filter((signup) => signup.status === 'CONFIRMED');
+    return match.cancelledAt ? [] : match.signups.filter((signup) => signup.status === 'CONFIRMED');
   }
 
   protected date(time: string): string {

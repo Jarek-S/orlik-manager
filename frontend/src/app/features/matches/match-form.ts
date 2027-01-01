@@ -6,6 +6,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map, type Observable } from 'rxjs';
 import {
+  CancelGroupMatchDocument,
   CreateGroupMatchDocument,
   DeleteGroupMatchDocument,
   type GroupMatchFieldsFragment,
@@ -23,12 +24,14 @@ const TEAM_SIZES = [4, 5, 6, 7, 8, 9, 10, 11];
 const MAX_PLACES = 50;
 const MAX_VENUE = 120;
 const MAX_NOTE = 500;
+const MAX_REASON = 200;
 
 /** When sign-ups may end, in hours before the kick-off. */
 const DEADLINES = [0, 1, 2, 3, 6, 12, 24, 48, 72];
 
 /**
- * For whoever runs the group: plans a match, or changes or deletes the given one. Every change gives the group's
+ * For whoever runs the group: plans a match, or changes, calls off or (while nobody is
+ * signed up) deletes the given one. Every change gives the group's
  * matches back through {@link changed} and ends with {@link closed}.
  */
 @Component({
@@ -161,14 +164,35 @@ const DEADLINES = [0, 1, 2, 3, 6, 12, 24, 48, 72];
         <app-api-error [error]="error()" />
       }
       <div class="flex flex-wrap items-center gap-2">
-        @if (confirming()) {
-          <p class="w-full text-sm">
-            {{
-              match()!.signups.length
-                ? t('deleteSignedQuestion', { count: match()!.signups.length })
-                : t('deleteQuestion')
-            }}
-          </p>
+        @if (confirming() === 'cancel') {
+          <div class="flex w-full flex-col gap-1">
+            <p class="text-sm">{{ t('cancelMatchQuestion') }}</p>
+            <label class="text-sm" [for]="id('reason')">{{ t('cancelMatchReason') }}</label>
+            <textarea
+              class="form-input"
+              rows="2"
+              appAllowedText="lines"
+              [formControl]="reason"
+              [id]="id('reason')"
+              [maxlength]="maxReason"
+              [placeholder]="t('cancelMatchReasonPlaceholder')"
+            ></textarea>
+          </div>
+          <button
+            hlmBtn
+            variant="destructive"
+            size="sm"
+            type="button"
+            [disabled]="busy()"
+            (click)="cancelMatch()"
+          >
+            {{ t('cancelMatchConfirm') }}
+          </button>
+          <button hlmBtn variant="ghost" size="sm" type="button" (click)="confirming.set(null)">
+            {{ t('deleteCancel') }}
+          </button>
+        } @else if (confirming() === 'delete') {
+          <p class="w-full text-sm">{{ t('deleteQuestion') }}</p>
           <button
             hlmBtn
             variant="destructive"
@@ -179,7 +203,7 @@ const DEADLINES = [0, 1, 2, 3, 6, 12, 24, 48, 72];
           >
             {{ t('deleteConfirm') }}
           </button>
-          <button hlmBtn variant="ghost" size="sm" type="button" (click)="confirming.set(false)">
+          <button hlmBtn variant="ghost" size="sm" type="button" (click)="confirming.set(null)">
             {{ t('deleteCancel') }}
           </button>
         } @else {
@@ -189,17 +213,31 @@ const DEADLINES = [0, 1, 2, 3, 6, 12, 24, 48, 72];
           <button hlmBtn variant="ghost" size="sm" type="button" (click)="closed.emit()">
             {{ t('cancel') }}
           </button>
-          @if (match()) {
-            <button
-              hlmBtn
-              variant="ghost"
-              size="sm"
-              type="button"
-              class="ml-auto text-destructive"
-              (click)="confirming.set(true)"
-            >
-              {{ t('delete') }}
-            </button>
+          @if (match(); as match) {
+            <div class="ml-auto flex flex-wrap gap-2">
+              <button
+                hlmBtn
+                variant="ghost"
+                size="sm"
+                type="button"
+                class="text-destructive"
+                (click)="confirming.set('cancel')"
+              >
+                {{ t('cancelMatch') }}
+              </button>
+              @if (!match.signups.length) {
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  class="text-destructive"
+                  (click)="confirming.set('delete')"
+                >
+                  {{ t('delete') }}
+                </button>
+              }
+            </div>
           }
         }
       </div>
@@ -220,6 +258,7 @@ export class MatchForm implements OnInit {
   protected readonly maxPlaces = MAX_PLACES;
   protected readonly maxVenue = MAX_VENUE;
   protected readonly maxNote = MAX_NOTE;
+  protected readonly maxReason = MAX_REASON;
 
   /** Two full teams. */
   protected readonly minPlaces = signal(14);
@@ -285,7 +324,10 @@ export class MatchForm implements OnInit {
 
   protected readonly busy = signal(false);
   protected readonly error = signal<unknown>(null);
-  protected readonly confirming = signal(false);
+  /** What the user is asked about. */
+  protected readonly confirming = signal<'cancel' | 'delete' | null>(null);
+  /** Why the match is called off; for everybody in the group to see. */
+  protected readonly reason = new FormControl('', { nonNullable: true });
 
   constructor() {
     const { pitchId, venue, playersPerTeam, signupLimit } = this.form.controls;
@@ -355,6 +397,18 @@ export class MatchForm implements OnInit {
               variables: { groupId: this.groupId(), input: values },
             })
             .pipe(map((result) => result.data?.createGroupMatch)),
+    );
+  }
+
+  protected cancelMatch(): void {
+    this.run(
+      this.apollo
+        .mutate({
+          mutation: CancelGroupMatchDocument,
+          fetchPolicy: 'no-cache',
+          variables: { matchId: this.match()!.id, reason: cleanText(this.reason.value) || null },
+        })
+        .pipe(map((result) => result.data?.cancelGroupMatch)),
     );
   }
 

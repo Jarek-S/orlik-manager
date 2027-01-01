@@ -246,6 +246,63 @@ class GroupSignupApiTests {
                 .path("deleteGroup").entity(Boolean.class).isEqualTo(true);
     }
 
+    @Test
+    void aMatchWithSignupsIsCalledOffInsteadOfDeletedAndThenNothingInItChanges() {
+        HttpGraphQlTester owner = as("signup-cancel");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester member = member(group, "signup-cancel-member", "PLAYER");
+        UUID player = addPlayer(owner, group, "P1");
+        UUID match = createMatch(owner, group);
+        String delete = "mutation($id: UUID!) { result: deleteGroupMatch(matchId: $id) " + LISTS + " }";
+        run(member, SIGN_UP, match);
+        run(owner, ADD, match, player);
+
+        expectCode(run(owner, delete, match), "MATCH_HAS_SIGNUPS");
+        expectCode(cancel(member, match, null), "ACCESS_DENIED");
+        expectCode(cancel(as("signup-cancel-stranger"), match, null), "NOT_FOUND");
+        expectCode(cancel(owner, match, "x".repeat(201)), "INVALID_INPUT");
+
+        cancel(owner, match, "  Boisko zalane ")
+                .path("result.upcoming[0].cancelledAt").hasValue()
+                .path("result.upcoming[0].cancellationReason").entity(String.class).isEqualTo("Boisko zalane")
+                .path(NAMES).entityList(String.class).isEqualTo(List.of("signup-cancel-member", "P1"));
+        for (String change : List.of(SIGN_UP, WITHDRAW, delete)) {
+            expectCode(run(change.equals(delete) ? owner : member, change, match), "MATCH_CANCELLED");
+        }
+        for (String change : List.of(ADD, REMOVE, UP)) {
+            expectCode(run(owner, change, match, player), "MATCH_CANCELLED");
+        }
+        expectCode(cancel(owner, match, null), "MATCH_CANCELLED");
+
+        // Leaving works, and a match that did not take place is no history
+        run(member, "mutation($id: UUID!) { leaveGroup(groupId: $id) }", group).path("leaveGroup").hasValue();
+        startedAgo(match, "5 hours");
+        run(owner, "mutation($id: UUID!) { removePlayer(playerId: $id) { formerPlayers { displayName } } }", player)
+                .path("removePlayer.formerPlayers[*].displayName").entityList(String.class)
+                .isEqualTo(List.of("signup-cancel-member"));
+        run(owner, LIST, group).path("result.past[0].signups[*].name").entityList(String.class)
+                .isEqualTo(List.of("signup-cancel-member"));
+    }
+
+    @Test
+    void aMatchIsCalledOffWithoutAReasonAndOnlyBeforeItStarts() {
+        HttpGraphQlTester owner = as("signup-cancel-late");
+        UUID group = createGroup(owner);
+        UUID match = createMatch(owner, group);
+        startedAgo(match, "1 minute");
+        expectCode(cancel(owner, match, null), "MATCH_STARTED");
+        UUID ahead = createMatch(owner, group, 1);
+        cancel(owner, ahead, " ").path("result.upcoming[1].cancelledAt").hasValue()
+                .path("result.upcoming[1].cancellationReason").valueIsNull();
+    }
+
+    private static GraphQlTester.Response cancel(HttpGraphQlTester user, UUID match, String reason) {
+        return user.document("""
+                        mutation($id: UUID!, $reason: String) { result: cancelGroupMatch(matchId: $id, reason: $reason) {
+                            upcoming { cancelledAt cancellationReason signups { name } } } }""")
+                .variable("id", match).variable("reason", reason).execute();
+    }
+
     /** Eight players without accounts, as many as there are places. */
     private static List<UUID> fill(HttpGraphQlTester owner, UUID group, UUID match) {
         return java.util.stream.IntStream.rangeClosed(1, 8).mapToObj(number -> {
@@ -265,12 +322,17 @@ class GroupSignupApiTests {
 
     /** Four a side, eight places; the only one ahead. */
     private static UUID createMatch(HttpGraphQlTester owner, UUID group) {
+        return createMatch(owner, group, 0);
+    }
+
+    /** @param index where the match is then on the list of those ahead */
+    private static UUID createMatch(HttpGraphQlTester owner, UUID group, int index) {
         return owner.document("""
                         mutation($id: UUID!, $date: Date!) { createGroupMatch(groupId: $id, input: {
                             date: $date, time: "20:00", venue: "Orlik", playersPerTeam: 4, withGoalkeeper: true,
                             signupLimit: 8, signupsEndHoursBefore: 1}) { upcoming { id } } }""")
                 .variable("id", group).variable("date", LocalDate.now(PlatformTime.ZONE).plusDays(3).toString())
-                .execute().path("createGroupMatch.upcoming[0].id").entity(UUID.class).get();
+                .execute().path("createGroupMatch.upcoming[" + index + "].id").entity(UUID.class).get();
     }
 
     private UUID groupOf(UUID player) {

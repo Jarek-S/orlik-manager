@@ -91,6 +91,17 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await expect(signedUp).toHaveText([/1\.\s*Wojtas/]);
   await page.reload();
   await expect(signedUp).toHaveText([/1\.\s*Wojtas/]);
+
+  // Called off, with the reason; still there after a reload
+  await page.getByRole('button', { name: /Edytuj mecz/ }).click();
+  await page.getByRole('button', { name: 'Odwołaj mecz' }).click();
+  await page.getByLabel('Powód').fill('Boisko zalane');
+  await page.getByRole('button', { name: 'Tak, odwołaj' }).click();
+  await expect(matches).toContainText('Mecz odwołany');
+  await page.reload();
+  await expect(matches).toContainText('Boisko zalane');
+  await expect(matches).toContainText(/Byli zapisani:\s*Wojtas/);
+  await expect(page.getByRole('button', { name: 'Zapisz się' })).toBeHidden();
   await page.getByRole('link', { name }).click();
 
   await page.getByRole('link', { name: 'Twoje grupy' }).click();
