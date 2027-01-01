@@ -327,6 +327,14 @@ public class Match {
         return Stream.concat(active().map(Signup::playerId), Stream.ofNullable(selectorPlayerId)).toList();
     }
 
+    UUID groupId() {
+        return groupId;
+    }
+
+    boolean isCancelled() {
+        return status == MatchStatus.CANCELLED;
+    }
+
     UUID pitchId() {
         return pitchId;
     }

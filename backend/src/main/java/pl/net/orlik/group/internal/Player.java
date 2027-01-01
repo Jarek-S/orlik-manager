@@ -209,7 +209,7 @@ public class Player {
         return detailsShared;
     }
 
-    GroupRole getRole() {
+    public GroupRole getRole() {
         return role;
     }
 

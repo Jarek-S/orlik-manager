@@ -395,6 +395,15 @@ describe('groups', () => {
         expect(page.querySelector('[aria-invalid="true"]')).toBeNull();
       });
 
+      it('says nothing about a name only left empty', async () => {
+        const { page, settle } = await open('Dodaj zawodnika');
+        const name = page.querySelector<HTMLInputElement>('[formcontrolname="displayName"]')!;
+        name.dispatchEvent(new Event('blur'));
+        await settle();
+
+        expect(page.textContent).not.toContain('Wpisz imię lub pseudonim');
+      });
+
       it('points out a repeated name but does not refuse it', async () => {
         const { page, settle } = await open('Dodaj zawodnika');
         type(page, 'displayName', 'wojtek');

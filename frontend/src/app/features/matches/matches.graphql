@@ -149,3 +149,13 @@ mutation PublishGroupMatchLineups($matchId: UUID!, $published: Boolean!) {
     ...GroupMatchListFields
   }
 }
+
+query NearestMatches {
+  nearestMatches {
+    groupId
+    groupName
+    match {
+      ...GroupMatchFields
+    }
+  }
+}

@@ -165,6 +165,8 @@
   },
   "matches": {
     "title": "Matches",
+    "nearest": "Next match",
+    "ofGroup": "Group: {{group}}",
     "loading": "Loading matches…",
     "error": "The matches could not be loaded.",
     "home": "Your groups",

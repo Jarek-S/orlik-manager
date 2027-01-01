@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
@@ -29,6 +30,7 @@ import pl.net.orlik.match.internal.GroupMatchDetails;
 import pl.net.orlik.match.internal.GroupMatchList;
 import pl.net.orlik.match.internal.GroupMatchView;
 import pl.net.orlik.match.internal.GroupMatches;
+import pl.net.orlik.match.internal.NearestMatch;
 
 /** {@code match.graphqls}. */
 @Controller
@@ -66,6 +68,11 @@ class GroupMatchController {
     @QueryMapping
     GroupMatchList groupMatches(@Argument UUID groupId, @AuthenticationPrincipal CurrentAccount account) {
         return matches.inGroup(groupId, account);
+    }
+
+    @QueryMapping
+    List<NearestMatch> nearestMatches(@AuthenticationPrincipal CurrentAccount account) {
+        return matches.nearest(account);
     }
 
     @MutationMapping

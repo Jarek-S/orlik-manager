@@ -165,6 +165,8 @@
   },
   "matches": {
     "title": "Spiele",
+    "nearest": "Nächstes Spiel",
+    "ofGroup": "Gruppe: {{group}}",
     "loading": "Spiele werden geladen…",
     "error": "Die Spiele konnten nicht geladen werden.",
     "home": "Deine Gruppen",

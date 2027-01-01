@@ -4,16 +4,22 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Session } from '../../core/auth/session';
 import { MyGroups } from '../groups/my-groups';
+import { NearestMatch } from '../matches/nearest-match';
 
-/** A visitor is offered a quick list; a signed-in user their groups (a quick list is in the menu). */
+/** A visitor is offered a quick list; a signed-in user their nearest match and groups (a quick list is in the menu). */
 @Component({
   selector: 'app-home-page',
-  imports: [TranslocoDirective, RouterLink, HlmButton, MyGroups],
-  host: { class: 'flex min-h-0 flex-col' },
+  imports: [TranslocoDirective, RouterLink, HlmButton, MyGroups, NearestMatch],
+  // With a match above the groups the whole page scrolls, without one only the list of groups
+  host: { class: 'flex min-h-0 flex-col has-[app-nearest-match>section]:shrink-0' },
   template: `
     <ng-container *transloco="let t">
       @if (session.signedIn()) {
         <div class="panel-page mx-auto w-full max-w-152">
+          <!-- Apart from the start page's code: most of what it needs is about matches -->
+          @defer (on immediate) {
+            <app-nearest-match />
+          }
           <app-my-groups />
         </div>
       } @else {

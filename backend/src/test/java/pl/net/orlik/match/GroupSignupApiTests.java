@@ -426,6 +426,58 @@ class GroupSignupApiTests {
         expectCode(teams(owner, draw, match), "GROUP_CLOSED");
     }
 
+    @Test
+    void theNearestMatchIsFoundAmongAllGroupsAfterThoseCalledOff() {
+        String nearest = "{ result: nearestMatches "
+                + "{ groupId groupName match { id cancelledAt signups { name me } } } }";
+        HttpGraphQlTester owner = as("nearest-owner");
+        UUID first = createGroup(owner);
+        UUID second = createGroup(owner);
+        HttpGraphQlTester member = member(first, "nearest-member", "PLAYER");
+        run(member, nearest).path("result").entityList(Object.class).hasSize(0);
+        UUID later = createMatch(owner, first);
+        UUID sooner = createMatch(owner, second);
+        startsIn(sooner, "1 day");
+
+        // Only in one's own groups
+        run(member, nearest).path("result[*].match.id").entityList(UUID.class).isEqualTo(List.of(later))
+                .path("result[0].groupId").entity(UUID.class).isEqualTo(first)
+                .path("result[0].groupName").entity(String.class).isEqualTo("Z meczami");
+        run(owner, nearest).path("result[*].match.id").entityList(UUID.class).isEqualTo(List.of(sooner));
+
+        // Called off: shown only to those who signed up
+        cancel(owner, sooner, null);
+        run(owner, nearest).path("result[*].match.id").entityList(UUID.class).isEqualTo(List.of(later));
+        UUID calledOff = createMatch(owner, first, 1);
+        startsIn(calledOff, "2 days");
+        run(member, SIGN_UP, calledOff);
+        cancel(owner, calledOff, null);
+        run(member, nearest).path("result[*].match.id").entityList(UUID.class)
+                .isEqualTo(List.of(calledOff, later)).path("result[0].match.cancelledAt").hasValue()
+                .path("result[0].match.signups[0].me").entity(Boolean.class).isEqualTo(true);
+        run(owner, nearest).path("result[*].match.id").entityList(UUID.class).isEqualTo(List.of(later));
+
+        // Started: still the nearest for those who play, for a while
+        UUID started = createMatch(owner, first, 2);
+        run(member, SIGN_UP, started);
+        startedAgo(started, "1 hour");
+        run(member, nearest).path("result[*].match.id").entityList(UUID.class).isEqualTo(List.of(started));
+        run(owner, nearest).path("result[*].match.id").entityList(UUID.class).isEqualTo(List.of(later));
+        startedAgo(started, "4 hours");
+        run(member, nearest).path("result[1].match.id").entity(UUID.class).isEqualTo(later);
+
+        run(owner, "mutation($id: UUID!) { closeGroup(groupId: $id) { id } }", first).path("closeGroup.id").hasValue();
+        run(member, nearest).path("result").entityList(Object.class).hasSize(0);
+        expectCode(run(graphQl, nearest), "UNAUTHENTICATED");
+    }
+
+    private void startsIn(UUID match, String time) {
+        jdbc.sql("""
+                UPDATE match SET starts_at = now() + CAST(:time AS interval),
+                                 signup_deadline = now() + CAST(:time AS interval) WHERE id = :id""")
+                .param("time", time).param("id", match).update();
+    }
+
     private static GraphQlTester.Response teams(HttpGraphQlTester user, String change, UUID match) {
         return run(user, "mutation($id: UUID!) { result: " + change + " " + TEAMS + " }", match);
     }
@@ -497,6 +549,10 @@ class GroupSignupApiTests {
 
     private static GraphQlTester.Response run(HttpGraphQlTester user, String document, UUID id) {
         return user.document(document).variable("id", id).execute();
+    }
+
+    private static GraphQlTester.Response run(HttpGraphQlTester user, String document) {
+        return user.document(document).execute();
     }
 
     private static UUID createGroup(HttpGraphQlTester user) {

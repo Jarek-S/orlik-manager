@@ -4,6 +4,14 @@
 extend type Query {
     "The group's matches, for whoever may see the group."
     groupMatches(groupId: UUID!): GroupMatchList!
+    "The nearest match of all the user's open groups, as the last one (for 3 hours after the kick-off, if they play in it). Before it the earlier ones called off that they were signed up for. Empty: none."
+    nearestMatches: [NearestMatch!]!
+}
+
+type NearestMatch {
+    groupId: UUID!
+    groupName: String!
+    match: GroupMatch!
 }
 
 # For the owner and admins; GROUP_CLOSED in a closed group, MATCH_CANCELLED once the match is called off. Each change returns the group's matches.

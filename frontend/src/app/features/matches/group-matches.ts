@@ -15,6 +15,7 @@ import {
 import { ApiError } from '../../shared/api-error/api-error';
 import { formatMatchDate } from '../../shared/match-time/match-date';
 import { MatchForm } from './match-form';
+import { MatchInfo } from './match-info';
 import { MatchSelector } from './match-selector';
 import { MatchSignups } from './match-signups';
 import { MatchTeams } from './match-teams';
@@ -29,6 +30,7 @@ import { MatchTeams } from './match-teams';
     NgIcon,
     ApiError,
     MatchForm,
+    MatchInfo,
     MatchSelector,
     MatchSignups,
     MatchTeams,
@@ -91,39 +93,7 @@ import { MatchTeams } from './match-teams';
                     />
                   } @else {
                     <div class="flex items-start gap-3">
-                      <div class="min-w-0 flex-1 wrap-anywhere">
-                        @if (match.cancelledAt) {
-                          <p class="font-medium text-destructive">{{ t('cancelled') }}</p>
-                          @if (match.cancellationReason) {
-                            <p class="text-sm whitespace-pre-line">
-                              {{ match.cancellationReason }}
-                            </p>
-                          }
-                        }
-                        <p class="font-medium" [class.line-through]="match.cancelledAt">
-                          {{ date(match.startsAt) }}
-                        </p>
-                        <p>
-                          {{ match.venue }}
-                          @if (match.address) {
-                            <span class="text-sm text-muted-foreground">· {{ match.address }}</span>
-                          }
-                        </p>
-                        <p class="text-sm text-muted-foreground">
-                          {{ t('teams', { count: match.playersPerTeam }) }}
-                          @if (!match.withGoalkeeper) {
-                            · {{ t('noGoalkeeper') }}
-                          }
-                        </p>
-                        @if (match.signupsEndHoursBefore && !match.cancelledAt) {
-                          <p class="text-sm text-muted-foreground">
-                            {{ t('deadline', { date: date(match.signupDeadline) }) }}
-                          </p>
-                        }
-                        @if (match.note) {
-                          <p class="mt-1 text-sm whitespace-pre-line">{{ match.note }}</p>
-                        }
-                      </div>
+                      <app-match-info class="flex-1" [match]="match" />
                       @if (mayEdit(match)) {
                         <button
                           hlmBtn

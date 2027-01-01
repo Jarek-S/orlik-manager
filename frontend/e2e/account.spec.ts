@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pickDayInAWeek } from './pick-day';
 import { anna, signIn, verificationLink } from './sign-in';
 
 test('signs in through Keycloak, shows the account from the API and signs out', async ({
@@ -79,7 +80,24 @@ test('a new user owning a group cannot delete the account until the group is gon
   await page.getByRole('button', { name: 'Załóż grupę' }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
+  // Their only match is the nearest one: signed up for from the start page
   const menu = page.getByRole('navigation', { name: 'Menu' });
+  const nearest = page.getByRole('region', { name: 'Najbliższy mecz' });
+  await page.getByRole('link', { name: 'Mecze' }).click();
+  await page.getByRole('button', { name: 'Dodaj mecz' }).click();
+  await pickDayInAWeek(page, 'match-date');
+  await page.getByRole('textbox', { name: 'Miejsce' }).fill('Plaża miejska');
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(page.getByTestId('upcoming')).toContainText('Plaża miejska');
+  await menu.getByRole('link', { name: 'Grupy', exact: true }).click();
+  await expect(nearest).toContainText('Plaża miejska');
+  await nearest.getByRole('button', { name: 'Zapisz się' }).click();
+  await expect(nearest).toContainText('Jesteś na liście');
+  await page.reload();
+  await expect(nearest).toContainText('Jesteś na liście');
+  await nearest.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mecze' })).toBeVisible();
+
   await menu.getByRole('link', { name: 'Konto' }).click();
   await page.getByRole('button', { name: 'Usuń konto' }).click();
   await page.getByTestId('owned-groups').getByRole('link', { name }).click();

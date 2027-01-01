@@ -130,6 +130,15 @@ public class GroupPlayers {
         return players.findOwnId(groupId, accountId);
     }
 
+    /** The account's own players in all its groups but the closed ones, where nothing changes. */
+    @Transactional(readOnly = true, propagation = Propagation.MANDATORY)
+    public List<Membership> ownInOpenGroups(UUID accountId) {
+        return players.findWithGroups(accountId).stream().filter(player -> !player.getGroup().isClosed())
+                .map(player -> new Membership(player.getGroup().getId(), player.getGroup().getName(), player.getId(),
+                        player.getRole().managesGroup()))
+                .toList();
+    }
+
     /** Names by player id, also of those who left; without an entry for somebody whose name has been removed. */
     @Transactional(readOnly = true, propagation = Propagation.MANDATORY)
     public Map<UUID, String> names(Collection<UUID> playerIds) {

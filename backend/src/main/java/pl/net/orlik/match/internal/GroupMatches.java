@@ -3,6 +3,7 @@ package pl.net.orlik.match.internal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -10,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Limit;
@@ -20,6 +22,7 @@ import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
 import pl.net.orlik.group.GroupAccess;
 import pl.net.orlik.group.GroupPlayers;
+import pl.net.orlik.group.Membership;
 import pl.net.orlik.group.PlayerDetached;
 import pl.net.orlik.group.PlayersLeave;
 import pl.net.orlik.match.MatchErrorCode;
@@ -35,6 +38,8 @@ public class GroupMatches {
     /** Several months of playing twice a week; keeps one account from filling the database, so cancelled ones count. */
     static final int MAX_UPCOMING = 50;
     static final int PAST_SHOWN = 20;
+    /** Far more than anybody has called off in a row. */
+    private static final int NEAREST_SEARCHED = 10;
     /** How long after the kick-off a match still is an upcoming one: people look it up on the way. */
     static final Duration STILL_ON = Duration.ofHours(3);
 
@@ -57,6 +62,34 @@ public class GroupMatches {
     public GroupMatchList inGroup(UUID groupId, CurrentAccount account) {
         access.requireView(groupId, account);
         return list(groupId, account);
+    }
+
+    /**
+     * The nearest match of all the account's open groups: ahead, or already started if they play in it. Before it the
+     * ones called off that they were signed up for and that would have been earlier, so that nobody goes there.
+     */
+    @Transactional(readOnly = true)
+    public List<NearestMatch> nearest(CurrentAccount account) {
+        Map<UUID, Membership> own = players.ownInOpenGroups(account.id()).stream()
+                .collect(Collectors.toMap(Membership::groupId, Function.identity()));
+        if (own.isEmpty()) {
+            return List.of();
+        }
+        Instant now = Instant.now(clock);
+        List<Match> nearest = new ArrayList<>();
+        for (Match match : matches.findNearest(own.keySet(), own.values().stream().map(Membership::playerId).toList(),
+                now, now.minus(STILL_ON), Limit.of(NEAREST_SEARCHED))) {
+            nearest.add(match);
+            if (!match.isCancelled()) {
+                break;
+            }
+        }
+        Names names = namesIn(nearest);
+        return nearest.stream().map(match -> {
+            Membership me = own.get(match.groupId());
+            return new NearestMatch(me.groupId(), me.groupName(),
+                    names.view(match, me.playerId(), me.manages()));
+        }).toList();
     }
 
     public GroupMatchList create(UUID groupId, GroupMatchDetails details, CurrentAccount account) {
@@ -254,14 +287,25 @@ public class GroupMatches {
         List<Match> upcoming = matches.findByGroupIdAndStartsAtAfterOrderByStartsAtAscIdAsc(groupId, over);
         List<Match> past = matches.findByGroupIdAndStartsAtLessThanEqualOrderByStartsAtDescIdDesc(groupId, over,
                 Limit.of(PAST_SHOWN));
-        Map<UUID, PitchPlace> places = pitches.find(Stream.concat(upcoming.stream(), past.stream())
-                .map(Match::pitchId).filter(Objects::nonNull).distinct().toList());
-        Map<UUID, String> names = players.names(Stream.concat(upcoming.stream(), past.stream())
-                .flatMap(match -> match.playerIds().stream()).distinct().toList());
+        Names names = namesIn(Stream.concat(upcoming.stream(), past.stream()).toList());
         UUID me = players.own(groupId, account.id()).orElse(null);
         boolean manages = access.manages(groupId, account);
-        Function<Match, GroupMatchView> view = match -> match.toGroupView(
-                match.pitchId() == null ? null : places.get(match.pitchId()), names, me, manages);
+        Function<Match, GroupMatchView> view = match -> names.view(match, me, manages);
         return new GroupMatchList(upcoming.stream().map(view).toList(), past.stream().map(view).toList());
+    }
+
+    private Names namesIn(List<Match> shown) {
+        return new Names(
+                pitches.find(shown.stream().map(Match::pitchId).filter(Objects::nonNull).distinct().toList()),
+                players.names(shown.stream().flatMap(match -> match.playerIds().stream()).distinct().toList()));
+    }
+
+    /** What matches only have ids of, read once for all that are shown. */
+    private record Names(Map<UUID, PitchPlace> places, Map<UUID, String> people) {
+
+        GroupMatchView view(Match match, UUID me, boolean manages) {
+            return match.toGroupView(match.pitchId() == null ? null : places.get(match.pitchId()), people, me,
+                    manages);
+        }
     }
 }

@@ -135,8 +135,13 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
     page.getByRole('region', { name: 'Twoje grupy' }).getByRole('link', { name }),
   ).toBeVisible();
 
+  // Called off, and Ania was signed up for it: the start page says so
+  await expect(page.getByRole('region', { name: 'Najbliższy mecz' })).toContainText(
+    'Mecz odwołany',
+  );
+
   // Closed: only to look at, until opened again or deleted for good
-  await page.getByRole('link', { name }).click();
+  await page.getByRole('region', { name: 'Twoje grupy' }).getByRole('link', { name }).click();
   await page.getByRole('button', { name: 'Zamknij grupę' }).click();
   await page.getByRole('button', { name: 'Tak, zamknij grupę' }).click();
   await expect(page.getByTestId('closed')).toContainText('Grupa zamknięta');
@@ -203,6 +208,10 @@ for (const viewport of [
           closedAt: null,
         }));
         return route.fulfill({ json: { data: { myGroups } } });
+      }
+      // Other tests' groups are Ania's too
+      if (operation === 'NearestMatches') {
+        return route.fulfill({ json: { data: { nearestMatches: [] } } });
       }
       if (operation === 'Group') {
         const players = ids.map((id) => ({

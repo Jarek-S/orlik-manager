@@ -46,6 +46,22 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
     List<Match> findByGroupIdAndStartsAtLessThanEqualOrderByStartsAtDescIdDesc(UUID groupId, Instant time,
             Limit limit);
 
+    /**
+     * In the order of playing: matches ahead, and those the players have to do with — on the list of one that has
+     * started after {@code over}, or signed up for one called off.
+     */
+    @Query("""
+            select m from Match m
+            where m.groupId in :groupIds and m.startsAt > :over
+              and (m.status <> pl.net.orlik.match.internal.MatchStatus.CANCELLED and m.startsAt > :now
+                or exists (select s.id from Signup s where s.match = m and s.playerId in :playerIds
+                    and (s.status = pl.net.orlik.match.SignupStatus.CONFIRMED
+                      or s.status = pl.net.orlik.match.SignupStatus.WAITLIST
+                        and m.status = pl.net.orlik.match.internal.MatchStatus.CANCELLED)))
+            order by m.startsAt, m.id""")
+    List<Match> findNearest(Collection<UUID> groupIds, Collection<UUID> playerIds, Instant now, Instant over,
+            Limit limit);
+
     /** The player was on the list (not on the waiting list) of a match that took place, started before {@code now}. */
     @Query("""
             select count(s) > 0 from Signup s

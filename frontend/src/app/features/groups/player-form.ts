@@ -326,6 +326,7 @@ export class PlayerForm implements OnInit {
 
   protected save(): void {
     this.form.markAllAsTouched();
+    this.form.markAllAsDirty();
     if (this.form.invalid || this.busy()) {
       return;
     }
@@ -418,9 +419,13 @@ export class PlayerForm implements OnInit {
     return `player-${this.player()?.id ?? 'new'}-${field}`;
   }
 
+  /**
+   * Not for a field only left empty: after adding a player the next name is focused, and a message showing up on
+   * leaving it would move the list away from under the button being clicked.
+   */
   protected invalid(name: keyof typeof this.form.controls): boolean {
     const control = this.form.controls[name];
-    return control.touched && control.invalid;
+    return control.touched && control.dirty && control.invalid;
   }
 }
 
