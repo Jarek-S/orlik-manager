@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
-import { DeleteAccountDocument, MyGroupsDocument } from '../../core/graphql/generated';
+import { DeleteAccountDocument } from './me.generated';
+import { MyGroupsDocument } from '../groups/my-groups.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 
 interface OwnedGroup {

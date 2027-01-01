@@ -1,4 +1,4 @@
-import type { QuickListFieldsFragment } from '../../core/graphql/generated';
+import type { QuickListFieldsFragment } from './quick-list.generated';
 
 type Signup = QuickListFieldsFragment['match']['signups'][number];
 

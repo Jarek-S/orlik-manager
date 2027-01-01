@@ -20,7 +20,7 @@ import {
   type QuickListFieldsFragment,
   RenameQuickListTeamDocument,
   type TeamSide,
-} from '../../core/graphql/generated';
+} from './quick-list.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { Lineups } from './lineups';
 import { AllowedText, cleanText } from '../../shared/user-text/user-text';

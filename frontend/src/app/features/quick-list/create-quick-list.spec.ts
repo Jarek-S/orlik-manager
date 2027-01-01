@@ -5,7 +5,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
 import { Session } from '../../core/auth/session';
-import { CreateQuickListDocument } from '../../core/graphql/generated';
+import { CreateQuickListDocument } from './quick-list.generated';
 import {
   controlledFakeTurnstile,
   provideFakeTurnstile,

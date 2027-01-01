@@ -9,7 +9,7 @@ import {
   DeleteGroupDocument,
   type GroupFieldsFragment,
   ReopenGroupDocument,
-} from '../../core/graphql/generated';
+} from './groups.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 
 /**

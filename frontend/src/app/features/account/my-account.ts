@@ -6,7 +6,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
 import { Session } from '../../core/auth/session';
-import { MeDocument } from '../../core/graphql/generated';
+import { MeDocument } from './me.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { DeleteAccount } from './delete-account';
 

@@ -9,14 +9,14 @@ import {
   DeleteGroupMatchDocument,
   GroupMatchesDocument,
   type GroupMatchFieldsFragment,
-  GroupPitchesDocument,
   type GroupRole,
   MoveInGroupMatchDocument,
   RemoveFromGroupMatchDocument,
   SignUpForGroupMatchDocument,
   UpdateGroupMatchDocument,
   WithdrawFromGroupMatchDocument,
-} from '../../core/graphql/generated';
+} from './matches.generated';
+import { GroupPitchesDocument } from '../groups/pitches.generated';
 import { GroupMatches } from './group-matches';
 
 describe('GroupMatches', () => {

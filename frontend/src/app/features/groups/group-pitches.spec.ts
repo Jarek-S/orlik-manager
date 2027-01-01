@@ -7,7 +7,7 @@ import {
   DeletePitchDocument,
   GroupPitchesDocument,
   UpdatePitchDocument,
-} from '../../core/graphql/generated';
+} from './pitches.generated';
 import { GroupPitches } from './group-pitches';
 
 describe('GroupPitches', () => {

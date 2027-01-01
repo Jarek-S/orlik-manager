@@ -7,7 +7,7 @@ import {
   type QuickListFieldsFragment,
   RenewQuickListOrganizerLinkDocument,
   UpdateQuickListDocument,
-} from '../../core/graphql/generated';
+} from './quick-list.generated';
 import { OrganizerPanel } from './organizer-panel';
 import { quickList } from './quick-list.testing';
 

@@ -9,7 +9,7 @@ import {
   AcceptInvitationDocument,
   InvitationDocument,
   type InvitationQuery,
-} from '../../core/graphql/generated';
+} from './invitation.generated';
 import { InvitationPage } from './invitation-page';
 
 const GROUP_ID = '0193a0b4-7c3e-7d2a-9f1e-3b5c6d7e8f90';

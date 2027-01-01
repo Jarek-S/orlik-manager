@@ -5,7 +5,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { Session } from '../../core/auth/session';
-import { CreateGroupDocument } from '../../core/graphql/generated';
+import { CreateGroupDocument } from './groups.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import {
   AllowedText,

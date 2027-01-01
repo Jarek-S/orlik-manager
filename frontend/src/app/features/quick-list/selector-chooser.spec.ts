@@ -8,7 +8,7 @@ import {
   ChooseQuickListSelectorDocument,
   type QuickListFieldsFragment,
   RenewQuickListSelectorLinkDocument,
-} from '../../core/graphql/generated';
+} from './quick-list.generated';
 import { SelectorChooser } from './selector-chooser';
 import { quickList, signup } from './quick-list.testing';
 

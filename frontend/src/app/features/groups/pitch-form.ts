@@ -20,7 +20,7 @@ import {
   type PitchFieldsFragment,
   type PitchSurface,
   UpdatePitchDocument,
-} from '../../core/graphql/generated';
+} from './pitches.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 

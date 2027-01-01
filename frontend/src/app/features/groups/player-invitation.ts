@@ -17,7 +17,7 @@ import {
   type GroupInvitationsQuery,
   InvitePlayerDocument,
   RevokeInvitationDocument,
-} from '../../core/graphql/generated';
+} from './groups.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { CopyLink } from '../../shared/copy-link/copy-link';
 import type { GroupPlayer } from './player-form';

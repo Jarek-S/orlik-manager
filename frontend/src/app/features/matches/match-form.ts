@@ -10,9 +10,9 @@ import {
   DeleteGroupMatchDocument,
   type GroupMatchFieldsFragment,
   type GroupMatchListFieldsFragment,
-  GroupPitchesDocument,
   UpdateGroupMatchDocument,
-} from '../../core/graphql/generated';
+} from './matches.generated';
+import { GroupPitchesDocument } from '../groups/pitches.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { dayOf, isoDate } from '../../shared/match-time/match-date';
 import { MatchTimeFields } from '../../shared/match-time/match-time-fields';

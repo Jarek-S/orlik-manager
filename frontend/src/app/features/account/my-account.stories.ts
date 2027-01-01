@@ -5,7 +5,7 @@ import { applicationConfig } from '@storybook/angular-vite';
 import { provideApollo } from 'apollo-angular';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { Session } from '../../core/auth/session';
-import type { MeQuery } from '../../core/graphql/generated';
+import type { MeQuery } from './me.generated';
 import { MyAccount } from './my-account';
 
 /** Apollo answering every operation from `answer` instead of the backend. */

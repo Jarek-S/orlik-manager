@@ -16,7 +16,7 @@ import {
   ChooseQuickListSelectorDocument,
   type QuickListFieldsFragment,
   RenewQuickListSelectorLinkDocument,
-} from '../../core/graphql/generated';
+} from './quick-list.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { CopyLink } from '../../shared/copy-link/copy-link';
 import { selectorLink } from './links';

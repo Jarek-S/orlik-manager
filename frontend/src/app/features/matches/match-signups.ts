@@ -13,7 +13,7 @@ import {
   RemoveFromGroupMatchDocument,
   SignUpForGroupMatchDocument,
   WithdrawFromGroupMatchDocument,
-} from '../../core/graphql/generated';
+} from './matches.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 
 type Signup = GroupMatchFieldsFragment['signups'][number];

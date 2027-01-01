@@ -18,14 +18,14 @@ import {
   HandOverGroupDocument,
   InvitePlayerDocument,
   LeaveGroupDocument,
-  MyGroupsDocument,
   RemovePlayerDocument,
   ReopenGroupDocument,
   RestorePlayerDocument,
   RevokeInvitationDocument,
   SetAdminDocument,
   UpdatePlayerDocument,
-} from '../../core/graphql/generated';
+} from './groups.generated';
+import { MyGroupsDocument } from './my-groups.generated';
 import { CreateGroup } from './create-group';
 import { GroupPage } from './group-page';
 import { MyGroups } from './my-groups';

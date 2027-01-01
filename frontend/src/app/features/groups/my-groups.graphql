@@ -1,0 +1,8 @@
+query MyGroups {
+  myGroups {
+    id
+    name
+    myRole
+    closedAt
+  }
+}

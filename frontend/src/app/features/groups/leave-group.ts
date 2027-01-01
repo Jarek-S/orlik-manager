@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
-import { LeaveGroupDocument } from '../../core/graphql/generated';
+import { LeaveGroupDocument } from './groups.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 
 /** For a member other than the owner: leaves the group after a confirmation and goes back to their groups. */

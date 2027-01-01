@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 
 /**
  * Apollo over Angular's HttpClient, so the auth interceptor adds the access token. Operations are typed documents
- * generated from the backend schema (`generated.ts`, `npm run codegen`).
+ * generated from the backend schema (`*.generated.ts`, `npm run codegen`).
  */
 export function provideGraphQl(): Provider {
   return provideApollo(() => ({

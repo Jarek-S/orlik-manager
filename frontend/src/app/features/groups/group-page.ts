@@ -11,7 +11,7 @@ import {
   GroupDocument,
   type GroupFieldsFragment,
   GroupInvitationsDocument,
-} from '../../core/graphql/generated';
+} from './groups.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { CloseGroup } from './close-group';
 import { FormerPlayers } from './former-players';

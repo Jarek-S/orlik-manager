@@ -24,7 +24,7 @@ import {
   RemovePlayerDocument,
   SetAdminDocument,
   UpdatePlayerDocument,
-} from '../../core/graphql/generated';
+} from './groups.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 

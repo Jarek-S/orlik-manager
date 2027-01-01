@@ -47,7 +47,7 @@ Thumbs.db
 /.nx
 
 # Generated from the backend GraphQL schema (npm run codegen)
-src/app/core/graphql/generated.ts
+*.generated.ts
 
 # Playwright (npm run e2e)
 /test-results

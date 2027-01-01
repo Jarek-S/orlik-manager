@@ -6,7 +6,7 @@ import { lucidePencil } from '@ng-icons/lucide';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
-import { GroupPitchesDocument, type PitchFieldsFragment } from '../../core/graphql/generated';
+import { GroupPitchesDocument, type PitchFieldsFragment } from './pitches.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { PitchForm } from './pitch-form';
 

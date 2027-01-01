@@ -26,7 +26,7 @@ import {
   RemoveFromQuickListDocument,
   SignUpForQuickListDocument,
   WithdrawFromQuickListDocument,
-} from '../../core/graphql/generated';
+} from './quick-list.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { HumanCheck } from '../../shared/human-check/human-check';
 import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';

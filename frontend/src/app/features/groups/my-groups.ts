@@ -5,7 +5,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
-import { MyGroupsDocument } from '../../core/graphql/generated';
+import { MyGroupsDocument } from './my-groups.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 
 /** The signed-in user's groups, and the way to a new one. */

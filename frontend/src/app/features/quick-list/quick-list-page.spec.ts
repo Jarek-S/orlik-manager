@@ -9,7 +9,7 @@ import {
   RemoveFromQuickListDocument,
   SignUpForQuickListDocument,
   WithdrawFromQuickListDocument,
-} from '../../core/graphql/generated';
+} from './quick-list.generated';
 import { provideFakeTurnstile, TEST_HUMAN_CHECK_TOKEN } from '../../shared/human-check/testing';
 import { QuickListPage, REFRESH_EVERY_MS } from './quick-list-page';
 import { quickList, signup, teams } from './quick-list.testing';

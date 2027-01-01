@@ -1,7 +1,7 @@
 import { Component, computed, input, type TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
-import type { QuickListFieldsFragment } from '../../core/graphql/generated';
+import type { QuickListFieldsFragment } from './quick-list.generated';
 import { PersonName } from './person-name';
 import { type Signup, teamLineups } from './teams';
 

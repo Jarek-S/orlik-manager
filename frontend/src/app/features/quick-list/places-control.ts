@@ -3,10 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
-import {
-  type QuickListFieldsFragment,
-  UpdateQuickListDocument,
-} from '../../core/graphql/generated';
+import { type QuickListFieldsFragment, UpdateQuickListDocument } from './quick-list.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 
 /** The API's range of places (`QuickListController`); a list created before the minimum may have fewer. */

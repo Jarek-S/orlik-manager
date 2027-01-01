@@ -1,12 +1,3 @@
-query MyGroups {
-  myGroups {
-    id
-    name
-    myRole
-    closedAt
-  }
-}
-
 fragment GroupFields on Group {
   id
   name

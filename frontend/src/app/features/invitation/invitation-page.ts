@@ -7,7 +7,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
 import { Session } from '../../core/auth/session';
-import { AcceptInvitationDocument, InvitationDocument } from '../../core/graphql/generated';
+import { AcceptInvitationDocument, InvitationDocument } from './invitation.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 

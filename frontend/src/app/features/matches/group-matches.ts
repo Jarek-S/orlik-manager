@@ -11,7 +11,7 @@ import {
   type GroupMatchFieldsFragment,
   type GroupMatchListFieldsFragment,
   GroupMatchesDocument,
-} from '../../core/graphql/generated';
+} from './matches.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { formatMatchDate } from '../../shared/match-time/match-date';
 import { MatchForm } from './match-form';

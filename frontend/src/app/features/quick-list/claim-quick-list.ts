@@ -4,10 +4,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map, type Observable } from 'rxjs';
-import {
-  ClaimQuickListDocument,
-  ClaimQuickListSelectorDocument,
-} from '../../core/graphql/generated';
+import { ClaimQuickListDocument, ClaimQuickListSelectorDocument } from './quick-list.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 
 /**

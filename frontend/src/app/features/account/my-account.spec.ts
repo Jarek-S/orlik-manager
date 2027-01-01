@@ -5,13 +5,9 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
 import { Session } from '../../core/auth/session';
-import {
-  DeleteAccountDocument,
-  type GroupRole,
-  MeDocument,
-  type MeQuery,
-  MyGroupsDocument,
-} from '../../core/graphql/generated';
+import { DeleteAccountDocument, MeDocument, type MeQuery } from './me.generated';
+import { type GroupRole } from '../groups/groups.generated';
+import { MyGroupsDocument } from '../groups/my-groups.generated';
 import { MyAccount } from './my-account';
 
 describe('MyAccount', () => {

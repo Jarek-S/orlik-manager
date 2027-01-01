@@ -2,10 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
-import {
-  type QuickListFieldsFragment,
-  UpdateQuickListDocument,
-} from '../../core/graphql/generated';
+import { type QuickListFieldsFragment, UpdateQuickListDocument } from './quick-list.generated';
 import { PlacesControl } from './places-control';
 import { quickList, signup } from './quick-list.testing';
 

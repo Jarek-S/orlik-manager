@@ -9,7 +9,7 @@ import {
   PublishQuickListLineupsDocument,
   type QuickListFieldsFragment,
   RenameQuickListTeamDocument,
-} from '../../core/graphql/generated';
+} from './quick-list.generated';
 import { quickList, signup, teams } from './quick-list.testing';
 import { TeamsEditor } from './teams-editor';
 

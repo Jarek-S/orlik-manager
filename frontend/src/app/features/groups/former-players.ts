@@ -9,7 +9,7 @@ import {
   DeleteFormerPlayerDocument,
   type GroupFieldsFragment,
   RestorePlayerDocument,
-} from '../../core/graphql/generated';
+} from './groups.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 
 type FormerPlayer = NonNullable<GroupFieldsFragment['formerPlayers']>[number];
