@@ -219,6 +219,12 @@
       "someone": "Składy wybiera: {{name}}",
       "formerPlayer": "Były zawodnik"
     },
+    "lineups": {
+      "pick": "Ułóż składy",
+      "change": "Zmień składy",
+      "done": "Gotowe",
+      "draft": "Składy nie są jeszcze opublikowane."
+    },
     "signups": {
       "count": "Zapisani: {{count}} z {{limit}}",
       "waitingCount": "oczekujący: {{count}}",
@@ -350,29 +356,7 @@
       "privacy": "Polityka prywatności"
     },
     "teams": {
-      "title": "Składy",
-      "afterClosing": "Składy ułożysz po zamknięciu zapisów.",
-      "defaultName": "Drużyna {{n}}",
-      "nameLabel": "Nazwa drużyny {{n}}",
-      "assignLabel": "{{name}}: {{team}}",
-      "draw": "Losuj",
-      "clear": "Wyczyść",
-      "clearQuestion": "Wyczyścić składy? Wszyscy wypadną z drużyn, nazwy drużyn zostaną.",
-      "clearConfirm": "Tak, wyczyść",
-      "clearCancel": "Nie",
-      "publish": "Opublikuj składy",
-      "hide": "Ukryj składy",
-      "hiddenHint": "Opublikuj składy, jeśli gracze mają je zobaczyć.",
-      "publishedHint": "Składy są opublikowane, gracze mogą je zobaczyć.",
-      "publishedIncompleteHint": "Składy są opublikowane, ale niekompletne — gracze widzą je w tej postaci.",
-      "noPlayers": "Na liście nikogo jeszcze nie ma.",
-      "count": "{{count}} os.",
-      "empty": "Nikogo jeszcze nie ma w tej drużynie.",
-      "unassigned": "Bez drużyny",
-      "viewList": "Lista",
-      "viewTeams": "Składy",
-      "viewLabel": "Widok",
-      "incompleteHint": "Składy będzie można opublikować po ich skompletowaniu."
+      "afterClosing": "Składy ułożysz po zamknięciu zapisów."
     },
     "selector": {
       "label": "Kto wybiera składy",
@@ -397,6 +381,30 @@
       "qr": "Kod QR dla CoachPada",
       "qrHint": "Zeskanuj kod w CoachPadzie („Skanuj kod listy”) albo aparatem telefonu — składy trafią do notatnika meczowego."
     }
+  },
+  "teams": {
+    "title": "Składy",
+    "defaultName": "Drużyna {{n}}",
+    "nameLabel": "Nazwa drużyny {{n}}",
+    "assignLabel": "{{name}}: {{team}}",
+    "draw": "Losuj",
+    "clear": "Wyczyść",
+    "clearQuestion": "Wyczyścić składy? Wszyscy wypadną z drużyn, nazwy drużyn zostaną.",
+    "clearConfirm": "Tak, wyczyść",
+    "clearCancel": "Nie",
+    "publish": "Opublikuj składy",
+    "hide": "Ukryj składy",
+    "hiddenHint": "Opublikuj składy, jeśli gracze mają je zobaczyć.",
+    "publishedHint": "Składy są opublikowane, gracze mogą je zobaczyć.",
+    "publishedIncompleteHint": "Składy są opublikowane, ale niekompletne — gracze widzą je w tej postaci.",
+    "noPlayers": "Na liście nikogo jeszcze nie ma.",
+    "count": "{{count}} os.",
+    "empty": "Nikogo jeszcze nie ma w tej drużynie.",
+    "unassigned": "Bez drużyny",
+    "viewList": "Lista",
+    "viewTeams": "Składy",
+    "viewLabel": "Widok",
+    "incompleteHint": "Składy będzie można opublikować po ich skompletowaniu."
   },
   "humanCheck": {
     "unavailable": "Nie udało się wczytać weryfikacji, że nie jesteś robotem. Sprawdź internet i odśwież stronę.",

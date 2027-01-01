@@ -2,6 +2,7 @@ package pl.net.orlik.match.graphql;
 
 import static pl.net.orlik.common.UserText.Kind.LINE;
 import static pl.net.orlik.common.UserText.Kind.LINES;
+import static pl.net.orlik.common.UserText.Kind.NAME;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Controller;
 import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.AllowedText;
 import pl.net.orlik.common.PlatformTime;
+import pl.net.orlik.match.TeamSide;
 import pl.net.orlik.match.internal.GroupMatchDetails;
 import pl.net.orlik.match.internal.GroupMatchList;
 import pl.net.orlik.match.internal.GroupMatchView;
@@ -122,6 +124,35 @@ class GroupMatchController {
     GroupMatchList chooseGroupMatchSelector(@Argument UUID matchId, @Argument UUID playerId,
                                             @AuthenticationPrincipal CurrentAccount account) {
         return matches.chooseSelector(matchId, playerId, account);
+    }
+
+    @MutationMapping
+    GroupMatchList assignToGroupMatchTeam(@Argument UUID matchId, @Argument UUID playerId, @Argument TeamSide side,
+                                          @AuthenticationPrincipal CurrentAccount account) {
+        return matches.assignToTeam(matchId, playerId, side, account);
+    }
+
+    @MutationMapping
+    GroupMatchList drawGroupMatchTeams(@Argument UUID matchId, @AuthenticationPrincipal CurrentAccount account) {
+        return matches.drawTeams(matchId, account);
+    }
+
+    @MutationMapping
+    GroupMatchList clearGroupMatchTeams(@Argument UUID matchId, @AuthenticationPrincipal CurrentAccount account) {
+        return matches.clearTeams(matchId, account);
+    }
+
+    @MutationMapping
+    GroupMatchList renameGroupMatchTeam(@Argument UUID matchId, @Argument @NotNull TeamSide side,
+                                        @Argument @Size(max = 30) @AllowedText(NAME) String name,
+                                        @AuthenticationPrincipal CurrentAccount account) {
+        return matches.renameTeam(matchId, side, name, account);
+    }
+
+    @MutationMapping
+    GroupMatchList publishGroupMatchLineups(@Argument UUID matchId, @Argument boolean published,
+                                            @AuthenticationPrincipal CurrentAccount account) {
+        return matches.publishLineups(matchId, published, account);
     }
 
     @SchemaMapping(typeName = "GroupMatch")

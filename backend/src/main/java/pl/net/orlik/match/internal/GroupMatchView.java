@@ -5,7 +5,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
+import pl.net.orlik.match.MatchView;
 import pl.net.orlik.match.SignupStatus;
+import pl.net.orlik.match.TeamSide;
 
 /**
  * A match of a group as its members see it.
@@ -16,12 +18,15 @@ import pl.net.orlik.match.SignupStatus;
  * @param cancelledAt        {@code null}: not called off
  * @param cancellationReason {@code null}: not called off, or no reason given
  * @param selector           {@code null}: nobody, the owner and admins pick the teams
+ * @param lineupsPublished   the whole group sees the teams
+ * @param teams              both, the first one first; empty when the viewer does not see them
  * @param signups the list, then the waiting list, each in its order
  */
 public record GroupMatchView(UUID id, LocalDate date, LocalTime time, Instant startsAt, UUID pitchId, String venue,
         String address, int playersPerTeam, boolean withGoalkeeper, int signupLimit, Instant signupDeadline,
         int signupsEndHoursBefore, String note, Instant cancelledAt, String cancellationReason,
-        SelectorView selector, List<SignupView> signups) {
+        SelectorView selector, boolean lineupsPublished, List<MatchView.TeamView> teams,
+        List<SignupView> signups) {
 
     /**
      * Who picks the teams, signed up or not.
@@ -36,7 +41,9 @@ public record GroupMatchView(UUID id, LocalDate date, LocalTime time, Instant st
      * @param name             {@code null}: a former player whose name has been removed
      * @param waitlistPosition 1, 2, … on the waiting list; {@code null} when confirmed
      * @param me               the viewer's own entry
+     * @param team             {@code null}: in none, or the viewer does not see the teams
      */
-    public record SignupView(UUID playerId, String name, SignupStatus status, Integer waitlistPosition, boolean me) {
+    public record SignupView(UUID playerId, String name, SignupStatus status, Integer waitlistPosition, boolean me,
+            TeamSide team) {
     }
 }

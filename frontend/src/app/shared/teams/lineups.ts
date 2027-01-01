@@ -1,12 +1,11 @@
 import { Component, computed, input, type TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
-import type { QuickListFieldsFragment } from './quick-list.generated';
 import { PersonName } from './person-name';
-import { type Signup, teamLineups } from './teams';
+import { type Team, teamLineups, type TeamPlayer } from './teams';
 
 /**
- * The teams in two columns: what players see once they are published, and the organizer's second view of them.
+ * The teams in two columns: what players see once they are published, and the second view of whoever picks them.
  * People on the list who are in no team yet come below, so nobody on the list disappears from the page.
  */
 @Component({
@@ -14,7 +13,7 @@ import { type Signup, teamLineups } from './teams';
   imports: [TranslocoDirective, NgTemplateOutlet, PersonName],
   template: `
     <section
-      *transloco="let t; prefix: 'quickList.teams'"
+      *transloco="let t; prefix: 'teams'"
       [attr.aria-labelledby]="titled() ? 'lineups-title' : null"
       [attr.aria-label]="titled() ? null : t('title')"
       class="flex flex-col gap-3"
@@ -24,7 +23,7 @@ import { type Signup, teamLineups } from './teams';
         <h2 id="lineups-title" class="text-lg font-semibold">{{ t('title') }}</h2>
       }
       <div class="grid grid-cols-2 gap-3">
-        @for (team of teams(); track team.side) {
+        @for (team of lineups(); track team.side) {
           <div class="min-w-0 rounded-md bg-(--navy-950)/40 px-3 py-2">
             <h3 class="mb-2 border-b border-white/15 pb-2 font-semibold break-words">
               {{ team.name ?? t('defaultName', { n: team.number }) }}
@@ -72,17 +71,17 @@ import { type Signup, teamLineups } from './teams';
     </section>
   `,
 })
-export class Lineups {
-  readonly list = input.required<QuickListFieldsFragment>();
-  /** With its own heading; without one where a switch above already names the view. */
+export class Lineups<P extends TeamPlayer> {
+  readonly teams = input.required<readonly Team[]>();
+  /** Everybody on the list (not the waiting list), in its order. */
+  readonly players = input.required<readonly P[]>();
+  /** With its own heading; without one where something above already names the view. */
   readonly titled = input(true);
   /** Buttons next to each person (withdrawing one's own entry), from the page. */
-  readonly actions = input<TemplateRef<{ $implicit: Signup }> | null>(null);
+  readonly actions = input<TemplateRef<{ $implicit: P }> | null>(null);
 
-  protected readonly teams = computed(() => teamLineups(this.list().match));
+  protected readonly lineups = computed(() => teamLineups(this.teams(), this.players()));
   protected readonly unassigned = computed(() =>
-    this.list().match.signups.filter(
-      (signup) => signup.status === 'CONFIRMED' && signup.team === null,
-    ),
+    this.players().filter((player) => player.team === null),
   );
 }

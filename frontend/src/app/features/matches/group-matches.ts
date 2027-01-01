@@ -17,6 +17,7 @@ import { formatMatchDate } from '../../shared/match-time/match-date';
 import { MatchForm } from './match-form';
 import { MatchSelector } from './match-selector';
 import { MatchSignups } from './match-signups';
+import { MatchTeams } from './match-teams';
 
 /** A group's matches (`/groups/<id>/matches`): its members see them and sign up, the owner and admins plan them. */
 @Component({
@@ -30,6 +31,7 @@ import { MatchSignups } from './match-signups';
     MatchForm,
     MatchSelector,
     MatchSignups,
+    MatchTeams,
   ],
   providers: [provideIcons({ lucideArrowLeft, lucidePencil })],
   host: { class: 'flex min-h-0 flex-col' },
@@ -144,13 +146,20 @@ import { MatchSignups } from './match-signups';
                         [manages]="manages()"
                         (changed)="show($event)"
                       />
+                      <app-match-teams
+                        class="mt-2"
+                        [match]="match"
+                        [formerPlayer]="t('signups.formerPlayer')"
+                        [picks]="picksTeams(match)"
+                        (changed)="show($event)"
+                      />
                       <app-match-signups
                         class="mt-2"
                         [match]="match"
                         [players]="data.group.players"
                         [member]="!!data.group.myRole && !data.group.closedAt"
                         [manages]="manages()"
-                        [expanded]="match.id === nearest()"
+                        [expanded]="match.id === nearest() && !match.lineupsPublished"
                         (changed)="show($event)"
                       />
                     } @else if (match.signups.length) {
@@ -182,7 +191,13 @@ import { MatchSignups } from './match-signups';
                         }
                       </p>
                       <p class="text-sm text-muted-foreground">{{ match.venue }}</p>
-                      @if (played(match).length) {
+                      @if (match.lineupsPublished && !match.cancelledAt) {
+                        <app-match-teams
+                          class="mt-1"
+                          [match]="match"
+                          [formerPlayer]="t('signups.formerPlayer')"
+                        />
+                      } @else if (played(match).length) {
                         <p class="text-sm">
                           @for (signup of played(match); track signup.playerId) {
                             {{ signup.name ?? t('signups.formerPlayer') }}{{ $last ? '' : ', ' }}
@@ -239,6 +254,12 @@ export class GroupMatches {
   /** Until the kick-off, unless called off. */
   protected mayEdit(match: GroupMatchFieldsFragment): boolean {
     return this.manages() && !match.cancelledAt && new Date(match.startsAt).getTime() > Date.now();
+  }
+
+  /** The selector does, and whoever runs the group; in an open one. */
+  protected picksTeams(match: GroupMatchFieldsFragment): boolean {
+    const group = this.page.hasValue() ? this.page.value()?.group : null;
+    return this.manages() || (!group?.closedAt && !!match.selector?.me);
   }
 
   /** Those on the list, not the ones who only waited; nobody in a match called off. */

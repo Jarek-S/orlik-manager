@@ -32,9 +32,9 @@ import { HumanCheck } from '../../shared/human-check/human-check';
 import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/user-text';
 import { CoachPadExport } from './coachpad-export';
 import { formatMatchDate } from '../../shared/match-time/match-date';
-import { Lineups } from './lineups';
+import { Lineups } from '../../shared/teams/lineups';
 import { OrganizerPanel } from './organizer-panel';
-import { PersonName } from './person-name';
+import { PersonName } from '../../shared/teams/person-name';
 import { PlacesControl } from './places-control';
 import { TeamsEditor } from './teams-editor';
 

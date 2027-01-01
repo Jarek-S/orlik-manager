@@ -7,9 +7,6 @@ import {
   signal,
   type TemplateRef,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
-import { TranslocoDirective } from '@jsverse/transloco';
-import { HlmButton } from '@spartan-ng/helm/button';
 import { Apollo } from 'apollo-angular';
 import { map, type Observable } from 'rxjs';
 import {
@@ -21,33 +18,35 @@ import {
   RenameQuickListTeamDocument,
   type TeamSide,
 } from './quick-list.generated';
-import { ApiError } from '../../shared/api-error/api-error';
-import { Lineups } from './lineups';
-import { AllowedText, cleanText } from '../../shared/user-text/user-text';
-import { PersonName } from './person-name';
+import { TeamPicker } from '../../shared/teams/team-picker';
 import { PlacesControl } from './places-control';
-import { type Signup, teamLineups } from './teams';
+
+type Signup = QuickListFieldsFragment['match']['signups'][number];
 
 /**
  * The organizer's list once the sign-ups are closed or the match has started — from then on at any time, also after
- * the match: the people on the list (not the waiting list) with a button per team, a tap puts the person into it,
- * a tap on the pressed one takes them out. A switch shows the teams in two columns instead, as players see them.
- * Names of the teams, a random split, clearing (after a confirmation), and publishing for the players.
- * Each change gives the whole list back through `changed`.
+ * the match: picking the teams, with the number of places. Each change gives the whole list back through `changed`.
  */
 @Component({
   selector: 'app-teams-editor',
-  imports: [
-    TranslocoDirective,
-    NgTemplateOutlet,
-    HlmButton,
-    ApiError,
-    Lineups,
-    PersonName,
-    PlacesControl,
-    AllowedText,
-  ],
-  templateUrl: './teams-editor.html',
+  imports: [TeamPicker, PlacesControl],
+  template: `
+    <app-team-picker
+      [teams]="list().match.teams"
+      [players]="players()"
+      [published]="list().match.lineupsPublished"
+      [busy]="busy()"
+      [error]="error()"
+      [actions]="actions()"
+      (assigned)="assign($event.player, $event.side)"
+      (renamed)="rename($event.side, $event.name)"
+      (drawn)="draw()"
+      (cleared)="clear()"
+      (publishing)="publish($event)"
+    >
+      <app-places-control [list]="list()" (changed)="changed.emit($event)" />
+    </app-team-picker>
+  `,
 })
 export class TeamsEditor {
   private readonly apollo = inject(Apollo);
@@ -57,57 +56,31 @@ export class TeamsEditor {
   readonly actions = input<TemplateRef<{ $implicit: Signup }> | null>(null);
   readonly changed = output<QuickListFieldsFragment>();
 
-  /** The list with the team buttons, or the teams in two columns. */
-  protected readonly view = signal<'list' | 'teams'>('list');
   protected readonly busy = signal(false);
   protected readonly error = signal<unknown>(null);
-  /** "Clear" asks once more: it undoes the whole split. */
-  protected readonly confirmingClear = signal(false);
-
-  protected readonly teams = computed(() => teamLineups(this.list().match));
   protected readonly players = computed(() =>
     this.list().match.signups.filter((signup) => signup.status === 'CONFIRMED'),
   );
-  /**
-   * The teams are picked: everybody on the list is in a team and the teams are even (one more in one of them when
-   * the number is odd). Only then can they be published.
-   */
-  protected readonly complete = computed(() => {
-    const players = this.players();
-    const home = players.filter((player) => player.team === 'HOME').length;
-    const away = players.filter((player) => player.team === 'AWAY').length;
-    return players.length > 0 && home + away === players.length && Math.abs(home - away) <= 1;
-  });
-  /** A tap on the team the person is in takes them out of it. */
-  protected assign(signup: Signup, side: TeamSide): void {
+
+  protected assign(signup: Signup, side: TeamSide | null): void {
     this.run(
       this.apollo
         .mutate({
           mutation: AssignQuickListTeamDocument,
           fetchPolicy: 'no-cache',
-          variables: {
-            token: this.list().token,
-            signupId: signup.id,
-            side: signup.team === side ? null : side,
-          },
+          variables: { token: this.list().token, signupId: signup.id, side },
         })
         .pipe(map((result) => result.data?.assignQuickListTeam)),
     );
   }
 
-  /** A name without a letter ("...") is no name: the team gets its default one back. */
-  protected rename(side: TeamSide, current: string | null, typed: string): void {
-    const cleaned = cleanText(typed);
-    const name = /\p{L}/u.test(cleaned) ? cleaned : '';
-    if (name === (current ?? '')) {
-      return;
-    }
+  protected rename(side: TeamSide, name: string | null): void {
     this.run(
       this.apollo
         .mutate({
           mutation: RenameQuickListTeamDocument,
           fetchPolicy: 'no-cache',
-          variables: { token: this.list().token, side, name: name || null },
+          variables: { token: this.list().token, side, name },
         })
         .pipe(map((result) => result.data?.renameQuickListTeam)),
     );
@@ -134,7 +107,6 @@ export class TeamsEditor {
           variables: { token: this.list().token },
         })
         .pipe(map((result) => result.data?.clearQuickListTeams)),
-      () => this.confirmingClear.set(false),
     );
   }
 
@@ -150,7 +122,7 @@ export class TeamsEditor {
     );
   }
 
-  private run(operation: Observable<QuickListFieldsFragment | undefined>, done?: () => void): void {
+  private run(operation: Observable<QuickListFieldsFragment | undefined>): void {
     if (this.busy()) {
       return;
     }
@@ -162,7 +134,6 @@ export class TeamsEditor {
         if (list) {
           this.changed.emit(list);
         }
-        done?.();
       },
       error: (error: unknown) => {
         this.busy.set(false);

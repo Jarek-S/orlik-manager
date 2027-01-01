@@ -219,6 +219,12 @@
       "someone": "Teams teilt ein: {{name}}",
       "formerPlayer": "Ehemaliger Spieler"
     },
+    "lineups": {
+      "pick": "Teams einteilen",
+      "change": "Teams ändern",
+      "done": "Fertig",
+      "draft": "Die Teams sind noch nicht veröffentlicht."
+    },
     "signups": {
       "count": "Angemeldet: {{count}} von {{limit}}",
       "waitingCount": "wartend: {{count}}",
@@ -350,29 +356,7 @@
       "privacy": "Datenschutz"
     },
     "teams": {
-      "title": "Teams",
-      "afterClosing": "Die Teams teilst du ein, sobald die Anmeldung geschlossen ist.",
-      "defaultName": "Team {{n}}",
-      "nameLabel": "Name von Team {{n}}",
-      "assignLabel": "{{name}}: {{team}}",
-      "draw": "Auslosen",
-      "clear": "Leeren",
-      "clearQuestion": "Teams leeren? Alle verlassen die Teams, die Teamnamen bleiben.",
-      "clearConfirm": "Ja, leeren",
-      "clearCancel": "Nein",
-      "publish": "Teams veröffentlichen",
-      "hide": "Teams verbergen",
-      "hiddenHint": "Veröffentliche die Teams, wenn die Spieler sie sehen sollen.",
-      "publishedHint": "Die Teams sind veröffentlicht, die Spieler können sie sehen.",
-      "publishedIncompleteHint": "Die Teams sind veröffentlicht, aber unvollständig – die Spieler sehen sie so, wie sie sind.",
-      "noPlayers": "Es steht noch niemand auf der Liste.",
-      "count": "{{count}}",
-      "empty": "Noch niemand in diesem Team.",
-      "unassigned": "Ohne Team",
-      "viewList": "Liste",
-      "viewTeams": "Teams",
-      "viewLabel": "Ansicht",
-      "incompleteHint": "Die Teams können veröffentlicht werden, sobald sie vollständig sind."
+      "afterClosing": "Die Teams teilst du ein, sobald die Anmeldung geschlossen ist."
     },
     "selector": {
       "label": "Wer die Teams einteilt",
@@ -397,6 +381,30 @@
       "qr": "QR-Code für CoachPad",
       "qrHint": "Scanne den Code in CoachPad („Listencode scannen“) oder mit der Handykamera – die Mannschaften kommen ins Spielnotizbuch."
     }
+  },
+  "teams": {
+    "title": "Teams",
+    "defaultName": "Team {{n}}",
+    "nameLabel": "Name von Team {{n}}",
+    "assignLabel": "{{name}}: {{team}}",
+    "draw": "Auslosen",
+    "clear": "Leeren",
+    "clearQuestion": "Teams leeren? Alle verlassen die Teams, die Teamnamen bleiben.",
+    "clearConfirm": "Ja, leeren",
+    "clearCancel": "Nein",
+    "publish": "Teams veröffentlichen",
+    "hide": "Teams verbergen",
+    "hiddenHint": "Veröffentliche die Teams, wenn die Spieler sie sehen sollen.",
+    "publishedHint": "Die Teams sind veröffentlicht, die Spieler können sie sehen.",
+    "publishedIncompleteHint": "Die Teams sind veröffentlicht, aber unvollständig – die Spieler sehen sie so, wie sie sind.",
+    "noPlayers": "Es steht noch niemand auf der Liste.",
+    "count": "{{count}}",
+    "empty": "Noch niemand in diesem Team.",
+    "unassigned": "Ohne Team",
+    "viewList": "Liste",
+    "viewTeams": "Teams",
+    "viewLabel": "Ansicht",
+    "incompleteHint": "Die Teams können veröffentlicht werden, sobald sie vollständig sind."
   },
   "humanCheck": {
     "unavailable": "Die Prüfung, dass du kein Roboter bist, konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.",

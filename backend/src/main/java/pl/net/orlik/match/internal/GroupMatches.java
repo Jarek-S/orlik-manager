@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.springframework.context.event.EventListener;
@@ -21,6 +23,7 @@ import pl.net.orlik.group.GroupPlayers;
 import pl.net.orlik.group.PlayerDetached;
 import pl.net.orlik.group.PlayersLeave;
 import pl.net.orlik.match.MatchErrorCode;
+import pl.net.orlik.match.TeamSide;
 import pl.net.orlik.pitch.PitchPlace;
 import pl.net.orlik.pitch.PitchPlaces;
 
@@ -155,6 +158,47 @@ public class GroupMatches {
         return saved(groupId, account);
     }
 
+    /** Into the team, out of the other one; no side: out of the teams. Who may: {@link #pickedBy}. */
+    public GroupMatchList assignToTeam(UUID matchId, UUID playerId, TeamSide side, CurrentAccount account) {
+        return changeTeams(matchId, account, (match, now) -> match.assignPlayerToTeam(playerId, side, now));
+    }
+
+    public GroupMatchList drawTeams(UUID matchId, CurrentAccount account) {
+        return changeTeams(matchId, account, (match, now) -> match.drawTeams(ThreadLocalRandom.current(), now));
+    }
+
+    public GroupMatchList clearTeams(UUID matchId, CurrentAccount account) {
+        return changeTeams(matchId, account, Match::clearTeams);
+    }
+
+    public GroupMatchList renameTeam(UUID matchId, TeamSide side, String name, CurrentAccount account) {
+        return changeTeams(matchId, account, (match, now) -> match.renameTeam(side, name, now));
+    }
+
+    /** Published: the whole group sees the teams, and later changes at once. */
+    public GroupMatchList publishLineups(UUID matchId, boolean published, CurrentAccount account) {
+        return changeTeams(matchId, account, (match, now) -> match.publishLineups(published, now));
+    }
+
+    private GroupMatchList changeTeams(UUID matchId, CurrentAccount account, BiConsumer<Match, Instant> change) {
+        UUID groupId = groupOf(matchId);
+        change.accept(pickedBy(account, groupId, matchId), Instant.now(clock));
+        return saved(groupId, account);
+    }
+
+    /** The match, for its selector and those who run the group; {@code ACCESS_DENIED} for other members. */
+    private Match pickedBy(CurrentAccount account, UUID groupId, UUID matchId) {
+        if (access.manages(groupId, account)) {
+            return managedBy(account, groupId, matchId);
+        }
+        UUID own = players.lockOwn(groupId, account);
+        Match match = findLocked(matchId);
+        if (!match.selectedByPlayer(own)) {
+            throw new DomainException(CommonErrorCode.ACCESS_DENIED);
+        }
+        return match;
+    }
+
     /** Whoever leaves the group plays in none of its matches ahead, nor picks their teams; those who wait move up. */
     @EventListener
     void on(PlayersLeave leave) {
@@ -215,8 +259,9 @@ public class GroupMatches {
         Map<UUID, String> names = players.names(Stream.concat(upcoming.stream(), past.stream())
                 .flatMap(match -> match.playerIds().stream()).distinct().toList());
         UUID me = players.own(groupId, account.id()).orElse(null);
+        boolean manages = access.manages(groupId, account);
         Function<Match, GroupMatchView> view = match -> match.toGroupView(
-                match.pitchId() == null ? null : places.get(match.pitchId()), names, me);
+                match.pitchId() == null ? null : places.get(match.pitchId()), names, me, manages);
         return new GroupMatchList(upcoming.stream().map(view).toList(), past.stream().map(view).toList());
     }
 }

@@ -19,11 +19,17 @@ fragment GroupMatchFields on GroupMatch {
     name
     me
   }
+  lineupsPublished
+  teams {
+    side
+    name
+  }
   signups {
     playerId
     name
     status
     waitlistPosition
+    team
     me
   }
 }
@@ -110,6 +116,36 @@ mutation MoveInGroupMatch($matchId: UUID!, $playerId: UUID!, $ontoList: Boolean!
 
 mutation ChooseGroupMatchSelector($matchId: UUID!, $playerId: UUID) {
   chooseGroupMatchSelector(matchId: $matchId, playerId: $playerId) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation AssignToGroupMatchTeam($matchId: UUID!, $playerId: UUID!, $side: TeamSide) {
+  assignToGroupMatchTeam(matchId: $matchId, playerId: $playerId, side: $side) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation DrawGroupMatchTeams($matchId: UUID!) {
+  drawGroupMatchTeams(matchId: $matchId) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation ClearGroupMatchTeams($matchId: UUID!) {
+  clearGroupMatchTeams(matchId: $matchId) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation RenameGroupMatchTeam($matchId: UUID!, $side: TeamSide!, $name: String) {
+  renameGroupMatchTeam(matchId: $matchId, side: $side, name: $name) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation PublishGroupMatchLineups($matchId: UUID!, $published: Boolean!) {
+  publishGroupMatchLineups(matchId: $matchId, published: $published) {
     ...GroupMatchListFields
   }
 }

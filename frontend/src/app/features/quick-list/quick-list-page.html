@@ -123,7 +123,11 @@
           <app-teams-editor [list]="list" [actions]="entryActions" (changed)="updated($event)" />
         } @else if (!picksTeams() && list.match.lineupsPublished) {
           <!-- Published teams take the list's place for players -->
-          <app-lineups [list]="list" [actions]="entryActions" />
+          <app-lineups
+            [teams]="list.match.teams"
+            [players]="confirmed()"
+            [actions]="entryActions"
+          />
         } @else {
           <div>
             <div class="mb-2 flex items-center justify-between gap-3">
@@ -155,7 +159,7 @@
         @if (picksTeams() && !teamsMode()) {
           <!-- Published, then the sign-ups opened again: the one who picks sees the teams players see -->
           @if (list.match.lineupsPublished) {
-            <app-lineups [list]="list" />
+            <app-lineups [teams]="list.match.teams" [players]="confirmed()" />
           }
           <p class="text-sm text-muted-foreground" data-testid="teams-later">
             {{ t('teams.afterClosing') }}

@@ -102,6 +102,23 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await page.reload();
   await expect(page.getByTestId('selector')).toHaveText('Wybierasz składy na ten mecz.');
 
+  // Both play again, each in one team, for everybody to see
+  await page.getByRole('button', { name: 'Zapisz się' }).click();
+  await page.getByRole('button', { name: 'Ułóż składy' }).click();
+  const picker = page.getByTestId('teams-editor');
+  await picker.getByLabel('Nazwa drużyny 1').fill('Biali');
+  await picker.getByLabel('Nazwa drużyny 1').blur();
+  await picker.getByRole('button', { name: 'Ania: Biali' }).click();
+  await expect(picker.getByRole('button', { name: 'Ania: Biali' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await picker.getByRole('button', { name: 'Wojtas: Drużyna 2' }).click();
+  await picker.getByRole('button', { name: 'Opublikuj składy' }).click();
+  await expect(picker.getByRole('button', { name: 'Ukryj składy' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('lineups')).toContainText(/Biali.*Ania.*Drużyna 2.*Wojtas/s);
+
   // Called off, with the reason; still there after a reload
   await page.getByRole('button', { name: /Edytuj mecz/ }).click();
   await page.getByRole('button', { name: 'Odwołaj mecz' }).click();
@@ -110,7 +127,7 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await expect(matches).toContainText('Mecz odwołany');
   await page.reload();
   await expect(matches).toContainText('Boisko zalane');
-  await expect(matches).toContainText(/Byli zapisani:\s*Wojtas/);
+  await expect(matches).toContainText(/Byli zapisani:\s*Wojtas,\s*Ania/);
   await expect(page.getByRole('button', { name: 'Zapisz się' })).toBeHidden();
   await page.getByRole('link', { name }).click();
 

@@ -37,6 +37,8 @@ class GroupSignupApiTests {
     private static final String SELECTORS = "{ upcoming { selector { playerId name me } signups { name } } }";
     private static final String LIST_SELECTOR = "query($id: UUID!) { result: groupMatches(groupId: $id) "
             + SELECTORS + " }";
+    private static final String TEAMS = "{ upcoming { lineupsPublished teams { side name } signups { name team } } }";
+    private static final String LIST_TEAMS = "query($id: UUID!) { result: groupMatches(groupId: $id) " + TEAMS + " }";
     private static final String NAMES = "result.upcoming[0].signups[*].name";
     private static final String STATUSES = "result.upcoming[0].signups[*].status";
 
@@ -276,6 +278,7 @@ class GroupSignupApiTests {
             expectCode(run(owner, change, match, player), "MATCH_CANCELLED");
         }
         expectCode(cancel(owner, match, null), "MATCH_CANCELLED");
+        expectCode(teams(owner, "drawGroupMatchTeams(matchId: $id)", match), "MATCH_CANCELLED");
 
         // Leaving works, and a match that did not take place is no history
         run(member, "mutation($id: UUID!) { leaveGroup(groupId: $id) }", group).path("leaveGroup").hasValue();
@@ -364,6 +367,67 @@ class GroupSignupApiTests {
                 .path("deleteFormerPlayer.id").hasValue();
         run(owner, LIST_SELECTOR, group).path("result.upcoming").entityList(Object.class).hasSize(2)
                 .path("result.upcoming[0].selector").valueIsNull();
+    }
+
+    @Test
+    void theSelectorPicksTheTeamsAndTheGroupSeesThemOncePublished() {
+        HttpGraphQlTester owner = as("teams-owner");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester selector = member(group, "teams-selector", "PLAYER");
+        HttpGraphQlTester member = member(group, "teams-member", "PLAYER");
+        UUID match = createMatch(owner, group);
+        List<UUID> players = fill(owner, group, match);
+        UUID ninth = addPlayer(owner, group, "P9");
+        run(owner, ADD, match, ninth);
+        choose(owner, match, playerOf(group, "teams-selector"));
+        String assign = "assignToGroupMatchTeam(matchId: $id, playerId: \"%s\", side: %s)";
+        String rename = "renameGroupMatchTeam(matchId: $id, side: AWAY, name: \"%s\")";
+        String publish = "publishGroupMatchLineups(matchId: $id, published: %s)";
+        String draw = "drawGroupMatchTeams(matchId: $id)";
+
+        teams(selector, assign.formatted(players.get(0), "AWAY"), match)
+                .path("result.upcoming[0].signups[0].team").entity(String.class).isEqualTo("AWAY");
+        teams(selector, rename.formatted(" Czarni "), match)
+                .path("result.upcoming[0].teams[*].side").entityList(String.class).isEqualTo(List.of("HOME", "AWAY"))
+                .path("result.upcoming[0].teams[0].name").valueIsNull()
+                .path("result.upcoming[0].teams[1].name").entity(String.class).isEqualTo("Czarni");
+        expectCode(teams(selector, assign.formatted(ninth, "HOME"), match), "NOT_ON_THE_LIST");
+        expectCode(teams(selector, assign.formatted(playerOf(group, "teams-member"), "HOME"), match), "NOT_FOUND");
+        expectCode(teams(selector, rename.formatted("x".repeat(31)), match), "INVALID_INPUT");
+
+        run(member, LIST_TEAMS, group).path("result.upcoming[0].teams").entityList(Object.class).hasSize(0)
+                .path("result.upcoming[0].signups[0].team").valueIsNull();
+        run(owner, LIST_TEAMS, group).path("result.upcoming[0].signups[0].team").hasValue();
+        for (String change : List.of(draw, "clearGroupMatchTeams(matchId: $id)", publish.formatted(true),
+                rename.formatted("A"), assign.formatted(players.get(0), "HOME"))) {
+            expectCode(teams(member, change, match), "ACCESS_DENIED");
+            expectCode(teams(as("teams-stranger"), change, match), "NOT_FOUND");
+        }
+
+        teams(selector, draw, match).path("result.upcoming[0].signups[*].team").entityList(String.class)
+                .satisfies(sides -> assertThat(sides).filteredOn("HOME"::equals).hasSize(4));
+        teams(selector, publish.formatted(true), match);
+        run(member, LIST_TEAMS, group).path("result.upcoming[0].lineupsPublished").entity(Boolean.class)
+                .isEqualTo(true).path("result.upcoming[0].teams").entityList(Object.class).hasSize(2)
+                .path("result.upcoming[0].signups[0].team").hasValue();
+        // Whoever comes from the waiting list is in no team yet
+        run(owner, REMOVE, match, players.get(0));
+        run(member, LIST_TEAMS, group).path("result.upcoming[0].signups").entityList(Object.class).hasSize(8)
+                .path("result.upcoming[0].signups[7].team").valueIsNull();
+
+        // Also after the kick-off; not the one who no longer is the selector, nor in a closed group
+        startedAgo(match, "1 hour");
+        teams(selector, "clearGroupMatchTeams(matchId: $id)", match)
+                .path("result.upcoming[0].signups[0].team").valueIsNull();
+        choose(owner, match, null);
+        expectCode(teams(selector, draw, match), "ACCESS_DENIED");
+        teams(owner, draw, match).path("result.upcoming[0].signups[0].team").hasValue();
+        run(owner, "mutation($id: UUID!) { closeGroup(groupId: $id) { id } }", group).path("closeGroup.id").hasValue();
+        expectCode(teams(owner, draw, match), "GROUP_CLOSED");
+    }
+
+    private static GraphQlTester.Response teams(HttpGraphQlTester user, String change, UUID match) {
+        return run(user, "mutation($id: UUID!) { result: " + change + " " + TEAMS + " }", match);
     }
 
     private static GraphQlTester.Response choose(HttpGraphQlTester user, UUID match, UUID player) {

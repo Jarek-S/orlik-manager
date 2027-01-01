@@ -5,6 +5,7 @@ import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/tes
 import pl from '../../../../public/i18n/pl.json';
 import {
   AddToGroupMatchDocument,
+  AssignToGroupMatchTeamDocument,
   CancelGroupMatchDocument,
   ChooseGroupMatchSelectorDocument,
   CreateGroupMatchDocument,
@@ -13,6 +14,7 @@ import {
   type GroupMatchFieldsFragment,
   type GroupRole,
   MoveInGroupMatchDocument,
+  PublishGroupMatchLineupsDocument,
   RemoveFromGroupMatchDocument,
   SignUpForGroupMatchDocument,
   UpdateGroupMatchDocument,
@@ -41,6 +43,8 @@ describe('GroupMatches', () => {
     cancelledAt: null,
     cancellationReason: null,
     selector: null,
+    lineupsPublished: false,
+    teams: [],
     signups: [],
   };
   const pitch = {
@@ -87,6 +91,7 @@ describe('GroupMatches', () => {
       status: waitlistPosition ? ('WAITLIST' as const) : ('CONFIRMED' as const),
       waitlistPosition,
       me: playerId === 'p1',
+      team: null,
     };
   }
 
@@ -373,6 +378,66 @@ describe('GroupMatches', () => {
         'Wybierasz składy na ten mecz.',
       );
       expect(buttons(page)).toEqual(['Zapisz się']);
+    });
+  });
+
+  describe('the teams', () => {
+    const teams = [
+      { __typename: 'GroupMatchTeam' as const, side: 'HOME' as const, name: 'Biali' },
+      { __typename: 'GroupMatchTeam' as const, side: 'AWAY' as const, name: null },
+    ];
+    const ania = { ...signup('p1', 'Ania'), team: 'HOME' as const };
+    const mine = {
+      __typename: 'GroupMatchSelector' as const,
+      playerId: 'p1',
+      name: 'Ania',
+      me: true,
+    };
+
+    it('are picked and published by the selector, not only by whoever runs the group', async () => {
+      const signups = [ania, signup('p2', 'Wojtek'), signup('p3', 'Zenek', 1)];
+      const draft = { ...match, selector: mine, teams, signups };
+      const { page, settle } = await open('PLAYER', list([draft]));
+      expect(page.textContent).toContain('Składy nie są jeszcze opublikowane');
+      click(page, 'Zmień składy');
+      await settle();
+      expect(buttons(page)).not.toContain('Zenek: Biali');
+
+      click(page, 'Wojtek: Drużyna 2');
+      const assign = apollo.expectOne(AssignToGroupMatchTeamDocument);
+      expect(assign.operation.variables).toEqual({ matchId: 'm1', playerId: 'p2', side: 'AWAY' });
+      const complete = {
+        ...draft,
+        signups: [ania, { ...signup('p2', 'Wojtek'), team: 'AWAY' as const }],
+      };
+      assign.flushData({ assignToGroupMatchTeam: list([complete]) });
+      await settle();
+
+      click(page, 'Opublikuj składy');
+      const publish = apollo.expectOne(PublishGroupMatchLineupsDocument);
+      expect(publish.operation.variables).toEqual({ matchId: 'm1', published: true });
+      publish.flushData({
+        publishGroupMatchLineups: list([{ ...complete, lineupsPublished: true }]),
+      });
+      await settle();
+      click(page, 'Gotowe');
+      await settle();
+      const lineups = page.querySelector('[data-testid="lineups"]')!.textContent!;
+      expect(lineups.replace(/\s+/g, ' ')).toContain('Biali (1)Ania Drużyna 2 (1)Wojtek');
+    });
+
+    it('are only shown to other members, also in a past match', async () => {
+      const published = {
+        ...match,
+        lineupsPublished: true,
+        teams,
+        signups: [ania, { ...signup('p9', null), team: 'AWAY' as const }],
+      };
+      const { page } = await open('PLAYER', list([published], [{ ...published, id: 'm0' }]));
+      const lineups = page.querySelectorAll('[data-testid="lineups"]');
+      expect(lineups).toHaveLength(2);
+      expect(lineups[1].textContent).toContain('Były zawodnik');
+      expect(buttons(page)).toEqual(['Wypisz się']);
     });
   });
 

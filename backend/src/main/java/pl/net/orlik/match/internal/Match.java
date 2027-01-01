@@ -154,9 +154,11 @@ public class Match {
     private List<Signup> signups = new ArrayList<>();
 
     @OneToMany(mappedBy = "match", cascade = CascadeType.ALL)
+    @BatchSize(size = 100)
     private List<MatchTeam> teams = new ArrayList<>();
 
     @OneToMany(mappedBy = "match", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 100)
     private List<LineupEntry> lineup = new ArrayList<>();
 
     protected Match() {
@@ -333,15 +335,18 @@ public class Match {
      * @param pitch where {@link #pitchId} is; {@code null} without one
      * @param names by player id; none for somebody whose name has been removed
      * @param me    the viewer's player; {@code null} for an operator
+     * @param manages the viewer runs the group: like the selector, they see the teams before they are published
      */
-    GroupMatchView toGroupView(PitchPlace pitch, Map<UUID, String> names, UUID me) {
+    GroupMatchView toGroupView(PitchPlace pitch, Map<UUID, String> names, UUID me, boolean manages) {
+        boolean seesTeams = lineupsPublished || manages || selectedByPlayer(me);
         List<GroupMatchView.SignupView> entries = new ArrayList<>();
         int waitlistPosition = 0;
         // Everybody confirmed comes before everybody who waits: assignPlaces and nextStatus keep it so
         for (Signup signup : active().sorted(QUEUE_ORDER).toList()) {
             entries.add(new GroupMatchView.SignupView(signup.playerId(), names.get(signup.playerId()),
                     signup.confirmed() ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST,
-                    signup.confirmed() ? null : ++waitlistPosition, signup.playerId().equals(me)));
+                    signup.confirmed() ? null : ++waitlistPosition, signup.playerId().equals(me),
+                    seesTeams ? sideOf(signup) : null));
         }
         return new GroupMatchView(id, matchDate, startsAt.atZone(PlatformTime.ZONE).toLocalTime(), startsAt, pitchId,
                 pitch == null ? venue : pitch.name(), pitch == null ? null : pitch.address(), playersPerTeam,
@@ -349,7 +354,7 @@ public class Match {
                 (int) Duration.between(signupDeadline, startsAt).toHours(), note, cancelledAt, cancellationReason,
                 selectorPlayerId == null ? null : new GroupMatchView.SelectorView(selectorPlayerId,
                         names.get(selectorPlayerId), selectorPlayerId.equals(me)),
-                entries);
+                lineupsPublished, seesTeams ? teamViews() : List.of(), entries);
     }
 
     private void setDetails(MatchDetails details) {
@@ -424,7 +429,7 @@ public class Match {
      * match: they are often changed at the pitch, when somebody does not come.
      */
     public void assignToTeam(UUID signupId, TeamSide side, Instant now) {
-        requireSignupsOver(now);
+        requireTeamsOpen(now);
         Signup signup = activeEntry(signupId);
         if (side == null) {
             lineup.removeIf(entry -> entry.signup().equals(signup));
@@ -437,12 +442,23 @@ public class Match {
         updatedAt = now;
     }
 
+    /** As {@link #assignToTeam}, for a player of the group; {@code NOT_FOUND} for one not signed up. */
+    void assignPlayerToTeam(UUID playerId, TeamSide side, Instant now) {
+        assignToTeam(activeOf(playerId).orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND)).id(), side,
+                now);
+    }
+
+    /** The player is the one chosen to pick the teams. */
+    boolean selectedByPlayer(UUID playerId) {
+        return playerId != null && playerId.equals(selectorPlayerId);
+    }
+
     /**
      * Everybody on the list into the two teams at random, half and half (the first team gets one more when the
      * number is odd); replaces the teams so far.
      */
     public void drawTeams(RandomGenerator random, Instant now) {
-        requireSignupsOver(now);
+        requireTeamsOpen(now);
         List<Signup> players = new ArrayList<>(active().filter(Signup::confirmed).sorted(QUEUE_ORDER).toList());
         Collections.shuffle(players, random);
         for (int i = 0; i < players.size(); i++) {
@@ -453,21 +469,21 @@ public class Match {
 
     /** Nobody in the teams (their names stay). */
     public void clearTeams(Instant now) {
-        requireSignupsOver(now);
+        requireTeamsOpen(now);
         lineup.clear();
         updatedAt = now;
     }
 
     /** Blank = the default name in the page's language. */
     public void renameTeam(TeamSide side, String name, Instant now) {
-        requireSignupsOver(now);
+        requireTeamsOpen(now);
         team(side).rename(name);
         updatedAt = now;
     }
 
     /** Published: players see the teams (and later changes at once); not published: only the organizer. */
     public void publishLineups(boolean published, Instant now) {
-        requireSignupsOver(now);
+        requireTeamsOpen(now);
         lineupsPublished = published;
         updatedAt = now;
     }
@@ -542,10 +558,12 @@ public class Match {
             entries.add(signup.toView(++waitlistPosition, viewer, null, signup.id().equals(selectorId)));
         }
         ZonedDateTime local = startsAt.atZone(PlatformTime.ZONE);
-        List<MatchView.TeamView> teamViews = teams.stream()
-                .sorted(Comparator.comparing(MatchTeam::side)).map(MatchTeam::toView).toList();
         return new MatchView(id, matchDate, local.toLocalTime(), startsAt, venue, signupLimit, note, signupsClosed,
-                status == MatchStatus.PLAYED, lineupsPublished, teamViews, List.copyOf(entries), selectedBy(viewer));
+                status == MatchStatus.PLAYED, lineupsPublished, teamViews(), List.copyOf(entries), selectedBy(viewer));
+    }
+
+    private List<MatchView.TeamView> teamViews() {
+        return teams.stream().sorted(Comparator.comparing(MatchTeam::side)).map(MatchTeam::toView).toList();
     }
 
     public UUID id() {
@@ -564,9 +582,14 @@ public class Match {
         assignPlaces();
     }
 
-    /** Teams are picked from who is on the list in the end: after the sign-ups are closed or the kick-off. */
-    private void requireSignupsOver(Instant now) {
-        if (!signupsClosed && now.isBefore(startsAt)) {
+    /**
+     * In a quick list teams are picked from who is on the list in the end: after the sign-ups are closed or the
+     * kick-off. In a group at any time, unless the match is called off: its sign-ups may last until the kick-off.
+     */
+    private void requireTeamsOpen(Instant now) {
+        if (mode == MatchMode.GROUP) {
+            requireNotCancelled();
+        } else if (!signupsClosed && now.isBefore(startsAt)) {
             throw new DomainException(MatchErrorCode.SIGNUPS_OPEN);
         }
     }

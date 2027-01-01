@@ -219,6 +219,12 @@
       "someone": "Teams picked by: {{name}}",
       "formerPlayer": "Former player"
     },
+    "lineups": {
+      "pick": "Pick the teams",
+      "change": "Change the teams",
+      "done": "Done",
+      "draft": "The teams are not published yet."
+    },
     "signups": {
       "count": "Signed up: {{count}} of {{limit}}",
       "waitingCount": "waiting: {{count}}",
@@ -350,29 +356,7 @@
       "privacy": "Privacy policy"
     },
     "teams": {
-      "title": "Teams",
-      "afterClosing": "You pick the teams once the sign-ups are closed.",
-      "defaultName": "Team {{n}}",
-      "nameLabel": "Name of team {{n}}",
-      "assignLabel": "{{name}}: {{team}}",
-      "draw": "Draw",
-      "clear": "Clear",
-      "clearQuestion": "Clear the teams? Everybody leaves the teams; the team names stay.",
-      "clearConfirm": "Yes, clear",
-      "clearCancel": "No",
-      "publish": "Publish the teams",
-      "hide": "Hide the teams",
-      "hiddenHint": "Publish the teams if the players are to see them.",
-      "publishedHint": "The teams are published, players can see them.",
-      "publishedIncompleteHint": "The teams are published but incomplete — players see them as they are.",
-      "noPlayers": "Nobody is on the list yet.",
-      "count": "{{count}}",
-      "empty": "Nobody in this team yet.",
-      "unassigned": "Without a team",
-      "viewList": "List",
-      "viewTeams": "Teams",
-      "viewLabel": "View",
-      "incompleteHint": "The teams can be published once they are complete."
+      "afterClosing": "You pick the teams once the sign-ups are closed."
     },
     "selector": {
       "label": "Who picks the teams",
@@ -397,6 +381,30 @@
       "qr": "QR code for CoachPad",
       "qrHint": "Scan the code in CoachPad (“Scan a list code”) or with the phone’s camera — the teams go into the match notebook."
     }
+  },
+  "teams": {
+    "title": "Teams",
+    "defaultName": "Team {{n}}",
+    "nameLabel": "Name of team {{n}}",
+    "assignLabel": "{{name}}: {{team}}",
+    "draw": "Draw",
+    "clear": "Clear",
+    "clearQuestion": "Clear the teams? Everybody leaves the teams; the team names stay.",
+    "clearConfirm": "Yes, clear",
+    "clearCancel": "No",
+    "publish": "Publish the teams",
+    "hide": "Hide the teams",
+    "hiddenHint": "Publish the teams if the players are to see them.",
+    "publishedHint": "The teams are published, players can see them.",
+    "publishedIncompleteHint": "The teams are published but incomplete — players see them as they are.",
+    "noPlayers": "Nobody is on the list yet.",
+    "count": "{{count}}",
+    "empty": "Nobody in this team yet.",
+    "unassigned": "Without a team",
+    "viewList": "List",
+    "viewTeams": "Teams",
+    "viewLabel": "View",
+    "incompleteHint": "The teams can be published once they are complete."
   },
   "humanCheck": {
     "unavailable": "The check that you are not a robot could not be loaded. Check your connection and reload the page.",

@@ -26,6 +26,21 @@ extend type Mutation {
     chooseGroupMatchSelector(matchId: UUID!, playerId: UUID): GroupMatchList!
 }
 
+# The teams: for the selector, the owner and admins (ACCESS_DENIED for others), at any time, also after the match;
+# GROUP_CLOSED in a closed group, MATCH_CANCELLED once the match is called off. Whoever leaves the list leaves the team.
+extend type Mutation {
+    "Puts a player from the list (not the waiting list: NOT_ON_THE_LIST) into a team, out of the other one; no side: out of the teams."
+    assignToGroupMatchTeam(matchId: UUID!, playerId: UUID!, side: TeamSide): GroupMatchList!
+    "Splits everybody on the list into the two teams at random, half and half (the first one gets one more when odd); replaces the teams so far."
+    drawGroupMatchTeams(matchId: UUID!): GroupMatchList!
+    "Takes everybody out of the teams (their names stay)."
+    clearGroupMatchTeams(matchId: UUID!): GroupMatchList!
+    "Names a team (up to 30 characters); blank or no name: the default name in the page's language."
+    renameGroupMatchTeam(matchId: UUID!, side: TeamSide!, name: String): GroupMatchList!
+    "Shows the teams to the whole group (later changes at once) or hides them again."
+    publishGroupMatchLineups(matchId: UUID!, published: Boolean!): GroupMatchList!
+}
+
 # For members, themselves; GROUP_CLOSED in a closed group, MATCH_CANCELLED once the match is called off,
 # MATCH_STARTED after the kick-off.
 extend type Mutation {
@@ -85,8 +100,18 @@ type GroupMatch {
     cancellationReason: String
     "null: nobody chosen, the owner and admins pick the teams."
     selector: GroupMatchSelector
+    "The whole group sees the teams."
+    lineupsPublished: Boolean!
+    "Both teams, the first one first; until published empty for everybody but the selector, the owner and admins."
+    teams: [GroupMatchTeam!]!
     "The list, then the waiting list, each in its order."
     signups: [GroupMatchSignup!]!
+}
+
+type GroupMatchTeam {
+    side: TeamSide!
+    "null: the default name (Team 1 / Team 2) in the page's language."
+    name: String
 }
 
 "Who picks the teams."
@@ -105,6 +130,8 @@ type GroupMatchSignup {
     status: GroupMatchSignupStatus!
     "1, 2, … on the waiting list; null when on the list."
     waitlistPosition: Int
+    "null: in no team, or the teams are not published."
+    team: TeamSide
     "The signed-in user."
     me: Boolean!
 }
