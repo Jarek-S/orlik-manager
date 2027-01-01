@@ -69,9 +69,9 @@ describe('GroupMatches', () => {
   afterEach(() => apollo.verify());
 
   const players = [
-    { __typename: 'Player' as const, id: 'p1', displayName: 'Ania', hasAccount: true },
-    { __typename: 'Player' as const, id: 'p2', displayName: 'Wojtek', hasAccount: false },
-    { __typename: 'Player' as const, id: 'p3', displayName: 'Zenek', hasAccount: false },
+    { __typename: 'Player' as const, id: 'p1', displayName: 'Ania' },
+    { __typename: 'Player' as const, id: 'p2', displayName: 'Wojtek' },
+    { __typename: 'Player' as const, id: 'p3', displayName: 'Zenek' },
   ];
 
   function signup(playerId: string, name: string | null, waitlistPosition: number | null = null) {
@@ -332,7 +332,11 @@ describe('GroupMatches', () => {
       expect(buttons(page)).not.toContain('Zapisz się');
 
       const select = page.querySelector<HTMLSelectElement>('select')!;
-      expect([...select.options].map((option) => option.text.trim())).toEqual(['Wojtek', 'Zenek']);
+      expect([...select.options].map((option) => option.text.trim())).toEqual([
+        'Ania',
+        'Wojtek',
+        'Zenek',
+      ]);
       select.value = 'p3';
       click(page, 'Zapisz');
       const operation = apollo.expectOne(AddToGroupMatchDocument);
@@ -342,7 +346,7 @@ describe('GroupMatches', () => {
       });
       await settle();
       expect(names(page, 'confirmed')).toEqual(['Zenek']);
-      expect([...page.querySelector('select')!.options]).toHaveLength(1);
+      expect([...page.querySelector('select')!.options]).toHaveLength(2);
     });
 
     it('lets an admin move people and take them out after a confirmation', async () => {

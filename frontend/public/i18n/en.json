@@ -215,7 +215,7 @@
       "closed": "Sign-ups have ended.",
       "withdraw": "Withdraw",
       "withdrawQuestion": "Withdraw? The next person takes your place, and if you come back you go to the end of the queue.",
-      "withdrawLateQuestion": "Withdraw? Sign-ups have ended, so you will not be able to come back.",
+      "withdrawLateQuestion": "Withdraw? Sign-ups have ended, so only the owner or an admin of the group could add you again.",
       "withdrawConfirm": "Yes, withdraw me",
       "no": "No",
       "remove": "Take out",
@@ -226,7 +226,7 @@
       "moveUpName": "Move onto the list: {{name}}",
       "moveDown": "To the waiting list",
       "moveDownName": "Move to the waiting list: {{name}}",
-      "addLabel": "Player without an account",
+      "addLabel": "Add to the match",
       "add": "Sign up"
     }
   },

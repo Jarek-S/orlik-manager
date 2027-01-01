@@ -84,7 +84,7 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   const signedUp = page.getByTestId('confirmed').getByRole('listitem');
   await page.getByRole('button', { name: 'Zapisz się' }).click();
   await expect(signedUp).toHaveText(/1\.\s*Ania\s*\(Ty\)/);
-  await page.getByLabel('Zawodnik bez konta').selectOption('Wojtas');
+  await page.getByLabel('Dopisz do meczu').selectOption('Wojtas');
   await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
   await expect(signedUp).toHaveText([/Ania/, /2\.\s*Wojtas/]);
   await page.getByRole('button', { name: 'Wypisz się' }).click();

@@ -14,7 +14,7 @@ extend type Mutation {
     updateGroupMatch(matchId: UUID!, input: GroupMatchInput!): GroupMatchList!
     "Deletes the match for good, with its sign-ups; MATCH_STARTED after the kick-off."
     deleteGroupMatch(matchId: UUID!): GroupMatchList!
-    "Signs up a player without an account (PLAYER_HAS_ACCOUNT otherwise), also after the deadline; MATCH_STARTED after the kick-off."
+    "Signs up any player of the group, also after the deadline; MATCH_STARTED after the kick-off."
     addToGroupMatch(matchId: UUID!, playerId: UUID!): GroupMatchList!
     "Takes anybody out of the match; the first who waits takes the place. MATCH_STARTED after the kick-off."
     removeFromGroupMatch(matchId: UUID!, playerId: UUID!): GroupMatchList!

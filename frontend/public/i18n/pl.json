@@ -215,7 +215,7 @@
       "closed": "Zapisy zakończone.",
       "withdraw": "Wypisz się",
       "withdrawQuestion": "Wypisać się? Twoje miejsce zajmie następna osoba, a po powrocie trafisz na koniec kolejki.",
-      "withdrawLateQuestion": "Wypisać się? Zapisy są już zakończone, więc nie będzie można wrócić na listę.",
+      "withdrawLateQuestion": "Wypisać się? Zapisy są już zakończone, więc wrócić będzie można tylko przez właściciela lub admina grupy.",
       "withdrawConfirm": "Tak, wypisz mnie",
       "no": "Nie",
       "remove": "Wypisz",
@@ -226,7 +226,7 @@
       "moveUpName": "Przenieś na listę: {{name}}",
       "moveDown": "Do oczekujących",
       "moveDownName": "Przenieś do oczekujących: {{name}}",
-      "addLabel": "Zawodnik bez konta",
+      "addLabel": "Dopisz do meczu",
       "add": "Zapisz"
     }
   },

@@ -215,7 +215,7 @@
       "closed": "Die Anmeldung ist beendet.",
       "withdraw": "Abmelden",
       "withdrawQuestion": "Abmelden? Die nächste Person bekommt deinen Platz, und wenn du zurückkommst, stehst du am Ende der Reihe.",
-      "withdrawLateQuestion": "Abmelden? Die Anmeldung ist beendet, du kannst also nicht mehr zurückkommen.",
+      "withdrawLateQuestion": "Abmelden? Die Anmeldung ist beendet, danach kann dich nur noch der Inhaber oder ein Admin der Gruppe wieder eintragen.",
       "withdrawConfirm": "Ja, melde mich ab",
       "no": "Nein",
       "remove": "Abmelden",
@@ -226,7 +226,7 @@
       "moveUpName": "Auf die Liste setzen: {{name}}",
       "moveDown": "Auf die Warteliste",
       "moveDownName": "Auf die Warteliste setzen: {{name}}",
-      "addLabel": "Spieler ohne Konto",
+      "addLabel": "Zum Spiel hinzufügen",
       "add": "Anmelden"
     }
   },

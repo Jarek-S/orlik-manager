@@ -21,12 +21,11 @@ type Signup = GroupMatchFieldsFragment['signups'][number];
 interface GroupMember {
   readonly id: string;
   readonly displayName: string;
-  readonly hasAccount: boolean;
 }
 
 /**
  * Who plays in a match still ahead and who waits. Members sign up and withdraw; whoever runs the group also signs up
- * players without accounts, takes people out and moves them between the list and the waiting list. Every change gives
+ * others, takes people out and moves them between the list and the waiting list. Every change gives
  * the group's matches back through {@link changed}.
  */
 @Component({
@@ -235,10 +234,10 @@ export class MatchSignups {
     { key: 'waiting', signups: this.waiting() },
   ]);
   protected readonly mine = computed(() => this.match().signups.find((signup) => signup.me));
-  /** Without an account and not signed up yet; the others sign up themselves. */
+  /** Not signed up yet; also those with accounts, who may have let an admin know after the deadline. */
   protected readonly addable = computed(() => {
     const signedUp = new Set(this.match().signups.map((signup) => signup.playerId));
-    return this.players().filter((player) => !player.hasAccount && !signedUp.has(player.id));
+    return this.players().filter((player) => !signedUp.has(player.id));
   });
 
   protected readonly busy = signal(false);

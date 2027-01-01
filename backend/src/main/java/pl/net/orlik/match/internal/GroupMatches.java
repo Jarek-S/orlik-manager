@@ -108,11 +108,11 @@ public class GroupMatches {
         return saved(groupId, account);
     }
 
-    /** An admin signs up a player without an account ({@code PLAYER_HAS_ACCOUNT}: others do it themselves). */
+    /** An admin signs up anybody on the group's list, also after the deadline. */
     public GroupMatchList addPlayer(UUID matchId, UUID playerId, CurrentAccount account) {
         UUID groupId = groupOf(matchId);
         access.requireManage(groupId, account);
-        players.lockWithoutAccount(playerId, account);
+        players.lockManaged(playerId, account);
         if (!players.profile(playerId).groupId().equals(groupId)) {
             throw new DomainException(CommonErrorCode.NOT_FOUND);
         }

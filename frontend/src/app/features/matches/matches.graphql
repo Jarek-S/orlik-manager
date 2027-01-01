@@ -39,7 +39,6 @@ query GroupMatches($groupId: UUID!) {
     players {
       id
       displayName
-      hasAccount
     }
   }
   groupMatches(groupId: $groupId) {

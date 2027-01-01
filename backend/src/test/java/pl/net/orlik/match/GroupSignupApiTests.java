@@ -116,12 +116,18 @@ class GroupSignupApiTests {
         HttpGraphQlTester member = member(group, "signup-late", "PLAYER");
         UUID player = addPlayer(owner, group, "P1");
         UUID match = createMatch(owner, group);
-        run(member, SIGN_UP, match);
+        UUID memberId = run(member, SIGN_UP, match).path("result.upcoming[0].signups[0].playerId")
+                .entity(UUID.class).get();
         jdbc.sql("UPDATE match SET signup_deadline = now() - interval '1 minute' WHERE id = :id").param("id", match)
                 .update();
 
         expectCode(run(owner, SIGN_UP, match), "SIGNUPS_CLOSED");
         run(owner, ADD, match, player).path(NAMES).entityList(String.class).hasSize(2);
+        run(member, WITHDRAW, match).path(NAMES).entityList(String.class).isEqualTo(List.of("P1"));
+        // Somebody with an account can come back only through an admin, and still withdraws themselves
+        expectCode(run(member, SIGN_UP, match), "SIGNUPS_CLOSED");
+        run(owner, ADD, match, memberId).path(NAMES).entityList(String.class).isEqualTo(List.of("P1", "signup-late"));
+        run(member, LIST, group).path("result.upcoming[0].signups[1].me").entity(Boolean.class).isEqualTo(true);
         run(member, WITHDRAW, match).path(NAMES).entityList(String.class).isEqualTo(List.of("P1"));
 
         startedAgo(match, "1 minute");
@@ -155,7 +161,6 @@ class GroupSignupApiTests {
         expectCode(run(owner, ADD, match, foreign), "NOT_FOUND");
         UUID memberId = run(member, SIGN_UP, match).path("result.upcoming[0].signups[0].playerId")
                 .entity(UUID.class).get();
-        expectCode(run(owner, ADD, match, memberId), "PLAYER_HAS_ACCOUNT");
         run(owner, REMOVE, match, memberId).path(NAMES).entityList(String.class).hasSize(0);
 
         run(owner, "mutation($id: UUID!) { closeGroup(groupId: $id) { id } }", group).path("closeGroup.id").hasValue();
