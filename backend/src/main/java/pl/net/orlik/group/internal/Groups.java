@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,8 @@ import pl.net.orlik.group.GroupAccess;
 import pl.net.orlik.group.GroupClosed;
 import pl.net.orlik.group.GroupErrorCode;
 import pl.net.orlik.group.GroupRole;
+import pl.net.orlik.group.PlayerHistory;
+import pl.net.orlik.group.PlayersLeave;
 
 /** What a signed-in user can do with groups; who may do it is up to {@link GroupAccess}. */
 @Service
@@ -34,15 +37,17 @@ public class Groups {
     private final PlayerRepository players;
     private final GroupAccess access;
     private final Accounts accounts;
+    private final ObjectProvider<PlayerHistory> histories;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
     Groups(GroupRepository groups, PlayerRepository players, GroupAccess access, Accounts accounts,
-           ApplicationEventPublisher events, Clock clock) {
+           ObjectProvider<PlayerHistory> histories, ApplicationEventPublisher events, Clock clock) {
         this.groups = groups;
         this.players = players;
         this.access = access;
         this.accounts = accounts;
+        this.histories = histories;
         this.events = events;
         this.clock = clock;
     }
@@ -147,14 +152,15 @@ public class Groups {
 
     /**
      * Takes a player off the list; who may do it: {@link GroupAccess#requireTakeOut}. Somebody with an account loses
-     * access and their profile waits among the former players. A player without an account is deleted for good, as
-     * nothing refers to a player yet; with matches, only one without any history will be.
+     * access and their profile waits among the former players, like that of a player without an account who has
+     * played; one without any history is deleted for good.
      */
     public GroupView removePlayer(UUID playerId, CurrentAccount account) {
         Player player = managedBy(account, playerId);
         UUID groupId = player.getGroup().getId();
         access.requireTakeOut(groupId, player.getRole(), account);
-        if (player.hasAccount()) {
+        events.publishEvent(new PlayersLeave(List.of(playerId)));
+        if (player.hasAccount() || hasHistory(player)) {
             player.leave(account.id(), Instant.now(clock));
         } else {
             players.delete(player);
@@ -169,13 +175,13 @@ public class Groups {
         if (player.getRole() == GroupRole.OWNER) {
             throw new DomainException(GroupErrorCode.OWNER_CANNOT_LEAVE);
         }
+        events.publishEvent(new PlayersLeave(List.of(player.getId())));
         player.leave(account.id(), Instant.now(clock));
     }
 
     /**
-     * Somebody deletes their account: they leave every group, also a closed one, or have their profiles deleted. With
-     * matches, a profile that has any history will stay, without the name and the number. In the deleting
-     * transaction: the owner of a group cannot do it, and then nothing changes.
+     * Somebody deletes their account: they leave every group, also a closed one, or have their profiles deleted (see
+     * {@link #deleteForGood}). In the deleting transaction: the owner of a group cannot do it, and then nothing changes.
      */
     @EventListener
     void on(AccountDeleted deleted) {
@@ -183,8 +189,9 @@ public class Groups {
         if (own.stream().anyMatch(player -> player.getRole() == GroupRole.OWNER)) {
             throw new DomainException(GroupErrorCode.OWNS_GROUP);
         }
+        events.publishEvent(new PlayersLeave(own.stream().map(Player::getId).toList()));
         if (deleted.removeNames()) {
-            players.deleteAll(own);
+            own.forEach(player -> deleteForGood(player, deleted.accountId()));
         } else {
             Instant now = Instant.now(clock);
             own.forEach(player -> player.leave(deleted.accountId(), now));
@@ -263,10 +270,10 @@ public class Groups {
         return find(groupId, account);
     }
 
-    /** An admin deletes a former player for good. */
+    /** An admin deletes a former player for good; see {@link #deleteForGood}. */
     public GroupView deleteFormerPlayer(UUID playerId, CurrentAccount account) {
         Player player = formerManagedBy(account, playerId);
-        players.delete(player);
+        deleteForGood(player, account.id());
         return find(player.getGroup().getId(), account);
     }
 
@@ -282,6 +289,19 @@ public class Groups {
             player.detachAccount(account.id(), Instant.now(clock));
         }
         return find(groupId, account);
+    }
+
+    /** Of somebody who has played, only an empty profile without a name stays, for those matches. */
+    private void deleteForGood(Player player, UUID deletedBy) {
+        if (hasHistory(player)) {
+            player.removeData(deletedBy, Instant.now(clock));
+        } else {
+            players.delete(player);
+        }
+    }
+
+    private boolean hasHistory(Player player) {
+        return histories.stream().anyMatch(history -> history.existsFor(player.getId()));
     }
 
     /** Checked under the lock: a handover at the same moment is not missed. */

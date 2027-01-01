@@ -162,7 +162,13 @@ const DEADLINES = [0, 1, 2, 3, 6, 12, 24, 48, 72];
       }
       <div class="flex flex-wrap items-center gap-2">
         @if (confirming()) {
-          <p class="w-full text-sm">{{ t('deleteQuestion') }}</p>
+          <p class="w-full text-sm">
+            {{
+              match()!.signups.length
+                ? t('deleteSignedQuestion', { count: match()!.signups.length })
+                : t('deleteQuestion')
+            }}
+          </p>
           <button
             hlmBtn
             variant="destructive"

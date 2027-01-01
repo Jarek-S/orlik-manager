@@ -12,8 +12,22 @@ extend type Mutation {
     createGroupMatch(groupId: UUID!, input: GroupMatchInput!): GroupMatchList!
     "Replaces all values; MATCH_STARTED after the kick-off."
     updateGroupMatch(matchId: UUID!, input: GroupMatchInput!): GroupMatchList!
-    "Deletes the match for good; MATCH_STARTED after the kick-off."
+    "Deletes the match for good, with its sign-ups; MATCH_STARTED after the kick-off."
     deleteGroupMatch(matchId: UUID!): GroupMatchList!
+    "Signs up a player without an account (PLAYER_HAS_ACCOUNT otherwise), also after the deadline; MATCH_STARTED after the kick-off."
+    addToGroupMatch(matchId: UUID!, playerId: UUID!): GroupMatchList!
+    "Takes anybody out of the match; the first who waits takes the place. MATCH_STARTED after the kick-off."
+    removeFromGroupMatch(matchId: UUID!, playerId: UUID!): GroupMatchList!
+    "Moves a waiting person onto the list as its last one (whoever was last waits first, if it is full), or a person from the list to the top of the waiting list (the first who waited takes the place)."
+    moveInGroupMatch(matchId: UUID!, playerId: UUID!, ontoList: Boolean!): GroupMatchList!
+}
+
+# For members, themselves; GROUP_CLOSED in a closed group, MATCH_STARTED after the kick-off.
+extend type Mutation {
+    "On the list while there are places, otherwise on the waiting list. SIGNUPS_CLOSED after the deadline."
+    signUpForGroupMatch(matchId: UUID!): GroupMatchList!
+    "Also after the deadline; the first who waits takes the place."
+    withdrawFromGroupMatch(matchId: UUID!): GroupMatchList!
 }
 
 input GroupMatchInput {
@@ -60,4 +74,22 @@ type GroupMatch {
     signupDeadline: DateTime!
     signupsEndHoursBefore: Int!
     note: String
+    "The list, then the waiting list, each in its order."
+    signups: [GroupMatchSignup!]!
+}
+
+type GroupMatchSignup {
+    playerId: UUID!
+    "null: a former player whose name has been removed."
+    name: String
+    status: GroupMatchSignupStatus!
+    "1, 2, … on the waiting list; null when on the list."
+    waitlistPosition: Int
+    "The signed-in user."
+    me: Boolean!
+}
+
+enum GroupMatchSignupStatus {
+    CONFIRMED
+    WAITLIST
 }

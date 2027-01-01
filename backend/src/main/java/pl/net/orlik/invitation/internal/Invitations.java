@@ -13,6 +13,7 @@ import pl.net.orlik.common.SecureTokens;
 import pl.net.orlik.group.GroupClosed;
 import pl.net.orlik.group.GroupPlayers;
 import pl.net.orlik.group.PlayerProfile;
+import pl.net.orlik.group.PlayersLeave;
 import pl.net.orlik.invitation.InvitationErrorCode;
 
 /** Creating, taking back and using invitation links. */
@@ -64,6 +65,12 @@ public class Invitations {
     @EventListener
     void on(GroupClosed closed) {
         invitations.revokeAllPending(closed.playersWithoutAccount());
+    }
+
+    /** The old link does not let anybody in, also when the player is restored later. */
+    @EventListener
+    void on(PlayersLeave leave) {
+        invitations.revokeAllPending(leave.playerIds());
     }
 
     @Transactional(readOnly = true)

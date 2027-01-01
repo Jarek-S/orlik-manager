@@ -25,7 +25,9 @@ public class Player {
     enum Status {
         ACTIVE,
         /** Left the group or was removed from it: off the list of players, without an account; may be restored. */
-        LEFT
+        LEFT,
+        /** Deleted, but has played: an empty profile, without the name, stays only for those matches. */
+        REMOVED
     }
 
     @Id
@@ -40,7 +42,8 @@ public class Player {
     @Column(name = "account_id")
     private UUID accountId;
 
-    @Column(name = "display_name", nullable = false)
+    /** {@code null} exactly when {@link Status#REMOVED}. */
+    @Column(name = "display_name")
     private String displayName;
 
     /** {@code null}: none; two players may have the same one. */
@@ -184,7 +187,17 @@ public class Player {
         this.updatedBy = changedBy;
     }
 
-    UUID getId() {
+    /** Forgets who it was; matches played keep their number of people. */
+    void removeData(UUID changedBy, Instant now) {
+        detachAccount(changedBy, now);
+        changeDetails(new PlayerDetails(null, null, null), changedBy, now);
+        this.status = Status.REMOVED;
+        this.leftAt = null;
+        this.displayName = null;
+        this.shirtNumber = null;
+    }
+
+    public UUID getId() {
         return id;
     }
 

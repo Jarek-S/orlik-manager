@@ -22,6 +22,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.UuidGenerator;
 import pl.net.orlik.common.BrowserId;
 import pl.net.orlik.common.CommonErrorCode;
@@ -131,6 +132,7 @@ public class Match {
     private long version;
 
     @OneToMany(mappedBy = "match", cascade = CascadeType.ALL)
+    @BatchSize(size = 100)
     private List<Signup> signups = new ArrayList<>();
 
     @OneToMany(mappedBy = "match", cascade = CascadeType.ALL)
@@ -197,16 +199,94 @@ public class Match {
         updatedAt = now;
     }
 
+    /** A player of the group signs up, until the deadline; nothing changes for one already signed up. */
+    void signUp(UUID playerId, UUID account, Instant now) {
+        requireOpen(now);
+        if (!now.isBefore(signupDeadline)) {
+            throw new DomainException(MatchErrorCode.SIGNUPS_CLOSED);
+        }
+        enter(playerId, account, false, now);
+    }
+
+    /** An admin signs a player up: also after the deadline, until the kick-off. */
+    void addByAdmin(UUID playerId, UUID admin, Instant now) {
+        requireOpen(now);
+        enter(playerId, admin, true, now);
+    }
+
+    /**
+     * A player withdraws or an admin takes them out, until the kick-off; the first who waits takes a freed place.
+     * Nothing changes for one not signed up.
+     */
+    void withdraw(UUID playerId, Instant now) {
+        requireOpen(now);
+        activeOf(playerId).ifPresent(signup -> leave(signup, now));
+    }
+
+    /**
+     * An admin moves somebody who waits onto the list, as its last one, or somebody from the list to the top of the
+     * waiting list. The place taken or freed moves the neighbour across: the last on the list or the first who waits.
+     */
+    void move(UUID playerId, boolean ontoList, Instant now) {
+        requireOpen(now);
+        Signup moved = activeOf(playerId).orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
+        if (moved.confirmed() == ontoList) {
+            return;
+        }
+        List<Signup> queue = new ArrayList<>(active().sorted(QUEUE_ORDER).toList());
+        queue.remove(moved);
+        queue.add(Math.min(ontoList ? signupLimit - 1 : signupLimit, queue.size()), moved);
+        for (int i = 0; i < queue.size(); i++) {
+            queue.get(i).moveTo(i + 1);
+        }
+        assignPlaces();
+    }
+
+    private void enter(UUID playerId, UUID addedBy, boolean byAdmin, Instant now) {
+        Signup signup = signups.stream().filter(entry -> entry.ofPlayer(playerId)).findFirst().orElse(null);
+        if (signup != null && signup.active()) {
+            return;
+        }
+        SignupStatus status = nextStatus();
+        int queueNo = nextQueueNo();
+        if (signup == null) {
+            signup = Signup.ofPlayer(this, playerId);
+            signups.add(signup);
+        }
+        signup.enter(status, addedBy, byAdmin, queueNo, now);
+    }
+
+    private Optional<Signup> activeOf(UUID playerId) {
+        return active().filter(signup -> signup.ofPlayer(playerId)).findFirst();
+    }
+
+    /** Players signed up, the waiting ones too. */
+    List<UUID> playerIds() {
+        return active().map(Signup::playerId).toList();
+    }
+
     UUID pitchId() {
         return pitchId;
     }
 
-    /** @param pitch where {@link #pitchId} is; {@code null} without one */
-    GroupMatchView toGroupView(PitchPlace pitch) {
+    /**
+     * @param pitch where {@link #pitchId} is; {@code null} without one
+     * @param names by player id; none for somebody whose name has been removed
+     * @param me    the viewer's player; {@code null} for an operator
+     */
+    GroupMatchView toGroupView(PitchPlace pitch, Map<UUID, String> names, UUID me) {
+        List<GroupMatchView.SignupView> entries = new ArrayList<>();
+        int waitlistPosition = 0;
+        // Everybody confirmed comes before everybody who waits: assignPlaces and nextStatus keep it so
+        for (Signup signup : active().sorted(QUEUE_ORDER).toList()) {
+            entries.add(new GroupMatchView.SignupView(signup.playerId(), names.get(signup.playerId()),
+                    signup.confirmed() ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST,
+                    signup.confirmed() ? null : ++waitlistPosition, signup.playerId().equals(me)));
+        }
         return new GroupMatchView(id, matchDate, startsAt.atZone(PlatformTime.ZONE).toLocalTime(), startsAt, pitchId,
                 pitch == null ? venue : pitch.name(), pitch == null ? null : pitch.address(), playersPerTeam,
                 withGoalkeeper, signupLimit, signupDeadline,
-                (int) Duration.between(signupDeadline, startsAt).toHours(), note);
+                (int) Duration.between(signupDeadline, startsAt).toHours(), note, entries);
     }
 
     private void setDetails(MatchDetails details) {
@@ -228,8 +308,7 @@ public class Match {
             throw new DomainException(MatchErrorCode.BROWSER_SIGNUP_LIMIT, Map.of("max", MAX_ENTRIES_PER_BROWSER));
         }
         requireNewName(name);
-        SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
-        signups.add(new Signup(this, UserText.clean(name), status, browser, now));
+        signups.add(new Signup(this, UserText.clean(name), nextStatus(), browser, nextQueueNo(), now));
     }
 
     /** The browser withdraws one of its own entries; the first on the waiting list takes a freed place. */
@@ -249,8 +328,7 @@ public class Match {
     public void addByOrganizer(String name, Instant now) {
         requireOpen(now);
         requireNewName(name);
-        SignupStatus status = confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
-        signups.add(Signup.byOrganizer(this, UserText.clean(name), status, now));
+        signups.add(Signup.byOrganizer(this, UserText.clean(name), nextStatus(), nextQueueNo(), now));
     }
 
     /** The organizer removes any entry (kept as withdrawn); the first on the waiting list takes a freed place. */
@@ -302,7 +380,7 @@ public class Match {
      */
     public void drawTeams(RandomGenerator random, Instant now) {
         requireSignupsOver(now);
-        List<Signup> players = new ArrayList<>(active().filter(Signup::confirmed).sorted(SIGN_UP_ORDER).toList());
+        List<Signup> players = new ArrayList<>(active().filter(Signup::confirmed).sorted(QUEUE_ORDER).toList());
         Collections.shuffle(players, random);
         for (int i = 0; i < players.size(); i++) {
             putInTeam(players.get(i), team(i % 2 == 0 ? TeamSide.HOME : TeamSide.AWAY));
@@ -391,7 +469,7 @@ public class Match {
     }
 
     public MatchView toView(Optional<BrowserId> viewer) {
-        List<Signup> ordered = active().sorted(SIGN_UP_ORDER).toList();
+        List<Signup> ordered = active().sorted(QUEUE_ORDER).toList();
         List<MatchView.SignupView> entries = new ArrayList<>();
         int waitlistPosition = 0;
         for (Signup signup : ordered.stream().filter(Signup::confirmed).toList()) {
@@ -437,12 +515,12 @@ public class Match {
     }
 
     /**
-     * The first {@code signupLimit} active entries in sign-up order are confirmed, the rest wait. Signing up and
+     * The first {@code signupLimit} active entries in the queue are confirmed, the rest wait. Signing up and
      * moving up keep this order anyway, so a withdrawal or a bigger limit moves up the first who wait and a
      * smaller limit moves the latest confirmed back to the top of the waiting list.
      */
     private void assignPlaces() {
-        List<Signup> ordered = active().sorted(SIGN_UP_ORDER).toList();
+        List<Signup> ordered = active().sorted(QUEUE_ORDER).toList();
         for (int i = 0; i < ordered.size(); i++) {
             ordered.get(i).place(i < signupLimit);
         }
@@ -480,13 +558,22 @@ public class Match {
         return signups.stream().filter(Signup::active);
     }
 
+    private SignupStatus nextStatus() {
+        return confirmed() < signupLimit ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST;
+    }
+
+    /** After everybody, also those who have withdrawn. */
+    private int nextQueueNo() {
+        return signups.stream().mapToInt(Signup::queueNo).max().orElse(0) + 1;
+    }
+
     private long confirmed() {
         return active().filter(Signup::confirmed).count();
     }
 
-    /** Sign-up time; ids are UUID v7, so they break a tie in the same order. */
-    private static final Comparator<Signup> SIGN_UP_ORDER =
-            Comparator.comparing(Signup::signedAt).thenComparing(Signup::id);
+    /** The order of signing up, unless an admin has moved somebody. */
+    private static final Comparator<Signup> QUEUE_ORDER =
+            Comparator.comparingInt(Signup::queueNo);
 
     @Override
     public boolean equals(Object other) {

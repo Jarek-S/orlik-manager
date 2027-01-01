@@ -2,8 +2,12 @@ package pl.net.orlik.group;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -96,5 +100,32 @@ public class GroupPlayers {
     private Player findLocked(UUID playerId) {
         return players.findLocked(playerId)
                 .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
+    }
+
+    /**
+     * The account's own player in the group, locked, and the group open ({@code GROUP_CLOSED}). Somebody who only
+     * looks at the group (an operator) gets {@code ACCESS_DENIED}, a stranger {@code NOT_FOUND}.
+     */
+    public UUID lockOwn(UUID groupId, CurrentAccount account) {
+        Optional<Player> own = players.findOwnLocked(groupId, account.id());
+        if (own.isEmpty()) {
+            access.requireView(groupId, account);
+            throw new DomainException(CommonErrorCode.ACCESS_DENIED);
+        }
+        access.requireOpen(groupId);
+        return own.get().getId();
+    }
+
+    /** The account's own player in the group. */
+    @Transactional(readOnly = true, propagation = Propagation.MANDATORY)
+    public Optional<UUID> own(UUID groupId, UUID accountId) {
+        return players.findOwnId(groupId, accountId);
+    }
+
+    /** Names by player id, also of those who left; without an entry for somebody whose name has been removed. */
+    @Transactional(readOnly = true, propagation = Propagation.MANDATORY)
+    public Map<UUID, String> names(Collection<UUID> playerIds) {
+        return players.findAllById(playerIds).stream().filter(player -> player.getDisplayName() != null)
+                .collect(Collectors.toMap(Player::getId, Player::getDisplayName));
     }
 }

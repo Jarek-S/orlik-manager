@@ -70,8 +70,8 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await page.getByLabel('Wielkość drużyny').selectOption('6 na 6');
   await page.getByLabel('Zapisy do').selectOption('24 godz. przed meczem');
   await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
-  const matches = page.getByTestId('upcoming').getByRole('listitem');
-  await expect(matches).toHaveText(/20:00\s*Orlik Północ.*6 na 6\s*· miejsca: 12\s*Zapisy do:/s);
+  const matches = page.getByTestId('upcoming').locator('> li');
+  await expect(matches).toHaveText(/20:00\s*Orlik Północ.*6 na 6\s*Zapisy do:.*Zapisani: 0 z 12/s);
   await page.getByRole('button', { name: /Edytuj mecz/ }).click();
   await page.getByLabel('Miejsce', { exact: true }).selectOption('Inne miejsce…');
   await page.getByLabel('Gdzie gracie').fill('Plaża miejska');
@@ -79,6 +79,18 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await expect(matches).toContainText('Plaża miejska');
   await page.reload();
   await expect(matches).toContainText('Plaża miejska');
+
+  // Ania signs up herself and Wojtas, who has no account; then she cannot come
+  const signedUp = page.getByTestId('confirmed').getByRole('listitem');
+  await page.getByRole('button', { name: 'Zapisz się' }).click();
+  await expect(signedUp).toHaveText(/1\.\s*Ania\s*\(Ty\)/);
+  await page.getByLabel('Zawodnik bez konta').selectOption('Wojtas');
+  await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
+  await expect(signedUp).toHaveText([/Ania/, /2\.\s*Wojtas/]);
+  await page.getByRole('button', { name: 'Wypisz się' }).click();
+  await expect(signedUp).toHaveText([/1\.\s*Wojtas/]);
+  await page.reload();
+  await expect(signedUp).toHaveText([/1\.\s*Wojtas/]);
   await page.getByRole('link', { name }).click();
 
   await page.getByRole('link', { name: 'Twoje grupy' }).click();

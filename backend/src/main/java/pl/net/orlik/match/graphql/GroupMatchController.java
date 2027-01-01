@@ -83,6 +83,34 @@ class GroupMatchController {
         return matches.delete(matchId, account);
     }
 
+    @MutationMapping
+    GroupMatchList signUpForGroupMatch(@Argument UUID matchId, @AuthenticationPrincipal CurrentAccount account) {
+        return matches.signUp(matchId, account);
+    }
+
+    @MutationMapping
+    GroupMatchList withdrawFromGroupMatch(@Argument UUID matchId, @AuthenticationPrincipal CurrentAccount account) {
+        return matches.withdraw(matchId, account);
+    }
+
+    @MutationMapping
+    GroupMatchList addToGroupMatch(@Argument UUID matchId, @Argument UUID playerId,
+                                   @AuthenticationPrincipal CurrentAccount account) {
+        return matches.addPlayer(matchId, playerId, account);
+    }
+
+    @MutationMapping
+    GroupMatchList removeFromGroupMatch(@Argument UUID matchId, @Argument UUID playerId,
+                                        @AuthenticationPrincipal CurrentAccount account) {
+        return matches.removePlayer(matchId, playerId, account);
+    }
+
+    @MutationMapping
+    GroupMatchList moveInGroupMatch(@Argument UUID matchId, @Argument UUID playerId, @Argument boolean ontoList,
+                                    @AuthenticationPrincipal CurrentAccount account) {
+        return matches.movePlayer(matchId, playerId, ontoList, account);
+    }
+
     @SchemaMapping(typeName = "GroupMatch")
     OffsetDateTime startsAt(GroupMatchView groupMatch) {
         return inPlatformTime(groupMatch.startsAt());

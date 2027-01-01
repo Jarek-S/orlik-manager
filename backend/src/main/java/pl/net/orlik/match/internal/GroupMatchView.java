@@ -3,7 +3,9 @@ package pl.net.orlik.match.internal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
+import pl.net.orlik.match.SignupStatus;
 
 /**
  * A match of a group as its members see it.
@@ -11,8 +13,17 @@ import java.util.UUID;
  * @param pitchId {@code null}: the place was typed in
  * @param venue   the pitch's name or the place typed in
  * @param address the pitch's; {@code null}: not given
+ * @param signups the list, then the waiting list, each in its order
  */
 public record GroupMatchView(UUID id, LocalDate date, LocalTime time, Instant startsAt, UUID pitchId, String venue,
         String address, int playersPerTeam, boolean withGoalkeeper, int signupLimit, Instant signupDeadline,
-        int signupsEndHoursBefore, String note) {
+        int signupsEndHoursBefore, String note, List<SignupView> signups) {
+
+    /**
+     * @param name             {@code null}: a former player whose name has been removed
+     * @param waitlistPosition 1, 2, … on the waiting list; {@code null} when confirmed
+     * @param me               the viewer's own entry
+     */
+    public record SignupView(UUID playerId, String name, SignupStatus status, Integer waitlistPosition, boolean me) {
+    }
 }

@@ -12,6 +12,13 @@ fragment GroupMatchFields on GroupMatch {
   signupDeadline
   signupsEndHoursBefore
   note
+  signups {
+    playerId
+    name
+    status
+    waitlistPosition
+    me
+  }
 }
 
 fragment GroupMatchListFields on GroupMatchList {
@@ -29,6 +36,11 @@ query GroupMatches($groupId: UUID!) {
     name
     myRole
     closedAt
+    players {
+      id
+      displayName
+      hasAccount
+    }
   }
   groupMatches(groupId: $groupId) {
     ...GroupMatchListFields
@@ -49,6 +61,36 @@ mutation UpdateGroupMatch($matchId: UUID!, $input: GroupMatchInput!) {
 
 mutation DeleteGroupMatch($matchId: UUID!) {
   deleteGroupMatch(matchId: $matchId) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation SignUpForGroupMatch($matchId: UUID!) {
+  signUpForGroupMatch(matchId: $matchId) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation WithdrawFromGroupMatch($matchId: UUID!) {
+  withdrawFromGroupMatch(matchId: $matchId) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation AddToGroupMatch($matchId: UUID!, $playerId: UUID!) {
+  addToGroupMatch(matchId: $matchId, playerId: $playerId) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation RemoveFromGroupMatch($matchId: UUID!, $playerId: UUID!) {
+  removeFromGroupMatch(matchId: $matchId, playerId: $playerId) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation MoveInGroupMatch($matchId: UUID!, $playerId: UUID!, $ontoList: Boolean!) {
+  moveInGroupMatch(matchId: $matchId, playerId: $playerId, ontoList: $ontoList) {
     ...GroupMatchListFields
   }
 }

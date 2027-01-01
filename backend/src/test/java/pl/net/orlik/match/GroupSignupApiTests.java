@@ -1,0 +1,318 @@
+package pl.net.orlik.match;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.graphql.test.tester.GraphQlTester;
+import org.springframework.graphql.test.tester.HttpGraphQlTester;
+import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import pl.net.orlik.IntegrationTest;
+import pl.net.orlik.TestTokens;
+import pl.net.orlik.common.PlatformTime;
+
+/** Players of a group in its matches: signing up, the waiting list, what admins do and what happens when one leaves. */
+@IntegrationTest
+class GroupSignupApiTests {
+
+    private static final String LISTS = """
+            { upcoming { id signups { playerId name status waitlistPosition me } }
+              past { id signups { name status } } }""";
+    private static final String LIST = "query($id: UUID!) { result: groupMatches(groupId: $id) " + LISTS + " }";
+    private static final String SIGN_UP = "mutation($id: UUID!) { result: signUpForGroupMatch(matchId: $id) "
+            + LISTS + " }";
+    private static final String WITHDRAW = "mutation($id: UUID!) { result: withdrawFromGroupMatch(matchId: $id) "
+            + LISTS + " }";
+    private static final String ADD = "mutation($id: UUID!, $player: UUID!) "
+            + "{ result: addToGroupMatch(matchId: $id, playerId: $player) " + LISTS + " }";
+    private static final String REMOVE = "mutation($id: UUID!, $player: UUID!) "
+            + "{ result: removeFromGroupMatch(matchId: $id, playerId: $player) " + LISTS + " }";
+    private static final String UP = "mutation($id: UUID!, $player: UUID!) "
+            + "{ result: moveInGroupMatch(matchId: $id, playerId: $player, ontoList: true) " + LISTS + " }";
+    private static final String DOWN = UP.replace("true", "false");
+    private static final String NAMES = "result.upcoming[0].signups[*].name";
+    private static final String STATUSES = "result.upcoming[0].signups[*].status";
+
+    @Autowired
+    HttpGraphQlTester graphQl;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Test
+    void membersSignUpWithdrawAndComeBackAtTheEnd() {
+        HttpGraphQlTester owner = as("signup-owner");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester member = member(group, "signup-member", "PLAYER");
+        UUID match = createMatch(owner, group);
+
+        run(member, SIGN_UP, match).path(NAMES).entityList(String.class).isEqualTo(List.of("signup-member"))
+                .path("result.upcoming[0].signups[0].me").entity(Boolean.class).isEqualTo(true)
+                .path("result.upcoming[0].signups[0].status").entity(String.class).isEqualTo("CONFIRMED");
+        run(owner, SIGN_UP, match).path(NAMES).entityList(String.class).isEqualTo(List.of("signup-member", "Owner"))
+                .path("result.upcoming[0].signups[*].me").entityList(Boolean.class).isEqualTo(List.of(false, true));
+        // Twice changes nothing
+        run(member, SIGN_UP, match).path(NAMES).entityList(String.class).hasSize(2);
+
+        run(member, WITHDRAW, match).path(NAMES).entityList(String.class).isEqualTo(List.of("Owner"));
+        run(member, WITHDRAW, match).path(NAMES).entityList(String.class).isEqualTo(List.of("Owner"));
+        run(member, SIGN_UP, match).path(NAMES).entityList(String.class)
+                .isEqualTo(List.of("Owner", "signup-member"));
+    }
+
+    @Test
+    void whoeverComesWhenItIsFullWaitsAndTakesAFreedPlace() {
+        HttpGraphQlTester owner = as("signup-full");
+        UUID group = createGroup(owner);
+        UUID match = createMatch(owner, group);
+        List<UUID> players = fill(owner, group, match);
+        HttpGraphQlTester member = member(group, "signup-waiting", "PLAYER");
+
+        run(owner, SIGN_UP, match);
+        run(member, SIGN_UP, match).path("result.upcoming[0].signups[8].status").entity(String.class)
+                .isEqualTo("WAITLIST")
+                .path("result.upcoming[0].signups[9].waitlistPosition").entity(Integer.class).isEqualTo(2);
+
+        run(owner, REMOVE, match, players.get(3)).path(NAMES).entityList(String.class)
+                .isEqualTo(List.of("P1", "P2", "P3", "P5", "P6", "P7", "P8", "Owner", "signup-waiting"))
+                .path("result.upcoming[0].signups[7].status").entity(String.class).isEqualTo("CONFIRMED")
+                .path("result.upcoming[0].signups[8].waitlistPosition").entity(Integer.class).isEqualTo(1);
+    }
+
+    @Test
+    void anAdminMovesPeopleBetweenTheListAndTheWaitingList() {
+        HttpGraphQlTester owner = as("signup-moving");
+        UUID group = createGroup(owner);
+        UUID match = createMatch(owner, group);
+        List<UUID> players = fill(owner, group, match);
+        UUID ninth = addPlayer(owner, group, "P9");
+        UUID tenth = addPlayer(owner, group, "P10");
+        run(owner, ADD, match, ninth);
+        run(owner, ADD, match, tenth);
+
+        // Past P9; the last on the list goes to the top of the waiting list
+        run(owner, UP, match, tenth).path(NAMES).entityList(String.class)
+                .isEqualTo(List.of("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P10", "P8", "P9"))
+                .path(STATUSES).entityList(String.class).satisfies(statuses -> assertThat(statuses)
+                        .startsWith("CONFIRMED").endsWith("CONFIRMED", "WAITLIST", "WAITLIST"));
+        run(owner, DOWN, match, players.getFirst()).path(NAMES).entityList(String.class)
+                .isEqualTo(List.of("P2", "P3", "P4", "P5", "P6", "P7", "P10", "P8", "P1", "P9"));
+        // Already there: nothing changes; not signed up: nobody to move
+        run(owner, UP, match, tenth).path("result.upcoming[0].signups[6].name").entity(String.class).isEqualTo("P10");
+        expectCode(run(owner, UP, match, addPlayer(owner, group, "P11")), "NOT_FOUND");
+        // Whoever comes later is still last
+        run(owner, SIGN_UP, match).path("result.upcoming[0].signups[10].name").entity(String.class)
+                .isEqualTo("Owner");
+    }
+
+    @Test
+    void afterTheDeadlineOnlyAdminsAddButAnybodyWithdrawsAndNothingChangesAfterTheKickOff() {
+        HttpGraphQlTester owner = as("signup-deadline");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester member = member(group, "signup-late", "PLAYER");
+        UUID player = addPlayer(owner, group, "P1");
+        UUID match = createMatch(owner, group);
+        run(member, SIGN_UP, match);
+        jdbc.sql("UPDATE match SET signup_deadline = now() - interval '1 minute' WHERE id = :id").param("id", match)
+                .update();
+
+        expectCode(run(owner, SIGN_UP, match), "SIGNUPS_CLOSED");
+        run(owner, ADD, match, player).path(NAMES).entityList(String.class).hasSize(2);
+        run(member, WITHDRAW, match).path(NAMES).entityList(String.class).isEqualTo(List.of("P1"));
+
+        startedAgo(match, "1 minute");
+        expectCode(run(member, SIGN_UP, match), "MATCH_STARTED");
+        expectCode(run(member, WITHDRAW, match), "MATCH_STARTED");
+        for (String change : List.of(ADD, REMOVE, UP)) {
+            expectCode(run(owner, change, match, player), "MATCH_STARTED");
+        }
+    }
+
+    @Test
+    void onlyMembersSignUpAndOnlyAdminsDecideAboutOthers() {
+        HttpGraphQlTester owner = as("signup-guard");
+        UUID group = createGroup(owner);
+        UUID match = createMatch(owner, group);
+        HttpGraphQlTester member = member(group, "signup-guard-member", "PLAYER");
+        UUID player = addPlayer(owner, group, "P1");
+        HttpGraphQlTester stranger = as("signup-guard-stranger");
+        UUID foreign = addPlayer(stranger, createGroup(stranger), "Obcy");
+
+        expectCode(run(stranger, SIGN_UP, match), "NOT_FOUND");
+        expectCode(run(as("operator-sub"), SIGN_UP, match), "ACCESS_DENIED");
+        expectCode(run(graphQl, SIGN_UP, match), "UNAUTHENTICATED");
+        for (String change : List.of(ADD, REMOVE, UP)) {
+            expectCode(run(member, change, match, player), "ACCESS_DENIED");
+            expectCode(run(stranger, change, match, player), "NOT_FOUND");
+        }
+        expectCode(run(stranger, ADD, match, foreign), "NOT_FOUND");
+        // Runs both groups, but the player is not in this one
+        member(groupOf(foreign), "signup-guard", "ADMIN");
+        expectCode(run(owner, ADD, match, foreign), "NOT_FOUND");
+        UUID memberId = run(member, SIGN_UP, match).path("result.upcoming[0].signups[0].playerId")
+                .entity(UUID.class).get();
+        expectCode(run(owner, ADD, match, memberId), "PLAYER_HAS_ACCOUNT");
+        run(owner, REMOVE, match, memberId).path(NAMES).entityList(String.class).hasSize(0);
+
+        run(owner, "mutation($id: UUID!) { closeGroup(groupId: $id) { id } }", group).path("closeGroup.id").hasValue();
+        expectCode(run(member, SIGN_UP, match), "GROUP_CLOSED");
+        expectCode(run(member, WITHDRAW, match), "GROUP_CLOSED");
+        expectCode(run(owner, ADD, match, player), "GROUP_CLOSED");
+    }
+
+    @Test
+    void whoeverLeavesFreesPlacesAheadAndStaysInMatchesPlayed() {
+        HttpGraphQlTester owner = as("signup-leaving");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester member = member(group, "signup-leaver", "PLAYER");
+        UUID played = createMatch(owner, group);
+        run(member, SIGN_UP, played);
+        startedAgo(played, "5 hours");
+        UUID ahead = createMatch(owner, group);
+        run(member, SIGN_UP, ahead);
+        fill(owner, group, ahead);
+        run(owner, LIST, group).path("result.upcoming[0].signups[8].status").entity(String.class)
+                .isEqualTo("WAITLIST");
+
+        run(member, "mutation($id: UUID!) { leaveGroup(groupId: $id) }", group).path("leaveGroup").hasValue();
+
+        run(owner, LIST, group).path(NAMES).entityList(String.class)
+                .isEqualTo(List.of("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"))
+                .path(STATUSES).entityList(String.class).satisfies(statuses -> assertThat(statuses)
+                        .containsOnly("CONFIRMED"))
+                .path("result.past[0].signups[0].name").entity(String.class).isEqualTo("signup-leaver");
+    }
+
+    @Test
+    void aPlayerWhoHasPlayedIsNotDeletedButTheirNameMayBe() {
+        HttpGraphQlTester owner = as("signup-history");
+        UUID group = createGroup(owner);
+        UUID played = createMatch(owner, group);
+        UUID player = addPlayer(owner, group, "Zenek");
+        run(owner, ADD, played, player);
+        startedAgo(played, "5 hours");
+        UUID ahead = createMatch(owner, group);
+        UUID newcomer = addPlayer(owner, group, "Nowy");
+        run(owner, ADD, ahead, newcomer);
+        String token = run(owner, "mutation($id: UUID!) { invitePlayer(playerId: $id) { token } }", player)
+                .path("invitePlayer.token").entity(String.class).get();
+
+        String remove = "mutation($id: UUID!) { removePlayer(playerId: $id) { formerPlayers { displayName } } }";
+        run(owner, remove, newcomer).path("removePlayer.formerPlayers").entityList(Object.class).hasSize(0);
+        run(owner, remove, player).path("removePlayer.formerPlayers[*].displayName").entityList(String.class)
+                .isEqualTo(List.of("Zenek"));
+        run(owner, LIST, group).path(NAMES).entityList(String.class).hasSize(0)
+                .path("result.past[0].signups[0].name").entity(String.class).isEqualTo("Zenek");
+        // The link sent before does not work, not even after the player is back
+        run(owner, "mutation($id: UUID!) { restorePlayer(playerId: $id) { id } }", player);
+        expectCode(as("signup-history-guest")
+                .document("mutation($t: String!) { acceptInvitation(token: $t, displayName: \"Ktoś\") }")
+                .variable("t", token).execute(), "INVITATION_INVALID");
+        run(owner, remove, player);
+
+        run(owner, "mutation($id: UUID!) { deleteFormerPlayer(playerId: $id) { formerPlayers { id } } }", player)
+                .path("deleteFormerPlayer.formerPlayers").entityList(Object.class).hasSize(0);
+        run(owner, LIST, group).path("result.past[0].signups").entityList(Object.class).hasSize(1)
+                .path("result.past[0].signups[0].name").valueIsNull();
+    }
+
+    @Test
+    void aDeletedAccountLeavesItsMatchesAndTheNameToo() {
+        HttpGraphQlTester owner = as("signup-account");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester member = member(group, "signup-account-deleted", "PLAYER");
+        UUID played = createMatch(owner, group);
+        run(member, SIGN_UP, played);
+        startedAgo(played, "5 hours");
+        UUID ahead = createMatch(owner, group);
+        run(member, SIGN_UP, ahead);
+
+        member.document("mutation { deleteAccount(removeNames: true) }").execute().path("deleteAccount").hasValue();
+
+        run(owner, LIST, group).path("result.upcoming[0].signups").entityList(Object.class).hasSize(0)
+                .path("result.past[0].signups").entityList(Object.class).hasSize(1)
+                .path("result.past[0].signups[0].name").valueIsNull();
+        run(owner, "mutation($id: UUID!) { closeGroup(groupId: $id) { id } }", group);
+        run(owner, "mutation($id: UUID!) { deleteGroup(groupId: $id) }", group)
+                .path("deleteGroup").entity(Boolean.class).isEqualTo(true);
+    }
+
+    /** Eight players without accounts, as many as there are places. */
+    private static List<UUID> fill(HttpGraphQlTester owner, UUID group, UUID match) {
+        return java.util.stream.IntStream.rangeClosed(1, 8).mapToObj(number -> {
+            UUID player = addPlayer(owner, group, "P" + number);
+            run(owner, ADD, match, player).path("result.upcoming").hasValue();
+            return player;
+        }).toList();
+    }
+
+    private static UUID addPlayer(HttpGraphQlTester owner, UUID group, String name) {
+        return owner.document("""
+                        mutation($id: UUID!, $name: String!) {
+                            addPlayer(groupId: $id, input: {displayName: $name}) { players { id } } }""")
+                .variable("id", group).variable("name", name).execute()
+                .path("addPlayer.players[*].id").entityList(UUID.class).get().getLast();
+    }
+
+    /** Four a side, eight places; the only one ahead. */
+    private static UUID createMatch(HttpGraphQlTester owner, UUID group) {
+        return owner.document("""
+                        mutation($id: UUID!, $date: Date!) { createGroupMatch(groupId: $id, input: {
+                            date: $date, time: "20:00", venue: "Orlik", playersPerTeam: 4, withGoalkeeper: true,
+                            signupLimit: 8, signupsEndHoursBefore: 1}) { upcoming { id } } }""")
+                .variable("id", group).variable("date", LocalDate.now(PlatformTime.ZONE).plusDays(3).toString())
+                .execute().path("createGroupMatch.upcoming[0].id").entity(UUID.class).get();
+    }
+
+    private UUID groupOf(UUID player) {
+        return jdbc.sql("SELECT group_id FROM player WHERE id = :id").param("id", player).query(UUID.class).single();
+    }
+
+    private void startedAgo(UUID match, String ago) {
+        jdbc.sql("""
+                UPDATE match SET starts_at = now() - CAST(:ago AS interval),
+                                 signup_deadline = now() - CAST(:ago AS interval) WHERE id = :id""")
+                .param("ago", ago).param("id", match).update();
+    }
+
+    private static GraphQlTester.Response run(HttpGraphQlTester user, String document, UUID match, UUID player) {
+        return user.document(document).variable("id", match).variable("player", player).execute();
+    }
+
+    private static GraphQlTester.Response run(HttpGraphQlTester user, String document, UUID id) {
+        return user.document(document).variable("id", id).execute();
+    }
+
+    private static UUID createGroup(HttpGraphQlTester user) {
+        return user.document("""
+                        mutation { createGroup(input: {name: "Z meczami", ownerName: "Owner"}) { id } }""")
+                .execute().path("createGroup.id").entity(UUID.class).get();
+    }
+
+    /** Straight into the database, without an invitation. */
+    private HttpGraphQlTester member(UUID group, String sub, String role) {
+        HttpGraphQlTester user = as(sub);
+        UUID account = user.documentName("me").execute().path("me.id").entity(UUID.class).get();
+        jdbc.sql("""
+                INSERT INTO player (id, group_id, account_id, display_name, role, joined_at, status,
+                                    created_at, created_by, updated_at, updated_by, version, details_shared)
+                VALUES (gen_random_uuid(), :group, :account, :sub, :role, now(), 'ACTIVE',
+                        now(), :account, now(), :account, 0, FALSE)""")
+                .param("group", group).param("account", account).param("role", role).param("sub", sub).update();
+        return user;
+    }
+
+    private HttpGraphQlTester as(String sub) {
+        return graphQl.mutate()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + TestTokens.token(sub, sub + "@example.com")).build();
+    }
+
+    private static void expectCode(GraphQlTester.Response response, String code) {
+        response.errors().satisfy(errors -> assertThat(errors).singleElement()
+                .satisfies(error -> assertThat(error.getExtensions()).containsEntry("code", code)));
+    }
+}

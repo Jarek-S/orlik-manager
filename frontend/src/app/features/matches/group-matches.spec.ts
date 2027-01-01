@@ -4,13 +4,18 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
 import {
+  AddToGroupMatchDocument,
   CreateGroupMatchDocument,
   DeleteGroupMatchDocument,
   GroupMatchesDocument,
   type GroupMatchFieldsFragment,
   GroupPitchesDocument,
   type GroupRole,
+  MoveInGroupMatchDocument,
+  RemoveFromGroupMatchDocument,
+  SignUpForGroupMatchDocument,
   UpdateGroupMatchDocument,
+  WithdrawFromGroupMatchDocument,
 } from '../../core/graphql/generated';
 import { GroupMatches } from './group-matches';
 
@@ -31,6 +36,7 @@ describe('GroupMatches', () => {
     signupDeadline: '2099-07-04T20:00:00+02:00',
     signupsEndHoursBefore: 24,
     note: 'Białe koszulki',
+    signups: [],
   };
   const pitch = {
     __typename: 'Pitch' as const,
@@ -62,6 +68,23 @@ describe('GroupMatches', () => {
 
   afterEach(() => apollo.verify());
 
+  const players = [
+    { __typename: 'Player' as const, id: 'p1', displayName: 'Ania', hasAccount: true },
+    { __typename: 'Player' as const, id: 'p2', displayName: 'Wojtek', hasAccount: false },
+    { __typename: 'Player' as const, id: 'p3', displayName: 'Zenek', hasAccount: false },
+  ];
+
+  function signup(playerId: string, name: string | null, waitlistPosition: number | null = null) {
+    return {
+      __typename: 'GroupMatchSignup' as const,
+      playerId,
+      name,
+      status: waitlistPosition ? ('WAITLIST' as const) : ('CONFIRMED' as const),
+      waitlistPosition,
+      me: playerId === 'p1',
+    };
+  }
+
   function list(upcoming: GroupMatchFieldsFragment[], past: GroupMatchFieldsFragment[] = []) {
     return { __typename: 'GroupMatchList' as const, upcoming, past };
   }
@@ -76,7 +99,7 @@ describe('GroupMatches', () => {
       fixture.detectChanges();
     };
     apollo.expectOne(GroupMatchesDocument).flushData({
-      group: { __typename: 'Group', id: 'g1', name: 'Czwartkowa', myRole, closedAt },
+      group: { __typename: 'Group', id: 'g1', name: 'Czwartkowa', myRole, closedAt, players },
       groupMatches: matches,
     });
     await settle();
@@ -99,6 +122,16 @@ describe('GroupMatches', () => {
         (button.getAttribute('aria-label') ?? button.textContent?.trim())?.startsWith(name),
       )!
       .click();
+  }
+
+  function buttons(page: HTMLElement) {
+    return [...page.querySelectorAll('button')].map((button) => button.textContent?.trim());
+  }
+
+  function names(page: HTMLElement, group: 'confirmed' | 'waiting') {
+    return [...page.querySelectorAll(`[data-testid="${group}"] li`)].map((item) =>
+      item.querySelectorAll('span')[1].textContent?.replace(/\s+/g, ' ').trim(),
+    );
   }
 
   function field(page: HTMLElement, control: string) {
@@ -125,12 +158,13 @@ describe('GroupMatches', () => {
     const text = page.querySelector('[data-testid="upcoming"]')!.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('5 lipca 2099 20:00');
     expect(text).toContain('Orlik Północ · ul. Sportowa 1');
-    expect(text).toContain('7 na 7 · bez bramkarza · miejsca: 16');
+    expect(text).toContain('7 na 7 · bez bramkarza');
+    expect(text).toContain('Zapisani: 0 z 16');
     expect(text).toContain('Zapisy do: sobota, 4 lipca 2099 20:00');
     expect(text).toContain('Białe koszulki');
     expect(text).not.toContain('Stara hala');
     expect(page.querySelector('[data-testid="past"]')?.textContent).toContain('Stara hala');
-    expect(page.querySelector('button')).toBeNull();
+    expect(buttons(page)).toEqual(['Zapisz się']);
   });
 
   it('changes nothing in a closed group, nor a match that has started', async () => {
@@ -139,9 +173,7 @@ describe('GroupMatches', () => {
 
     const started = { ...match, startsAt: new Date(Date.now() - 60_000).toISOString() };
     const { page } = await open('OWNER', list([started]));
-    expect([...page.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
-      'Dodaj mecz',
-    ]);
+    expect(buttons(page)).toEqual(['Dodaj mecz']);
   });
 
   it('suggests the first pitch for a new match and needs a day', async () => {
@@ -246,5 +278,95 @@ describe('GroupMatches', () => {
 
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('Mecz już się zaczął');
     expect(page.querySelector('form')).not.toBeNull();
+  });
+
+  describe('sign-ups', () => {
+    it('lets a member sign up and withdraw at once while nobody waits', async () => {
+      const { page, settle } = await open('PLAYER');
+      click(page, 'Zapisz się');
+      const signUp = apollo.expectOne(SignUpForGroupMatchDocument);
+      expect(signUp.operation.variables).toEqual({ matchId: 'm1' });
+      signUp.flushData({
+        signUpForGroupMatch: list([{ ...match, signups: [signup('p1', 'Ania')] }]),
+      });
+      await settle();
+
+      expect(names(page, 'confirmed')).toEqual(['Ania (Ty)']);
+      expect(page.querySelector('[data-testid="my-signup"]')?.textContent).toContain('na liście');
+      expect(buttons(page)).toEqual(['Wypisz się']);
+      click(page, 'Wypisz się');
+      apollo
+        .expectOne(WithdrawFromGroupMatchDocument)
+        .flushData({ withdrawFromGroupMatch: list([match]) });
+      await settle();
+      expect(page.textContent).toContain('Nikt się jeszcze nie zapisał');
+    });
+
+    it('asks before giving the place to somebody who waits', async () => {
+      const signups = [signup('p1', 'Ania'), signup('p2', 'Wojtek', 1)];
+      const { page, settle } = await open('PLAYER', list([{ ...match, signups }]));
+      click(page, 'Wypisz się');
+      await settle();
+      apollo.expectNone(WithdrawFromGroupMatchDocument);
+      click(page, 'Tak, wypisz mnie');
+      apollo
+        .expectOne(WithdrawFromGroupMatchDocument)
+        .flushData({ withdrawFromGroupMatch: list([match]) });
+    });
+
+    it('shows the place in the queue, the waiting ones apart and nameless former players', async () => {
+      const signups = [signup('p9', null), signup('p2', 'Wojtek', 1), signup('p1', 'Ania', 2)];
+      const { page } = await open('PLAYER', list([{ ...match, signups }]));
+
+      expect(names(page, 'confirmed')).toEqual(['Były zawodnik']);
+      expect(names(page, 'waiting')).toEqual(['Wojtek', 'Ania (Ty)']);
+      expect(page.querySelector('[data-testid="my-signup"]')?.textContent).toContain(
+        '2. w kolejce',
+      );
+    });
+
+    it('ends at the deadline for members, not for whoever runs the group', async () => {
+      const late = { ...match, signupDeadline: '2025-07-04T20:00:00+02:00' };
+      const { page, settle } = await open('ADMIN', list([late]));
+      expect(page.textContent).toContain('Zapisy zakończone');
+      expect(buttons(page)).not.toContain('Zapisz się');
+
+      const select = page.querySelector<HTMLSelectElement>('select')!;
+      expect([...select.options].map((option) => option.text.trim())).toEqual(['Wojtek', 'Zenek']);
+      select.value = 'p3';
+      click(page, 'Zapisz');
+      const operation = apollo.expectOne(AddToGroupMatchDocument);
+      expect(operation.operation.variables).toEqual({ matchId: 'm1', playerId: 'p3' });
+      operation.flushData({
+        addToGroupMatch: list([{ ...late, signups: [signup('p3', 'Zenek')] }]),
+      });
+      await settle();
+      expect(names(page, 'confirmed')).toEqual(['Zenek']);
+      expect([...page.querySelector('select')!.options]).toHaveLength(1);
+    });
+
+    it('lets an admin move people and take them out after a confirmation', async () => {
+      const signups = [signup('p1', 'Ania'), signup('p2', 'Wojtek', 1)];
+      const { page, settle } = await open('ADMIN', list([{ ...match, signups }]));
+      click(page, 'Przenieś na listę: Wojtek');
+      const move = apollo.expectOne(MoveInGroupMatchDocument);
+      expect(move.operation.variables).toEqual({ matchId: 'm1', playerId: 'p2', ontoList: true });
+      move.graphqlErrors([{ message: 'x', extensions: { code: 'MATCH_STARTED' } }]);
+      await settle();
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('Mecz już się zaczął');
+
+      click(page, 'Wypisz: Ania');
+      await settle();
+      apollo.expectNone(RemoveFromGroupMatchDocument);
+      click(page, 'Tak, wypisz: Ania');
+      const remove = apollo.expectOne(RemoveFromGroupMatchDocument);
+      expect(remove.operation.variables).toEqual({ matchId: 'm1', playerId: 'p1' });
+      remove.flushData({
+        removeFromGroupMatch: list([{ ...match, signups: [signup('p2', 'Wojtek')] }]),
+      });
+      await settle();
+      expect(names(page, 'confirmed')).toEqual(['Wojtek']);
+      expect(page.querySelector('[role="alert"]')).toBeNull();
+    });
   });
 });

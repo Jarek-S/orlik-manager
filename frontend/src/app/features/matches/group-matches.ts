@@ -15,11 +15,12 @@ import {
 import { ApiError } from '../../shared/api-error/api-error';
 import { formatMatchDate } from '../../shared/match-time/match-date';
 import { MatchForm } from './match-form';
+import { MatchSignups } from './match-signups';
 
-/** A group's matches (`/groups/<id>/matches`): its members see them, the owner and admins plan them. */
+/** A group's matches (`/groups/<id>/matches`): its members see them and sign up, the owner and admins plan them. */
 @Component({
   selector: 'app-group-matches',
-  imports: [TranslocoDirective, RouterLink, HlmButton, NgIcon, ApiError, MatchForm],
+  imports: [TranslocoDirective, RouterLink, HlmButton, NgIcon, ApiError, MatchForm, MatchSignups],
   providers: [provideIcons({ lucideArrowLeft, lucidePencil })],
   host: { class: 'flex min-h-0 flex-col' },
   template: `
@@ -91,7 +92,6 @@ import { MatchForm } from './match-form';
                           @if (!match.withGoalkeeper) {
                             · {{ t('noGoalkeeper') }}
                           }
-                          · {{ t('places', { count: match.signupLimit }) }}
                         </p>
                         @if (match.signupsEndHoursBefore) {
                           <p class="text-sm text-muted-foreground">
@@ -116,6 +116,15 @@ import { MatchForm } from './match-form';
                         </button>
                       }
                     </div>
+                    <app-match-signups
+                      class="mt-2"
+                      [match]="match"
+                      [players]="data.group.players"
+                      [member]="!!data.group.myRole && !data.group.closedAt"
+                      [manages]="manages()"
+                      [expanded]="$first"
+                      (changed)="show($event)"
+                    />
                   }
                 </li>
               }
@@ -132,6 +141,13 @@ import { MatchForm } from './match-form';
                     <li class="border-t border-white/15 py-2 wrap-anywhere">
                       <p>{{ date(match.startsAt) }}</p>
                       <p class="text-sm text-muted-foreground">{{ match.venue }}</p>
+                      @if (played(match).length) {
+                        <p class="text-sm">
+                          @for (signup of played(match); track signup.playerId) {
+                            {{ signup.name ?? t('signups.formerPlayer') }}{{ $last ? '' : ', ' }}
+                          }
+                        </p>
+                      }
                     </li>
                   }
                 </ul>
@@ -175,6 +191,11 @@ export class GroupMatches {
   /** Until the kick-off. */
   protected mayEdit(match: GroupMatchFieldsFragment): boolean {
     return this.manages() && new Date(match.startsAt).getTime() > Date.now();
+  }
+
+  /** Those on the list, not the ones who only waited. */
+  protected played(match: GroupMatchFieldsFragment) {
+    return match.signups.filter((signup) => signup.status === 'CONFIRMED');
   }
 
   protected date(time: string): string {

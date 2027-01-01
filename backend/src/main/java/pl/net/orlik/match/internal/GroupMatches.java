@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Stream;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,11 +17,13 @@ import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
 import pl.net.orlik.group.GroupAccess;
+import pl.net.orlik.group.GroupPlayers;
+import pl.net.orlik.group.PlayersLeave;
 import pl.net.orlik.match.MatchErrorCode;
 import pl.net.orlik.pitch.PitchPlace;
 import pl.net.orlik.pitch.PitchPlaces;
 
-/** A group's matches: every member sees them, the owner and admins plan them. */
+/** A group's matches: every member sees them and signs up, the owner and admins plan them. */
 @Service
 @Transactional
 public class GroupMatches {
@@ -33,19 +37,22 @@ public class GroupMatches {
     private final MatchRepository matches;
     private final PitchPlaces pitches;
     private final GroupAccess access;
+    private final GroupPlayers players;
     private final Clock clock;
 
-    GroupMatches(MatchRepository matches, PitchPlaces pitches, GroupAccess access, Clock clock) {
+    GroupMatches(MatchRepository matches, PitchPlaces pitches, GroupAccess access, GroupPlayers players,
+                 Clock clock) {
         this.matches = matches;
         this.pitches = pitches;
         this.access = access;
+        this.players = players;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public GroupMatchList inGroup(UUID groupId, CurrentAccount account) {
         access.requireView(groupId, account);
-        return list(groupId);
+        return list(groupId, account);
     }
 
     public GroupMatchList create(UUID groupId, GroupMatchDetails details, CurrentAccount account) {
@@ -59,7 +66,7 @@ public class GroupMatches {
             throw new DomainException(MatchErrorCode.MATCH_LIMIT, Map.of("max", MAX_UPCOMING));
         }
         matches.saveAndFlush(Match.ofGroup(groupId, details, account.id(), now));
-        return list(groupId);
+        return list(groupId, account);
     }
 
     /** Until the kick-off. A pitch that has left the group's list may stay in the match, but not come into it. */
@@ -73,23 +80,83 @@ public class GroupMatches {
             pitches.requireOnList(details.pitchId(), groupId);
         }
         match.changeGroupDetails(details, account.id(), now);
-        matches.flush();
-        return list(groupId);
+        return saved(groupId, account);
     }
 
-    /** For good, until the kick-off: nobody can sign up for a group's match yet, so nothing is lost with it. */
+    /** For good, with its sign-ups, until the kick-off: nobody has played it yet. */
     public GroupMatchList delete(UUID matchId, CurrentAccount account) {
         UUID groupId = groupOf(matchId);
         Match match = managedBy(account, groupId, matchId);
         match.requireOpen(Instant.now(clock));
         matches.delete(match);
+        return saved(groupId, account);
+    }
+
+    /** The signed-in member signs up, until the deadline. */
+    public GroupMatchList signUp(UUID matchId, CurrentAccount account) {
+        UUID groupId = groupOf(matchId);
+        UUID own = players.lockOwn(groupId, account);
+        findLocked(matchId).signUp(own, account.id(), Instant.now(clock));
+        return saved(groupId, account);
+    }
+
+    /** The signed-in member withdraws: also after the deadline, until the kick-off. */
+    public GroupMatchList withdraw(UUID matchId, CurrentAccount account) {
+        UUID groupId = groupOf(matchId);
+        UUID own = players.lockOwn(groupId, account);
+        findLocked(matchId).withdraw(own, Instant.now(clock));
+        return saved(groupId, account);
+    }
+
+    /** An admin signs up a player without an account ({@code PLAYER_HAS_ACCOUNT}: others do it themselves). */
+    public GroupMatchList addPlayer(UUID matchId, UUID playerId, CurrentAccount account) {
+        UUID groupId = groupOf(matchId);
+        access.requireManage(groupId, account);
+        players.lockWithoutAccount(playerId, account);
+        if (!players.profile(playerId).groupId().equals(groupId)) {
+            throw new DomainException(CommonErrorCode.NOT_FOUND);
+        }
+        findLocked(matchId).addByAdmin(playerId, account.id(), Instant.now(clock));
+        return saved(groupId, account);
+    }
+
+    /** An admin takes anybody out of the match. */
+    public GroupMatchList removePlayer(UUID matchId, UUID playerId, CurrentAccount account) {
+        UUID groupId = groupOf(matchId);
+        managedBy(account, groupId, matchId).withdraw(playerId, Instant.now(clock));
+        return saved(groupId, account);
+    }
+
+    /** An admin moves somebody between the list and the waiting list; see {@link Match#move}. */
+    public GroupMatchList movePlayer(UUID matchId, UUID playerId, boolean ontoList, CurrentAccount account) {
+        UUID groupId = groupOf(matchId);
+        managedBy(account, groupId, matchId).move(playerId, ontoList, Instant.now(clock));
+        return saved(groupId, account);
+    }
+
+    /** Whoever leaves the group plays in none of its matches ahead; those who wait take the places. */
+    @EventListener
+    void on(PlayersLeave leave) {
+        Instant now = Instant.now(clock);
+        for (UUID matchId : matches.findAheadOf(leave.playerIds(), now)) {
+            Match match = findLocked(matchId);
+            leave.playerIds().forEach(playerId -> match.withdraw(playerId, now));
+        }
         matches.flush();
-        return list(groupId);
+    }
+
+    private GroupMatchList saved(UUID groupId, CurrentAccount account) {
+        matches.flush();
+        return list(groupId, account);
     }
 
     /** A stranger gets the same answer as for a match that does not exist. The group is locked before the match. */
     private Match managedBy(CurrentAccount account, UUID groupId, UUID matchId) {
         access.requireChange(groupId, account);
+        return findLocked(matchId);
+    }
+
+    private Match findLocked(UUID matchId) {
         return matches.findLocked(matchId).orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
     }
 
@@ -98,19 +165,18 @@ public class GroupMatches {
         return matches.findGroupId(matchId).orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
     }
 
-    private GroupMatchList list(UUID groupId) {
+    private GroupMatchList list(UUID groupId, CurrentAccount account) {
         Instant over = Instant.now(clock).minus(STILL_ON);
         List<Match> upcoming = matches.findByGroupIdAndStartsAtAfterOrderByStartsAtAscIdAsc(groupId, over);
         List<Match> past = matches.findByGroupIdAndStartsAtLessThanEqualOrderByStartsAtDescIdDesc(groupId, over,
                 Limit.of(PAST_SHOWN));
         Map<UUID, PitchPlace> places = pitches.find(Stream.concat(upcoming.stream(), past.stream())
                 .map(Match::pitchId).filter(Objects::nonNull).distinct().toList());
-        return new GroupMatchList(views(upcoming, places), views(past, places));
-    }
-
-    private static List<GroupMatchView> views(List<Match> matches, Map<UUID, PitchPlace> places) {
-        return matches.stream()
-                .map(match -> match.toGroupView(match.pitchId() == null ? null : places.get(match.pitchId())))
-                .toList();
+        Map<UUID, String> names = players.names(Stream.concat(upcoming.stream(), past.stream())
+                .flatMap(match -> match.playerIds().stream()).distinct().toList());
+        UUID me = players.own(groupId, account.id()).orElse(null);
+        Function<Match, GroupMatchView> view = match -> match.toGroupView(
+                match.pitchId() == null ? null : places.get(match.pitchId()), names, me);
+        return new GroupMatchList(upcoming.stream().map(view).toList(), past.stream().map(view).toList());
     }
 }

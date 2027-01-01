@@ -59,4 +59,7 @@ public interface PlayerRepository extends JpaRepository<Player, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Player p where p.group.id = :groupId order by p.id")
     List<Player> findAllLocked(UUID groupId);
+
+    @Query("select p.id from Player p where p.group.id = :groupId and p.accountId = :accountId")
+    Optional<UUID> findOwnId(UUID groupId, UUID accountId);
 }
