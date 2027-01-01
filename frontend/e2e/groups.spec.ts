@@ -92,6 +92,16 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await page.reload();
   await expect(signedUp).toHaveText([/1\.\s*Wojtas/]);
 
+  // Ania picks the teams though she does not play; Wojtas could not, he has no account
+  await page.getByRole('button', { name: 'Wskaż, kto wybierze składy' }).click();
+  const selector = page.getByLabel('Składy wybiera');
+  await expect(selector.getByRole('option')).toHaveText(['Właściciel i admini', 'Ania']);
+  await selector.selectOption('Ania');
+  await page.getByRole('button', { name: 'Zapisz', exact: true }).first().click();
+  await expect(page.getByTestId('selector')).toHaveText('Wybierasz składy na ten mecz.');
+  await page.reload();
+  await expect(page.getByTestId('selector')).toHaveText('Wybierasz składy na ten mecz.');
+
   // Called off, with the reason; still there after a reload
   await page.getByRole('button', { name: /Edytuj mecz/ }).click();
   await page.getByRole('button', { name: 'Odwołaj mecz' }).click();

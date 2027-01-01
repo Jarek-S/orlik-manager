@@ -15,12 +15,22 @@ import pl.net.orlik.match.SignupStatus;
  * @param address the pitch's; {@code null}: not given
  * @param cancelledAt        {@code null}: not called off
  * @param cancellationReason {@code null}: not called off, or no reason given
+ * @param selector           {@code null}: nobody, the owner and admins pick the teams
  * @param signups the list, then the waiting list, each in its order
  */
 public record GroupMatchView(UUID id, LocalDate date, LocalTime time, Instant startsAt, UUID pitchId, String venue,
         String address, int playersPerTeam, boolean withGoalkeeper, int signupLimit, Instant signupDeadline,
         int signupsEndHoursBefore, String note, Instant cancelledAt, String cancellationReason,
-        List<SignupView> signups) {
+        SelectorView selector, List<SignupView> signups) {
+
+    /**
+     * Who picks the teams, signed up or not.
+     *
+     * @param name {@code null}: a former player whose name has been removed
+     * @param me   the viewer
+     */
+    public record SelectorView(UUID playerId, String name, boolean me) {
+    }
 
     /**
      * @param name             {@code null}: a former player whose name has been removed

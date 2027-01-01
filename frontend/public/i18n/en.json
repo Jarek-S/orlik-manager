@@ -207,6 +207,18 @@
     "cancelMatchReason": "Reason (optional, the whole group sees it)",
     "cancelMatchReasonPlaceholder": "e.g. the pitch is flooded",
     "cancelMatchConfirm": "Yes, cancel it",
+    "selector": {
+      "label": "Teams picked by",
+      "nobody": "The owner and admins",
+      "hint": "Anybody with an account in this group, also somebody who does not play. They get no notification, so let them know.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "choose": "Choose who picks the teams",
+      "change": "Change who picks",
+      "you": "You pick the teams for this match.",
+      "someone": "Teams picked by: {{name}}",
+      "formerPlayer": "Former player"
+    },
     "signups": {
       "count": "Signed up: {{count}} of {{limit}}",
       "waitingCount": "waiting: {{count}}",
@@ -496,7 +508,7 @@
     "OWNS_GROUP": "You own a group. Hand it over or delete it before deleting your account — this includes closed groups.",
     "GROUP_CLOSED": "This group is closed. The owner has to open it again first.",
     "GROUP_NOT_CLOSED": "Only a closed group can be deleted. Close it first.",
-    "PLAYER_WITHOUT_ACCOUNT": "Only a player with an account in this group can be an admin.",
+    "PLAYER_WITHOUT_ACCOUNT": "Only a player with an account in this group can be chosen.",
     "NOT_AN_ADMIN": "The group can be handed over only to an admin. Give this person the admin role first.",
     "INVITATION_INVALID": "This invitation is not valid or has already been used. Ask for a new link.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",

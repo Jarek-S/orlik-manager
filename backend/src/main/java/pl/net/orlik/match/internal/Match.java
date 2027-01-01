@@ -22,6 +22,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.UuidGenerator;
 import pl.net.orlik.common.BrowserId;
@@ -117,7 +118,14 @@ public class Match {
     private String cancellationReason;
 
     /**
-     * The entry of the person who picks the teams instead of the organizer; {@code null}: nobody, the organizer does.
+     * In a match of a group: the player who picks the teams, signed up for it or not; {@code null}: nobody, the owner
+     * and admins do.
+     */
+    @Column(name = "selector_player_id")
+    private UUID selectorPlayerId;
+
+    /**
+     * In a quick list: the entry of the person who picks the teams instead of the organizer; {@code null}: nobody, the organizer does.
      * An id, not an association: the entry is one of {@link #signups} anyway.
      */
     @Column(name = "selector_signup_id")
@@ -232,6 +240,25 @@ public class Match {
         }
     }
 
+    /**
+     * An admin hands picking the teams to a player of the group; {@code null}: to nobody. Also after the kick-off: the
+     * teams change at the pitch.
+     */
+    void choosePlayerAsSelector(UUID playerId, UUID admin, Instant now) {
+        requireNotCancelled();
+        selectorPlayerId = playerId;
+        updatedBy = admin;
+        updatedAt = now;
+    }
+
+    /** The player left the group or lost the account: an admin chooses somebody else. Nothing changes for others. */
+    void dismissSelector(UUID playerId, Instant now) {
+        if (playerId.equals(selectorPlayerId)) {
+            selectorPlayerId = null;
+            updatedAt = now;
+        }
+    }
+
     /** A player of the group signs up, until the deadline; nothing changes for one already signed up. */
     void signUp(UUID playerId, UUID account, Instant now) {
         requireOpen(now);
@@ -293,9 +320,9 @@ public class Match {
         return active().filter(signup -> signup.ofPlayer(playerId)).findFirst();
     }
 
-    /** Players signed up, the waiting ones too. */
+    /** Everybody to be named in the match: players signed up, the waiting ones too, and the selector. */
     List<UUID> playerIds() {
-        return active().map(Signup::playerId).toList();
+        return Stream.concat(active().map(Signup::playerId), Stream.ofNullable(selectorPlayerId)).toList();
     }
 
     UUID pitchId() {
@@ -320,6 +347,8 @@ public class Match {
                 pitch == null ? venue : pitch.name(), pitch == null ? null : pitch.address(), playersPerTeam,
                 withGoalkeeper, signupLimit, signupDeadline,
                 (int) Duration.between(signupDeadline, startsAt).toHours(), note, cancelledAt, cancellationReason,
+                selectorPlayerId == null ? null : new GroupMatchView.SelectorView(selectorPlayerId,
+                        names.get(selectorPlayerId), selectorPlayerId.equals(me)),
                 entries);
     }
 
@@ -544,11 +573,15 @@ public class Match {
 
     /** Still ahead and not called off. */
     void requireOpen(Instant now) {
-        if (status == MatchStatus.CANCELLED) {
-            throw new DomainException(MatchErrorCode.MATCH_CANCELLED);
-        }
+        requireNotCancelled();
         if (!now.isBefore(startsAt)) {
             throw new DomainException(MatchErrorCode.MATCH_STARTED);
+        }
+    }
+
+    private void requireNotCancelled() {
+        if (status == MatchStatus.CANCELLED) {
+            throw new DomainException(MatchErrorCode.MATCH_CANCELLED);
         }
     }
 
@@ -592,7 +625,7 @@ public class Match {
                 .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
     }
 
-    private java.util.stream.Stream<Signup> active() {
+    private Stream<Signup> active() {
         return signups.stream().filter(Signup::active);
     }
 

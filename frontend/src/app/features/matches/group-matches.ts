@@ -15,12 +15,22 @@ import {
 import { ApiError } from '../../shared/api-error/api-error';
 import { formatMatchDate } from '../../shared/match-time/match-date';
 import { MatchForm } from './match-form';
+import { MatchSelector } from './match-selector';
 import { MatchSignups } from './match-signups';
 
 /** A group's matches (`/groups/<id>/matches`): its members see them and sign up, the owner and admins plan them. */
 @Component({
   selector: 'app-group-matches',
-  imports: [TranslocoDirective, RouterLink, HlmButton, NgIcon, ApiError, MatchForm, MatchSignups],
+  imports: [
+    TranslocoDirective,
+    RouterLink,
+    HlmButton,
+    NgIcon,
+    ApiError,
+    MatchForm,
+    MatchSelector,
+    MatchSignups,
+  ],
   providers: [provideIcons({ lucideArrowLeft, lucidePencil })],
   host: { class: 'flex min-h-0 flex-col' },
   template: `
@@ -127,6 +137,13 @@ import { MatchSignups } from './match-signups';
                       }
                     </div>
                     @if (!match.cancelledAt) {
+                      <app-match-selector
+                        class="mt-2"
+                        [match]="match"
+                        [players]="data.group.players"
+                        [manages]="manages()"
+                        (changed)="show($event)"
+                      />
                       <app-match-signups
                         class="mt-2"
                         [match]="match"

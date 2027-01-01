@@ -22,6 +22,8 @@ extend type Mutation {
     removeFromGroupMatch(matchId: UUID!, playerId: UUID!): GroupMatchList!
     "Moves a waiting person onto the list as its last one (whoever was last waits first, if it is full), or a person from the list to the top of the waiting list (the first who waited takes the place)."
     moveInGroupMatch(matchId: UUID!, playerId: UUID!, ontoList: Boolean!): GroupMatchList!
+    "Who picks the teams: any player of the group with an account (PLAYER_WITHOUT_ACCOUNT), signed up or not; null: nobody, the owner and admins do. Also after the kick-off."
+    chooseGroupMatchSelector(matchId: UUID!, playerId: UUID): GroupMatchList!
 }
 
 # For members, themselves; GROUP_CLOSED in a closed group, MATCH_CANCELLED once the match is called off,
@@ -81,8 +83,19 @@ type GroupMatch {
     cancelledAt: DateTime
     "Only in a match called off, if given."
     cancellationReason: String
+    "null: nobody chosen, the owner and admins pick the teams."
+    selector: GroupMatchSelector
     "The list, then the waiting list, each in its order."
     signups: [GroupMatchSignup!]!
+}
+
+"Who picks the teams."
+type GroupMatchSelector {
+    playerId: UUID!
+    "null: a former player whose name has been removed."
+    name: String
+    "The signed-in user."
+    me: Boolean!
 }
 
 type GroupMatchSignup {

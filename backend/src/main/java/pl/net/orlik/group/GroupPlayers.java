@@ -56,6 +56,14 @@ public class GroupPlayers {
         }
     }
 
+    /** As {@link #lockManaged}; {@code PLAYER_WITHOUT_ACCOUNT} if nobody signs in as the player. */
+    public void lockWithAccount(UUID playerId, CurrentAccount account) {
+        lockManaged(playerId, account);
+        if (!findLocked(playerId).hasAccount()) {
+            throw new DomainException(GroupErrorCode.PLAYER_WITHOUT_ACCOUNT);
+        }
+    }
+
     /** Ids of the players without an account, for those who run the group. */
     @Transactional(readOnly = true, propagation = Propagation.MANDATORY)
     public List<UUID> withoutAccount(UUID groupId, CurrentAccount account) {

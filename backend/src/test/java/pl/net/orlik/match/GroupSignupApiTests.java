@@ -34,6 +34,9 @@ class GroupSignupApiTests {
     private static final String UP = "mutation($id: UUID!, $player: UUID!) "
             + "{ result: moveInGroupMatch(matchId: $id, playerId: $player, ontoList: true) " + LISTS + " }";
     private static final String DOWN = UP.replace("true", "false");
+    private static final String SELECTORS = "{ upcoming { selector { playerId name me } signups { name } } }";
+    private static final String LIST_SELECTOR = "query($id: UUID!) { result: groupMatches(groupId: $id) "
+            + SELECTORS + " }";
     private static final String NAMES = "result.upcoming[0].signups[*].name";
     private static final String STATUSES = "result.upcoming[0].signups[*].status";
 
@@ -294,6 +297,84 @@ class GroupSignupApiTests {
         UUID ahead = createMatch(owner, group, 1);
         cancel(owner, ahead, " ").path("result.upcoming[1].cancelledAt").hasValue()
                 .path("result.upcoming[1].cancellationReason").valueIsNull();
+    }
+
+    @Test
+    void anAdminChoosesWhoPicksTheTeamsAmongPlayersWithAccounts() {
+        HttpGraphQlTester owner = as("selector-owner");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester member = member(group, "selector-member", "PLAYER");
+        HttpGraphQlTester admin = member(group, "selector-admin", "ADMIN");
+        UUID memberId = playerOf(group, "selector-member");
+        UUID match = createMatch(owner, group);
+        HttpGraphQlTester stranger = as("selector-stranger");
+        UUID foreignGroup = createGroup(stranger);
+        member(foreignGroup, "selector-foreign", "PLAYER");
+        member(foreignGroup, "selector-owner", "ADMIN");
+
+        run(member, LIST_SELECTOR, group).path("result.upcoming[0].selector").valueIsNull();
+        // Not signed up for the match
+        choose(admin, match, memberId).path("result.upcoming[0].selector.name").entity(String.class)
+                .isEqualTo("selector-member")
+                .path("result.upcoming[0].selector.me").entity(Boolean.class).isEqualTo(false);
+        run(member, LIST_SELECTOR, group).path("result.upcoming[0].selector.me").entity(Boolean.class).isEqualTo(true);
+
+        expectCode(choose(member, match, memberId), "ACCESS_DENIED");
+        expectCode(choose(member, match, null), "ACCESS_DENIED");
+        expectCode(choose(stranger, match, memberId), "NOT_FOUND");
+        expectCode(choose(owner, match, addPlayer(owner, group, "P1")), "PLAYER_WITHOUT_ACCOUNT");
+        expectCode(choose(owner, match, playerOf(foreignGroup, "selector-foreign")), "NOT_FOUND");
+
+        // Also at the pitch, unless the match is called off
+        startedAgo(match, "1 minute");
+        choose(owner, match, null).path("result.upcoming[0].selector").valueIsNull();
+        choose(owner, match, memberId).path("result.upcoming[0].selector").hasValue();
+        UUID ahead = createMatch(owner, group, 1);
+        cancel(owner, ahead, null);
+        expectCode(choose(owner, ahead, memberId), "MATCH_CANCELLED");
+    }
+
+    @Test
+    void whoeverLeavesOrLosesTheAccountPicksNoTeamsAhead() {
+        HttpGraphQlTester owner = as("selector-leaving");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester leaver = member(group, "selector-leaver", "PLAYER");
+        member(group, "selector-detached", "PLAYER");
+        UUID leaverId = playerOf(group, "selector-leaver");
+        UUID detachedId = playerOf(group, "selector-detached");
+        UUID started = createMatch(owner, group);
+        choose(owner, started, leaverId);
+        startedAgo(started, "1 hour");
+        UUID ahead = createMatch(owner, group, 1);
+
+        choose(owner, ahead, detachedId).path("result.upcoming[1].selector").hasValue();
+        run(owner, ADD, ahead, detachedId);
+        run(owner, "mutation($id: UUID!) { detachPlayerAccount(playerId: $id) { id } }", detachedId)
+                .path("detachPlayerAccount.id").hasValue();
+        run(owner, LIST_SELECTOR, group).path("result.upcoming[1].selector").valueIsNull()
+                .path("result.upcoming[1].signups").entityList(Object.class).hasSize(1);
+
+        choose(owner, ahead, leaverId).path("result.upcoming[1].selector").hasValue();
+        run(leaver, "mutation($id: UUID!) { leaveGroup(groupId: $id) }", group).path("leaveGroup").hasValue();
+        run(owner, LIST_SELECTOR, group).path("result.upcoming[1].selector").valueIsNull()
+                .path("result.upcoming[0].selector.name").entity(String.class).isEqualTo("selector-leaver");
+
+        // Never played, so deleted for good; the match stays
+        run(owner, "mutation($id: UUID!) { deleteFormerPlayer(playerId: $id) { id } }", leaverId)
+                .path("deleteFormerPlayer.id").hasValue();
+        run(owner, LIST_SELECTOR, group).path("result.upcoming").entityList(Object.class).hasSize(2)
+                .path("result.upcoming[0].selector").valueIsNull();
+    }
+
+    private static GraphQlTester.Response choose(HttpGraphQlTester user, UUID match, UUID player) {
+        return user.document("mutation($id: UUID!, $player: UUID) "
+                        + "{ result: chooseGroupMatchSelector(matchId: $id, playerId: $player) " + SELECTORS + " }")
+                .variable("id", match).variable("player", player).execute();
+    }
+
+    private UUID playerOf(UUID group, String name) {
+        return jdbc.sql("SELECT id FROM player WHERE group_id = :group AND display_name = :name")
+                .param("group", group).param("name", name).query(UUID.class).single();
     }
 
     private static GraphQlTester.Response cancel(HttpGraphQlTester user, UUID match, String reason) {

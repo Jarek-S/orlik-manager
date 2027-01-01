@@ -23,6 +23,7 @@ import pl.net.orlik.group.GroupClosed;
 import pl.net.orlik.group.GroupErrorCode;
 import pl.net.orlik.group.GroupRole;
 import pl.net.orlik.group.PlayerHistory;
+import pl.net.orlik.group.PlayerDetached;
 import pl.net.orlik.group.PlayersLeave;
 
 /** What a signed-in user can do with groups; who may do it is up to {@link GroupAccess}. */
@@ -287,6 +288,7 @@ public class Groups {
         access.requireTakeOut(groupId, player.getRole(), account);
         if (player.hasAccount()) {
             player.detachAccount(account.id(), Instant.now(clock));
+            events.publishEvent(new PlayerDetached(playerId));
         }
         return find(groupId, account);
     }

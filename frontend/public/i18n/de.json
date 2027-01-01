@@ -207,6 +207,18 @@
     "cancelMatchReason": "Grund (optional, sieht die ganze Gruppe)",
     "cancelMatchReasonPlaceholder": "z. B. Platz unter Wasser",
     "cancelMatchConfirm": "Ja, absagen",
+    "selector": {
+      "label": "Teams teilt ein",
+      "nobody": "Inhaber und Admins",
+      "hint": "Jeder mit einem Konto in dieser Gruppe, auch wer nicht mitspielt. Es gibt keine Benachrichtigung, also sag der Person Bescheid.",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "choose": "Wählen, wer die Teams einteilt",
+      "change": "Andere Person wählen",
+      "you": "Du teilst die Teams für dieses Spiel ein.",
+      "someone": "Teams teilt ein: {{name}}",
+      "formerPlayer": "Ehemaliger Spieler"
+    },
     "signups": {
       "count": "Angemeldet: {{count}} von {{limit}}",
       "waitingCount": "wartend: {{count}}",
@@ -496,7 +508,7 @@
     "OWNS_GROUP": "Du bist Inhaber einer Gruppe. Übergib oder lösche sie, bevor du dein Konto löschst – das gilt auch für geschlossene Gruppen.",
     "GROUP_CLOSED": "Diese Gruppe ist geschlossen. Der Inhaber muss sie zuerst wieder öffnen.",
     "GROUP_NOT_CLOSED": "Nur eine geschlossene Gruppe kann gelöscht werden. Schließe sie zuerst.",
-    "PLAYER_WITHOUT_ACCOUNT": "Nur ein Spieler mit Konto in dieser Gruppe kann Admin sein.",
+    "PLAYER_WITHOUT_ACCOUNT": "Das geht nur mit einem Spieler, der ein Konto in dieser Gruppe hat.",
     "NOT_AN_ADMIN": "Die Gruppe kann nur einem Admin übergeben werden. Gib dieser Person zuerst die Adminrolle.",
     "INVITATION_INVALID": "Diese Einladung ist ungültig oder wurde schon benutzt. Bitte um einen neuen Link.",
     "NETWORK": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",

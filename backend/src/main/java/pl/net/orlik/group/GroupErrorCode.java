@@ -15,7 +15,7 @@ public enum GroupErrorCode implements ErrorCode {
     OWNER_CANNOT_LEAVE(ErrorCategory.CONFLICT),
     /** Deleting an account: its owner hands over or deletes every group first, also a closed one. */
     OWNS_GROUP(ErrorCategory.CONFLICT),
-    /** Only somebody who can sign in may run the group. */
+    /** Only somebody who can sign in may run the group or pick the teams of its match. */
     PLAYER_WITHOUT_ACCOUNT(ErrorCategory.CONFLICT),
     /** The group is handed over only to one of its admins. */
     NOT_AN_ADMIN(ErrorCategory.CONFLICT),

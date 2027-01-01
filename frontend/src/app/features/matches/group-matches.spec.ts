@@ -6,6 +6,7 @@ import pl from '../../../../public/i18n/pl.json';
 import {
   AddToGroupMatchDocument,
   CancelGroupMatchDocument,
+  ChooseGroupMatchSelectorDocument,
   CreateGroupMatchDocument,
   DeleteGroupMatchDocument,
   GroupMatchesDocument,
@@ -39,6 +40,7 @@ describe('GroupMatches', () => {
     note: 'Białe koszulki',
     cancelledAt: null,
     cancellationReason: null,
+    selector: null,
     signups: [],
   };
   const pitch = {
@@ -72,9 +74,9 @@ describe('GroupMatches', () => {
   afterEach(() => apollo.verify());
 
   const players = [
-    { __typename: 'Player' as const, id: 'p1', displayName: 'Ania' },
-    { __typename: 'Player' as const, id: 'p2', displayName: 'Wojtek' },
-    { __typename: 'Player' as const, id: 'p3', displayName: 'Zenek' },
+    { __typename: 'Player' as const, id: 'p1', displayName: 'Ania', hasAccount: true },
+    { __typename: 'Player' as const, id: 'p2', displayName: 'Wojtek', hasAccount: true },
+    { __typename: 'Player' as const, id: 'p3', displayName: 'Zenek', hasAccount: false },
   ];
 
   function signup(playerId: string, name: string | null, waitlistPosition: number | null = null) {
@@ -127,6 +129,12 @@ describe('GroupMatches', () => {
       .click();
   }
 
+  function buttonNamed(page: HTMLElement, name: string) {
+    return [...page.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === name,
+    )!;
+  }
+
   function buttons(page: HTMLElement) {
     return [...page.querySelectorAll('button')].map((button) => button.textContent?.trim());
   }
@@ -176,7 +184,7 @@ describe('GroupMatches', () => {
 
     const started = { ...match, startsAt: new Date(Date.now() - 60_000).toISOString() };
     const { page } = await open('OWNER', list([started]));
-    expect(buttons(page)).toEqual(['Dodaj mecz']);
+    expect(buttons(page)).toEqual(['Dodaj mecz', 'Wskaż, kto wybierze składy']);
   });
 
   it('suggests the first pitch for a new match and needs a day', async () => {
@@ -314,6 +322,58 @@ describe('GroupMatches', () => {
 
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('Mecz już się zaczął');
     expect(page.querySelector('form')).not.toBeNull();
+  });
+
+  describe('the selector', () => {
+    const wojtek = {
+      __typename: 'GroupMatchSelector' as const,
+      playerId: 'p2',
+      name: 'Wojtek',
+      me: false,
+    };
+
+    it('is chosen by an admin among players with an account, or nobody', async () => {
+      const { page, settle } = await open('ADMIN');
+      click(page, 'Wskaż, kto wybierze składy');
+      await settle();
+      const select = page.querySelector<HTMLSelectElement>('#selector-m1')!;
+      expect([...select.options].map((option) => option.text.trim())).toEqual([
+        'Właściciel i admini',
+        'Ania',
+        'Wojtek',
+      ]);
+      select.value = 'p2';
+      buttonNamed(page, 'Zapisz').click();
+      const choice = apollo.expectOne(ChooseGroupMatchSelectorDocument);
+      expect(choice.operation.variables).toEqual({ matchId: 'm1', playerId: 'p2' });
+      choice.flushData({ chooseGroupMatchSelector: list([{ ...match, selector: wojtek }]) });
+      await settle();
+      expect(page.querySelector('[data-testid="selector"]')?.textContent?.trim()).toBe(
+        'Składy wybiera: Wojtek',
+      );
+
+      click(page, 'Zmień wybierającego');
+      await settle();
+      const again = page.querySelector<HTMLSelectElement>('#selector-m1')!;
+      expect(again.value).toBe('p2');
+      again.value = '';
+      buttonNamed(page, 'Zapisz').click();
+      const nobody = apollo.expectOne(ChooseGroupMatchSelectorDocument);
+      expect(nobody.operation.variables).toEqual({ matchId: 'm1', playerId: null });
+      nobody.graphqlErrors([{ message: 'x', extensions: { code: 'MATCH_CANCELLED' } }]);
+      await settle();
+      expect(page.querySelector('[role="alert"]')).not.toBeNull();
+      expect(page.querySelector('#selector-m1')).not.toBeNull();
+    });
+
+    it('is shown to members, who do not choose', async () => {
+      const mine = { ...wojtek, playerId: 'p1', name: 'Ania', me: true };
+      const { page } = await open('PLAYER', list([{ ...match, selector: mine }]));
+      expect(page.querySelector('[data-testid="selector"]')?.textContent?.trim()).toBe(
+        'Wybierasz składy na ten mecz.',
+      );
+      expect(buttons(page)).toEqual(['Zapisz się']);
+    });
   });
 
   describe('sign-ups', () => {

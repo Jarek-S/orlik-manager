@@ -207,6 +207,18 @@
     "cancelMatchReason": "Powód (opcjonalnie, widzi cała grupa)",
     "cancelMatchReasonPlaceholder": "np. boisko zalane",
     "cancelMatchConfirm": "Tak, odwołaj",
+    "selector": {
+      "label": "Składy wybiera",
+      "nobody": "Właściciel i admini",
+      "hint": "To może być każdy, kto ma konto w tej grupie, także ktoś, kto nie gra. Nie dostanie powiadomienia, więc daj tej osobie znać.",
+      "save": "Zapisz",
+      "cancel": "Anuluj",
+      "choose": "Wskaż, kto wybierze składy",
+      "change": "Zmień wybierającego",
+      "you": "Wybierasz składy na ten mecz.",
+      "someone": "Składy wybiera: {{name}}",
+      "formerPlayer": "Były zawodnik"
+    },
     "signups": {
       "count": "Zapisani: {{count}} z {{limit}}",
       "waitingCount": "oczekujący: {{count}}",
@@ -496,7 +508,7 @@
     "OWNS_GROUP": "Jesteś właścicielem grupy. Przed usunięciem konta przekaż ją albo usuń — dotyczy to także zamkniętych grup.",
     "GROUP_CLOSED": "Ta grupa jest zamknięta. Najpierw musi ją otworzyć właściciel.",
     "GROUP_NOT_CLOSED": "Usunąć można tylko zamkniętą grupę. Najpierw ją zamknij.",
-    "PLAYER_WITHOUT_ACCOUNT": "Adminem może być tylko zawodnik, który ma konto w tej grupie.",
+    "PLAYER_WITHOUT_ACCOUNT": "Można wskazać tylko zawodnika, który ma konto w tej grupie.",
     "NOT_AN_ADMIN": "Grupę można przekazać tylko adminowi. Najpierw nadaj tej osobie rolę admina.",
     "INVITATION_INVALID": "To zaproszenie jest nieważne albo zostało już użyte. Poproś o nowy link.",
     "NETWORK": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",

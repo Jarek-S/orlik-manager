@@ -53,11 +53,13 @@ public interface MatchRepository extends JpaRepository<Match, UUID> {
               and s.match.status <> pl.net.orlik.match.internal.MatchStatus.CANCELLED and s.match.startsAt <= :now""")
     boolean existsPlayedBy(UUID playerId, Instant now);
 
-    /** Matches still ahead, not called off, that any of the players is signed up for, in the order to lock them. */
+    /** Matches ahead, not called off, that any of the players is signed up for or picks the teams of, in the order to lock them. */
     @Query("""
-            select distinct s.match.id from Signup s
-            where s.playerId in :playerIds and s.status <> pl.net.orlik.match.SignupStatus.WITHDRAWN
-              and s.match.status <> pl.net.orlik.match.internal.MatchStatus.CANCELLED and s.match.startsAt > :now
-            order by s.match.id""")
+            select m.id from Match m
+            where m.status <> pl.net.orlik.match.internal.MatchStatus.CANCELLED and m.startsAt > :now
+              and (m.selectorPlayerId in :playerIds or exists (
+                  select s.id from Signup s where s.match = m and s.playerId in :playerIds
+                    and s.status <> pl.net.orlik.match.SignupStatus.WITHDRAWN))
+            order by m.id""")
     List<UUID> findAheadOf(Collection<UUID> playerIds, Instant now);
 }

@@ -14,6 +14,11 @@ fragment GroupMatchFields on GroupMatch {
   note
   cancelledAt
   cancellationReason
+  selector {
+    playerId
+    name
+    me
+  }
   signups {
     playerId
     name
@@ -41,6 +46,7 @@ query GroupMatches($groupId: UUID!) {
     players {
       id
       displayName
+      hasAccount
     }
   }
   groupMatches(groupId: $groupId) {
@@ -98,6 +104,12 @@ mutation RemoveFromGroupMatch($matchId: UUID!, $playerId: UUID!) {
 
 mutation MoveInGroupMatch($matchId: UUID!, $playerId: UUID!, $ontoList: Boolean!) {
   moveInGroupMatch(matchId: $matchId, playerId: $playerId, ontoList: $ontoList) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation ChooseGroupMatchSelector($matchId: UUID!, $playerId: UUID) {
+  chooseGroupMatchSelector(matchId: $matchId, playerId: $playerId) {
     ...GroupMatchListFields
   }
 }

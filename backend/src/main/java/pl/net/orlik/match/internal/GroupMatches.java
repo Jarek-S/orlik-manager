@@ -18,6 +18,7 @@ import pl.net.orlik.common.CommonErrorCode;
 import pl.net.orlik.common.DomainException;
 import pl.net.orlik.group.GroupAccess;
 import pl.net.orlik.group.GroupPlayers;
+import pl.net.orlik.group.PlayerDetached;
 import pl.net.orlik.group.PlayersLeave;
 import pl.net.orlik.match.MatchErrorCode;
 import pl.net.orlik.pitch.PitchPlace;
@@ -120,9 +121,7 @@ public class GroupMatches {
         UUID groupId = groupOf(matchId);
         access.requireManage(groupId, account);
         players.lockManaged(playerId, account);
-        if (!players.profile(playerId).groupId().equals(groupId)) {
-            throw new DomainException(CommonErrorCode.NOT_FOUND);
-        }
+        requireInGroup(playerId, groupId);
         findLocked(matchId).addByAdmin(playerId, account.id(), Instant.now(clock));
         return saved(groupId, account);
     }
@@ -141,15 +140,49 @@ public class GroupMatches {
         return saved(groupId, account);
     }
 
-    /** Whoever leaves the group plays in none of its matches ahead; those who wait take the places. */
+    /**
+     * An admin chooses who picks the teams: anybody in the group with an account, signed up or not; {@code null}:
+     * nobody, the owner and admins do.
+     */
+    public GroupMatchList chooseSelector(UUID matchId, UUID playerId, CurrentAccount account) {
+        UUID groupId = groupOf(matchId);
+        access.requireManage(groupId, account);
+        if (playerId != null) {
+            players.lockWithAccount(playerId, account);
+            requireInGroup(playerId, groupId);
+        }
+        managedBy(account, groupId, matchId).choosePlayerAsSelector(playerId, account.id(), Instant.now(clock));
+        return saved(groupId, account);
+    }
+
+    /** Whoever leaves the group plays in none of its matches ahead, nor picks their teams; those who wait move up. */
     @EventListener
     void on(PlayersLeave leave) {
         Instant now = Instant.now(clock);
         for (UUID matchId : matches.findAheadOf(leave.playerIds(), now)) {
             Match match = findLocked(matchId);
-            leave.playerIds().forEach(playerId -> match.withdraw(playerId, now));
+            leave.playerIds().forEach(playerId -> {
+                match.withdraw(playerId, now);
+                match.dismissSelector(playerId, now);
+            });
         }
         matches.flush();
+    }
+
+    /** Without an account they still play, but cannot pick the teams. */
+    @EventListener
+    void on(PlayerDetached detached) {
+        Instant now = Instant.now(clock);
+        for (UUID matchId : matches.findAheadOf(List.of(detached.playerId()), now)) {
+            findLocked(matchId).dismissSelector(detached.playerId(), now);
+        }
+        matches.flush();
+    }
+
+    private void requireInGroup(UUID playerId, UUID groupId) {
+        if (!players.profile(playerId).groupId().equals(groupId)) {
+            throw new DomainException(CommonErrorCode.NOT_FOUND);
+        }
     }
 
     private GroupMatchList saved(UUID groupId, CurrentAccount account) {

@@ -118,6 +118,12 @@ class GroupMatchController {
         return matches.movePlayer(matchId, playerId, ontoList, account);
     }
 
+    @MutationMapping
+    GroupMatchList chooseGroupMatchSelector(@Argument UUID matchId, @Argument UUID playerId,
+                                            @AuthenticationPrincipal CurrentAccount account) {
+        return matches.chooseSelector(matchId, playerId, account);
+    }
+
     @SchemaMapping(typeName = "GroupMatch")
     OffsetDateTime startsAt(GroupMatchView groupMatch) {
         return inPlatformTime(groupMatch.startsAt());
