@@ -25,7 +25,7 @@ import pl.net.orlik.TestTokens;
 @IntegrationTest
 class GroupApiTests {
 
-    private static final String GROUP_FIELDS = "id name myRole players { id displayName shirtNumber role me hasAccount }";
+    private static final String GROUP_FIELDS = "id name myRole players { id displayName role me hasAccount }";
     private static final String CREATE = """
             mutation($input: CreateGroupInput!) { createGroup(input: $input) { %s } }""".formatted(GROUP_FIELDS);
     private static final String GROUP = "query($id: UUID!) { group(id: $id) { %s } }".formatted(GROUP_FIELDS);
@@ -146,31 +146,28 @@ class GroupApiTests {
             addPlayer(group, accountId(manager), "Admin", "ADMIN");
         }
 
-        UUID player = addManaged(manager, group, "  Wojtek  K. ", 7);
+        UUID player = addManaged(manager, group, "  Wojtek  K. ");
         manager.document(GROUP).variable("id", group).execute()
                 .path("group.players[-1:].displayName").entityList(String.class).isEqualTo(List.of("Wojtek K."))
-                .path("group.players[-1:].shirtNumber").entityList(Integer.class).isEqualTo(List.of(7))
                 .path("group.players[-1:].role").entityList(String.class).isEqualTo(List.of("PLAYER"))
                 .path("group.players[-1:].hasAccount").entityList(Boolean.class).isEqualTo(List.of(false))
                 .path("group.players[0].hasAccount").entity(Boolean.class).isEqualTo(true);
 
-        update(manager, player, "Wojtas", null)
+        update(manager, player, "Wojtas")
                 .path("updatePlayer.players[-1:].displayName").entityList(String.class).isEqualTo(List.of("Wojtas"))
                 .path("updatePlayer.players[-1:].id").entityList(UUID.class).isEqualTo(List.of(player));
-        assertThat(jdbc.sql("SELECT count(*) FROM player WHERE id = :id AND shirt_number IS NULL")
-                .param("id", player).query(Integer.class).single()).isOne();
 
         remove(manager, player).path("removePlayer.players[*].id").entityList(UUID.class).doesNotContain(player);
         expectCode(remove(manager, player), "NOT_FOUND");
     }
 
     @Test
-    void namesAndNumbersMayRepeat() {
+    void namesMayRepeat() {
         HttpGraphQlTester owner = as("group-repeated");
         UUID group = createdId(owner, "Dwóch Marcinów");
 
-        addManaged(owner, group, "Marcin", 9);
-        addManaged(owner, group, "Marcin", 9);
+        addManaged(owner, group, "Marcin");
+        addManaged(owner, group, "Marcin");
     }
 
     @Test
@@ -181,9 +178,8 @@ class GroupApiTests {
         addPlayer(group, accountId(member), "Marek", "PLAYER");
         List<UUID> players = playerIds(owner, group);
 
-        update(owner, players.get(1), "Mareczek", 10)
-                .path("updatePlayer.players[1].displayName").entity(String.class).isEqualTo("Mareczek")
-                .path("updatePlayer.players[1].shirtNumber").entity(Integer.class).isEqualTo(10);
+        update(owner, players.get(1), "Mareczek")
+                .path("updatePlayer.players[1].displayName").entity(String.class).isEqualTo("Mareczek");
     }
 
     @Test
@@ -194,18 +190,17 @@ class GroupApiTests {
         addPlayer(group, accountId(member), "Marek", "PLAYER");
         List<UUID> players = playerIds(owner, group);
 
-        update(member, players.get(1), " Mareczek ", 10)
+        update(member, players.get(1), " Mareczek ")
                 .path("updatePlayer.myRole").entity(String.class).isEqualTo("PLAYER")
-                .path("updatePlayer.players[1].displayName").entity(String.class).isEqualTo("Mareczek")
-                .path("updatePlayer.players[1].shirtNumber").entity(Integer.class).isEqualTo(10);
-        expectCode(update(member, players.get(0), "Obcy", null), "ACCESS_DENIED");
-        expectCode(update(member, players.get(1), " ", null), "INVALID_INPUT");
+                .path("updatePlayer.players[1].displayName").entity(String.class).isEqualTo("Mareczek");
+        expectCode(update(member, players.get(0), "Obcy"), "ACCESS_DENIED");
+        expectCode(update(member, players.get(1), " "), "INVALID_INPUT");
         // Still only the owner's and admins' to do, also to oneself
         expectCode(remove(member, players.get(1)), "ACCESS_DENIED");
 
         owner.document("mutation($id: UUID!) { closeGroup(groupId: $id) { id } }").variable("id", group)
                 .execute().path("closeGroup.id").hasValue();
-        expectCode(update(member, players.get(1), "Marek", null), "GROUP_CLOSED");
+        expectCode(update(member, players.get(1), "Marek"), "GROUP_CLOSED");
     }
 
     @Test
@@ -249,7 +244,7 @@ class GroupApiTests {
     void detailsAreOptionalAndWithinReason() {
         HttpGraphQlTester owner = as("group-details-limits");
         UUID group = createdId(owner, "Granice danych");
-        UUID player = addManaged(owner, group, "Wojtek", 9);
+        UUID player = addManaged(owner, group, "Wojtek");
         // Two years ahead: on New Year's Eve the year in Poland is already the next one
         int future = Year.now(Clock.systemUTC()).getValue() + 2;
 
@@ -259,7 +254,7 @@ class GroupApiTests {
         }
         updateDetails(owner, player, details(null, 175, null), null).path("updatePlayer.id").hasValue();
         // A correction of the name alone keeps them
-        update(owner, player, "Wojtas", 9).path("updatePlayer.id").hasValue();
+        update(owner, player, "Wojtas").path("updatePlayer.id").hasValue();
         assertThat(detailsSeen(owner, group, player)).containsEntry("heightCm", 175).containsEntry("weightKg", null);
         updateDetails(owner, player, details(null, null, null), null).path("updatePlayer.id").hasValue();
         assertThat(detailsSeen(owner, group, player)).containsEntry("heightCm", null);
@@ -276,14 +271,14 @@ class GroupApiTests {
 
         owner.document("mutation($id: UUID!) { detachPlayerAccount(playerId: $id) { id } }").variable("id", player)
                 .execute().path("detachPlayerAccount.id").hasValue();
-        expectCode(update(member, player, "Obcy", null), "NOT_FOUND");
+        expectCode(update(member, player, "Obcy"), "NOT_FOUND");
     }
 
     @Test
     void nobodyElseManagesPlayers() {
         HttpGraphQlTester owner = as("group-guarded-owner");
         UUID group = createdId(owner, "Pilnowana");
-        UUID player = addManaged(owner, group, "Wojtek", null);
+        UUID player = addManaged(owner, group, "Wojtek");
         HttpGraphQlTester member = as("group-guarded-member");
         addPlayer(group, accountId(member), "Marek", "PLAYER");
 
@@ -299,15 +294,13 @@ class GroupApiTests {
     }
 
     @Test
-    void refusesAPlayerWithoutAProperNameOrNumber() {
+    void refusesAPlayerWithoutAProperName() {
         HttpGraphQlTester owner = as("group-invalid-player");
         UUID group = createdId(owner, "Poprawna");
 
-        expectCode(add(owner, group, " ", null), "INVALID_INPUT");
-        expectCode(add(owner, group, "a".repeat(41), null), "INVALID_INPUT");
-        expectCode(add(owner, group, "wojtek@example.com", null), "INVALID_INPUT");
-        expectCode(add(owner, group, "Wojtek", 0), "INVALID_INPUT");
-        expectCode(add(owner, group, "Wojtek", 100), "INVALID_INPUT");
+        expectCode(add(owner, group, " "), "INVALID_INPUT");
+        expectCode(add(owner, group, "a".repeat(41)), "INVALID_INPUT");
+        expectCode(add(owner, group, "wojtek@example.com"), "INVALID_INPUT");
         assertThat(playerIds(owner, group)).hasSize(1);
     }
 
@@ -323,8 +316,8 @@ class GroupApiTests {
                 FROM generate_series(1, 98)""")
                 .param("group", group).param("account", accountId(owner)).update();
 
-        addManaged(owner, group, "Ostatni", null);
-        add(owner, group, "Za dużo", null).errors().satisfy(errors -> assertThat(errors).singleElement()
+        addManaged(owner, group, "Ostatni");
+        add(owner, group, "Za dużo").errors().satisfy(errors -> assertThat(errors).singleElement()
                 .satisfies(error -> assertThat(error.getExtensions()).containsEntry("code", "GROUP_FULL")
                         .containsEntry("parameters", Map.of("max", 100))));
     }
@@ -338,9 +331,9 @@ class GroupApiTests {
         UUID player = playerIds(owner, group).get(1);
 
         setAdmin(owner, player, true).path("setAdmin.players[1].role").entity(String.class).isEqualTo("ADMIN");
-        addManaged(member, group, "Wojtek", null);
+        addManaged(member, group, "Wojtek");
         setAdmin(owner, player, false).path("setAdmin.players[1].role").entity(String.class).isEqualTo("PLAYER");
-        expectCode(add(member, group, "Adam", null), "ACCESS_DENIED");
+        expectCode(add(member, group, "Adam"), "ACCESS_DENIED");
     }
 
     @Test
@@ -371,7 +364,7 @@ class GroupApiTests {
         addPlayer(group, accountId(admin), "Admin", "ADMIN");
         HttpGraphQlTester member = as("role-guarded-member");
         addPlayer(group, accountId(member), "Marek", "PLAYER");
-        UUID managed = addManaged(owner, group, "Wojtek", null);
+        UUID managed = addManaged(owner, group, "Wojtek");
         List<UUID> players = playerIds(owner, group);
 
         for (HttpGraphQlTester user : List.of(admin, member, as("operator-sub"))) {
@@ -403,26 +396,26 @@ class GroupApiTests {
     }
 
     private static void expectNoManaging(HttpGraphQlTester user, UUID group, UUID player, String code) {
-        expectCode(add(user, group, "Obcy", null), code);
-        expectCode(update(user, player, "Obcy", null), code);
+        expectCode(add(user, group, "Obcy"), code);
+        expectCode(update(user, player, "Obcy"), code);
         expectCode(remove(user, player), code);
     }
 
-    private static GraphQlTester.Response add(HttpGraphQlTester user, UUID group, String name, Integer number) {
-        return user.document(ADD).variable("group", group).variable("input", player(name, number)).execute();
+    private static GraphQlTester.Response add(HttpGraphQlTester user, UUID group, String name) {
+        return user.document(ADD).variable("group", group).variable("input", player(name)).execute();
     }
 
-    private static UUID addManaged(HttpGraphQlTester user, UUID group, String name, Integer number) {
-        return add(user, group, name, number).path("addPlayer.players[*].id").entityList(UUID.class).get().getLast();
+    private static UUID addManaged(HttpGraphQlTester user, UUID group, String name) {
+        return add(user, group, name).path("addPlayer.players[*].id").entityList(UUID.class).get().getLast();
     }
 
-    private static GraphQlTester.Response update(HttpGraphQlTester user, UUID player, String name, Integer number) {
-        return user.document(UPDATE).variable("player", player).variable("input", player(name, number)).execute();
+    private static GraphQlTester.Response update(HttpGraphQlTester user, UUID player, String name) {
+        return user.document(UPDATE).variable("player", player).variable("input", player(name)).execute();
     }
 
     private static GraphQlTester.Response updateDetails(HttpGraphQlTester user, UUID player,
                                                         Map<String, Object> details, Boolean share) {
-        Map<String, Object> input = new HashMap<>(player("Marek", null));
+        Map<String, Object> input = new HashMap<>(player("Marek"));
         input.put("details", details);
         return user.document("""
                         mutation($player: UUID!, $input: PlayerInput!, $share: Boolean) {
@@ -452,8 +445,8 @@ class GroupApiTests {
         return user.document(REMOVE).variable("player", player).execute();
     }
 
-    private static Map<String, Object> player(String name, Integer number) {
-        return number == null ? Map.of("displayName", name) : Map.of("displayName", name, "shirtNumber", number);
+    private static Map<String, Object> player(String name) {
+        return Map.of("displayName", name);
     }
 
     private static List<UUID> playerIds(HttpGraphQlTester user, UUID group) {

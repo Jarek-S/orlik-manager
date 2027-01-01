@@ -44,7 +44,6 @@ class GroupController {
 
     record PlayerInput(
             @NotBlank @Size(max = 40) @AllowedText(NAME) String displayName,
-            @Min(1) @Max(99) Integer shirtNumber,
             @Valid PlayerDetailsInput details) {
     }
 
@@ -77,15 +76,15 @@ class GroupController {
     @MutationMapping
     GroupView addPlayer(@Argument UUID groupId, @Argument @Valid PlayerInput input,
                         @AuthenticationPrincipal CurrentAccount account) {
-        return groups.addPlayer(groupId, input.displayName(), input.shirtNumber(),
-                PlayerDetailsInput.toDetails(input.details()), account);
+        return groups.addPlayer(groupId, input.displayName(), PlayerDetailsInput.toDetails(input.details()),
+                account);
     }
 
     @MutationMapping
     GroupView updatePlayer(@Argument UUID playerId, @Argument @Valid PlayerInput input, @Argument Boolean shareDetails,
                            @AuthenticationPrincipal CurrentAccount account) {
-        return groups.updatePlayer(playerId, input.displayName(), input.shirtNumber(),
-                PlayerDetailsInput.toDetails(input.details()), shareDetails, account);
+        return groups.updatePlayer(playerId, input.displayName(), PlayerDetailsInput.toDetails(input.details()),
+                shareDetails, account);
     }
 
     @MutationMapping

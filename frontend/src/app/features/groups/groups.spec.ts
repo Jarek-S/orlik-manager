@@ -191,7 +191,6 @@ describe('groups', () => {
             {
               id: 'p1',
               displayName: 'Ania',
-              shirtNumber: 7,
               role: 'OWNER',
               me: false,
               hasAccount: true,
@@ -200,7 +199,6 @@ describe('groups', () => {
             {
               id: 'p2',
               displayName: 'Jan',
-              shirtNumber: null,
               role: 'PLAYER',
               me: true,
               hasAccount: true,
@@ -225,7 +223,7 @@ describe('groups', () => {
       const players = [...page.querySelectorAll('[data-testid="players"] li')].map((item) =>
         item.textContent?.replace(/\s+/g, ' ').trim(),
       );
-      expect(players).toEqual(['7 Ania właściciel', 'Jan (Ty)1985 · 180 cm']);
+      expect(players).toEqual(['Ania właściciel', 'Jan (Ty)1985 · 180 cm']);
       const buttons = [...page.querySelectorAll('button')].map(
         (item) => item.getAttribute('aria-label') ?? item.textContent?.trim(),
       );
@@ -243,9 +241,9 @@ describe('groups', () => {
       );
       expect(buttons).toEqual(['Zapisz', 'Anuluj']);
 
-      const number = page.querySelector<HTMLInputElement>('[formcontrolname="shirtNumber"]')!;
-      number.value = '10';
-      number.dispatchEvent(new Event('input'));
+      const name = page.querySelector<HTMLInputElement>('[formcontrolname="displayName"]')!;
+      name.value = 'Janek';
+      name.dispatchEvent(new Event('input'));
       const weight = page.querySelector<HTMLInputElement>('[formcontrolname="weightKg"]')!;
       weight.value = '8';
       weight.dispatchEvent(new Event('input'));
@@ -265,20 +263,19 @@ describe('groups', () => {
       expect(operation.operation.variables).toEqual({
         playerId: 'p2',
         input: {
-          displayName: 'Jan',
-          shirtNumber: 10,
+          displayName: 'Janek',
           details: { birthYear: 1985, heightCm: 180, weightKg: 82 },
         },
         shareDetails: true,
       });
       const [owner, jan] = group().group.players;
       operation.flushData({
-        updatePlayer: group({ players: [owner, { ...jan, shirtNumber: 10 }] }).group,
+        updatePlayer: group({ players: [owner, { ...jan, displayName: 'Janek' }] }).group,
       });
       await settle();
 
       expect(page.querySelector('form')).toBeNull();
-      expect(page.querySelector('[data-testid="players"]')?.textContent).toMatch(/10\s*Jan/);
+      expect(page.querySelector('[data-testid="players"]')?.textContent).toContain('Janek');
     });
 
     it('changes nothing in a closed group', async () => {
@@ -330,7 +327,6 @@ describe('groups', () => {
       const managed = {
         id: 'p3',
         displayName: 'Wojtek',
-        shirtNumber: 9,
         role: 'PLAYER' as const,
         me: false,
         hasAccount: false,
@@ -379,54 +375,48 @@ describe('groups', () => {
       it('adds players one after another', async () => {
         const { page, settle } = await open('Dodaj zawodnika');
         type(page, 'displayName', ' Marek ');
-        type(page, 'shirtNumber', '10');
         click(page, 'Dodaj');
 
         const operation = apollo.expectOne(AddPlayerDocument);
         expect(operation.operation.variables).toEqual({
           groupId: GROUP_ID,
-          input: { displayName: 'Marek', shirtNumber: 10 },
+          input: { displayName: 'Marek' },
         });
-        const added = { ...managed, id: 'p4', displayName: 'Marek', shirtNumber: 10 };
+        const added = { ...managed, id: 'p4', displayName: 'Marek' };
         operation.flushData({
           addPlayer: group({ myRole: 'ADMIN', players: [...players, added] }).group,
         });
         await settle();
 
-        expect(names(page).at(-1)).toBe('10 Marek bez konta Zaproś');
+        expect(names(page).at(-1)).toBe('Marek bez konta Zaproś');
         expect(page.querySelector<HTMLInputElement>('[formcontrolname="displayName"]')!.value).toBe(
           '',
         );
         expect(page.querySelector('[aria-invalid="true"]')).toBeNull();
       });
 
-      it('points out a repeated name and number but does not refuse them', async () => {
+      it('points out a repeated name but does not refuse it', async () => {
         const { page, settle } = await open('Dodaj zawodnika');
         type(page, 'displayName', 'wojtek');
-        type(page, 'shirtNumber', '7');
         await settle();
 
         expect(page.textContent).toContain('„Wojtek” już jest w grupie');
-        expect(page.textContent).toContain('Numer 7 ma już Ania.');
         click(page, 'Dodaj');
         apollo.expectOne(AddPlayerDocument);
       });
 
-      it('sends nothing without a name or with a wrong number', async () => {
+      it('sends nothing without a name', async () => {
         const { page, settle } = await open('Dodaj zawodnika');
-        type(page, 'shirtNumber', '100');
         click(page, 'Dodaj');
         await settle();
 
         apollo.expectNone(AddPlayerDocument);
         expect(page.textContent).toContain('Wpisz imię lub pseudonim');
-        expect(page.textContent).toContain('od 1 do 99');
       });
 
-      it('changes a player and takes the number away', async () => {
+      it('changes a player', async () => {
         const { page, settle } = await open('Edytuj: Wojtek');
         type(page, 'displayName', 'Wojtas');
-        type(page, 'shirtNumber', '');
         click(page, 'Zapisz');
 
         const operation = apollo.expectOne(UpdatePlayerDocument);
@@ -434,12 +424,11 @@ describe('groups', () => {
           playerId: 'p3',
           input: {
             displayName: 'Wojtas',
-            shirtNumber: null,
             details: { birthYear: null, heightCm: null, weightKg: null },
           },
           shareDetails: null,
         });
-        const changed = { ...managed, displayName: 'Wojtas', shirtNumber: null };
+        const changed = { ...managed, displayName: 'Wojtas' };
         operation.flushData({
           updatePlayer: group({ myRole: 'ADMIN', players: [...players.slice(0, 2), changed] })
             .group,
@@ -722,7 +711,7 @@ describe('groups', () => {
           );
           click(page, 'Zamknij');
           await settle();
-          expect(names(page).at(-1)).toMatch(/^9 Wojtek zaproszenie do \d+\.\d+ Zaproś$/);
+          expect(names(page).at(-1)).toMatch(/^Wojtek zaproszenie do \d+\.\d+ Zaproś$/);
         },
       );
 
@@ -734,7 +723,7 @@ describe('groups', () => {
         apollo.expectOne(RevokeInvitationDocument).flushData({ revokeInvitation: true });
         await settle();
 
-        expect(names(page).at(-1)).toBe('9 Wojtek bez konta Zaproś');
+        expect(names(page).at(-1)).toBe('Wojtek bez konta Zaproś');
       });
 
       it('shows why the link was not created and lets one try again', async () => {

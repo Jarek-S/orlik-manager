@@ -87,8 +87,8 @@ public class Groups {
         boolean own = player.belongsTo(account.id());
         PlayerDetailsView details = access.seesDetails(viewer, own, player.isDetailsShared())
                 ? PlayerDetailsView.of(player.getDetails(), player.isDetailsShared()) : null;
-        return new PlayerView(player.getId(), player.getDisplayName(), player.getShirtNumber(), player.getRole(), own,
-                player.hasAccount(), details);
+        return new PlayerView(player.getId(), player.getDisplayName(), player.getRole(), own, player.hasAccount(),
+                details);
     }
 
     /** Those who left or were removed; {@code null} for anyone who does not run the group. */
@@ -99,7 +99,7 @@ public class Groups {
         }
         return players.findFormer(groupId).stream()
                 .map(player -> new FormerPlayerView(player.getId(), player.getDisplayName(),
-                        player.getShirtNumber(), player.getLeftAt()))
+                        player.getLeftAt()))
                 .toList();
     }
 
@@ -108,12 +108,11 @@ public class Groups {
      *
      * @param details {@code null}: none given
      */
-    public GroupView addPlayer(UUID groupId, String displayName, Integer shirtNumber, PlayerDetails details,
-                               CurrentAccount account) {
+    public GroupView addPlayer(UUID groupId, String displayName, PlayerDetails details, CurrentAccount account) {
         access.requireChange(groupId, account);
         requirePlace(groupId);
         Instant now = Instant.now(clock);
-        Player player = Player.managed(groups.getReferenceById(groupId), displayName, shirtNumber, account.id(), now);
+        Player player = Player.managed(groups.getReferenceById(groupId), displayName, account.id(), now);
         if (details != null) {
             requireBorn(details);
             player.changeDetails(details, account.id(), now);
@@ -129,8 +128,8 @@ public class Groups {
      * @param shareDetails whether the whole group sees the details, only for one's own profile
      *                     ({@code ACCESS_DENIED}); {@code null}: unchanged
      */
-    public GroupView updatePlayer(UUID playerId, String displayName, Integer shirtNumber, PlayerDetails details,
-                                  Boolean shareDetails, CurrentAccount account) {
+    public GroupView updatePlayer(UUID playerId, String displayName, PlayerDetails details, Boolean shareDetails,
+                                  CurrentAccount account) {
         // Locked: somebody whose account is being detached at the same moment is no longer the profile's owner
         Player player = players.findLocked(playerId)
                 .orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
@@ -140,7 +139,7 @@ public class Groups {
             throw new DomainException(CommonErrorCode.ACCESS_DENIED);
         }
         Instant now = Instant.now(clock);
-        player.change(displayName, shirtNumber, account.id(), now);
+        player.change(displayName, account.id(), now);
         if (details != null) {
             requireBorn(details);
             player.changeDetails(details, account.id(), now);

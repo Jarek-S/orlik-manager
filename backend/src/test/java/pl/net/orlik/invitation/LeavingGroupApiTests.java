@@ -25,7 +25,7 @@ import pl.net.orlik.TestTokens;
 class LeavingGroupApiTests {
 
     private static final String FIELDS = """
-            { myRole players { id role hasAccount } formerPlayers { id displayName shirtNumber leftAt } }""";
+            { myRole players { id role hasAccount } formerPlayers { id displayName leftAt } }""";
     private static final String GROUP = "query($id: UUID!) { group(id: $id) %s }".formatted(FIELDS);
     private static final String REMOVE = "mutation($id: UUID!) { removePlayer(playerId: $id) %s }".formatted(FIELDS);
     private static final String RESTORE = "mutation($id: UUID!) { restorePlayer(playerId: $id) %s }".formatted(FIELDS);
@@ -49,7 +49,7 @@ class LeavingGroupApiTests {
     void aRemovedPersonLosesAccessAndReturnsToTheirOldProfileOnlyWithANewInvitation() {
         HttpGraphQlTester owner = as("leave-owner");
         UUID group = createGroup(owner, "Z powrotami");
-        UUID player = addPlayer(owner, group, "Wojtek", 7);
+        UUID player = addPlayer(owner, group, "Wojtek");
         String oldLink = invite(owner, player);
         HttpGraphQlTester wojtek = as("leave-wojtek");
         accept(wojtek, oldLink, "Wojtek").path("acceptInvitation").hasValue();
@@ -57,8 +57,7 @@ class LeavingGroupApiTests {
         GraphQlTester.Response removed = run(owner, REMOVE, player);
         removed.path("removePlayer.players").entityList(Object.class).hasSize(1)
                 .path("removePlayer.formerPlayers[*].id").entityList(UUID.class).isEqualTo(List.of(player))
-                .path("removePlayer.formerPlayers[0].displayName").entity(String.class).isEqualTo("Wojtek")
-                .path("removePlayer.formerPlayers[0].shirtNumber").entity(Integer.class).isEqualTo(7);
+                .path("removePlayer.formerPlayers[0].displayName").entity(String.class).isEqualTo("Wojtek");
         assertThat(removed.path("removePlayer.formerPlayers[0].leftAt").entity(OffsetDateTime.class).get())
                 .isCloseTo(OffsetDateTime.now(), within(Duration.ofMinutes(1)));
         expectCode(run(wojtek, GROUP, group), "NOT_FOUND");
@@ -152,7 +151,7 @@ class LeavingGroupApiTests {
         HttpGraphQlTester owner = as("former-apart-owner");
         UUID group = createGroup(owner, "Osobno");
         UUID former = former(owner, group, "former-apart-gone");
-        UUID active = addPlayer(owner, group, "Marek", null);
+        UUID active = addPlayer(owner, group, "Marek");
 
         for (String mutation : List.of(REMOVE, INVITE, UPDATE, DETACH)) {
             expectCode(run(owner, mutation, former), "NOT_FOUND");
@@ -176,7 +175,7 @@ class LeavingGroupApiTests {
                        now(), created_by, now(), created_by, 0, FALSE
                 FROM player_group, generate_series(1, 98) WHERE id = :group""").param("group", group).update();
 
-        UUID last = addPlayer(owner, group, "Setny", null);
+        UUID last = addPlayer(owner, group, "Setny");
         expectCode(run(owner, RESTORE, former), "GROUP_FULL");
         run(owner, REMOVE, last).path("removePlayer.formerPlayers").entityList(Object.class).hasSize(1);
         run(owner, RESTORE, former).path("restorePlayer.players").entityList(Object.class).hasSize(100);
@@ -201,9 +200,8 @@ class LeavingGroupApiTests {
                 .path("createGroup.id").entity(UUID.class).get();
     }
 
-    private static UUID addPlayer(HttpGraphQlTester manager, UUID group, String name, Integer number) {
-        Map<String, Object> input = number == null
-                ? Map.of("displayName", name) : Map.of("displayName", name, "shirtNumber", number);
+    private static UUID addPlayer(HttpGraphQlTester manager, UUID group, String name) {
+        Map<String, Object> input = Map.of("displayName", name);
         return manager.document("""
                         mutation($group: UUID!, $input: PlayerInput!) {
                             addPlayer(groupId: $group, input: $input) { players { id } } }""")
@@ -217,7 +215,7 @@ class LeavingGroupApiTests {
 
     private HttpGraphQlTester join(HttpGraphQlTester owner, UUID group, String sub) {
         HttpGraphQlTester guest = as(sub);
-        accept(guest, invite(owner, addPlayer(owner, group, "Gracz", null)), "Gracz").path("acceptInvitation")
+        accept(guest, invite(owner, addPlayer(owner, group, "Gracz")), "Gracz").path("acceptInvitation")
                 .hasValue();
         return guest;
     }

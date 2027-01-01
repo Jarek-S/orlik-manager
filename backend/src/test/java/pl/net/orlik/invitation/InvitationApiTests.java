@@ -37,7 +37,7 @@ class InvitationApiTests {
     private static final String PENDING = """
             query($id: UUID!) { groupInvitations(groupId: $id) { playerId expiresAt } }""";
     private static final String GROUP = """
-            query($id: UUID!) { group(id: $id) { myRole players { id displayName shirtNumber role me hasAccount } } }""";
+            query($id: UUID!) { group(id: $id) { myRole players { id displayName role me hasAccount } } }""";
     private static final String DETACH = """
             mutation($id: UUID!) { detachPlayerAccount(playerId: $id) { players { id role hasAccount } } }""";
 
@@ -51,7 +51,7 @@ class InvitationApiTests {
     void theInvitedPersonTakesOverTheProfilePreparedForThem() {
         HttpGraphQlTester owner = as("invite-owner");
         UUID group = createGroup(owner, "Zapraszająca");
-        UUID player = addPlayer(owner, group, "Wojtek", 7);
+        UUID player = addPlayer(owner, group, "Wojtek");
         GraphQlTester.Response invited = run(owner, INVITE, player);
         String token = invited.path("invitePlayer.token").entity(String.class).get();
         assertThat(invited.path("invitePlayer.invitation.expiresAt").entity(OffsetDateTime.class).get())
@@ -69,7 +69,6 @@ class InvitationApiTests {
                 .path("group.myRole").entity(String.class).isEqualTo("PLAYER")
                 .path("group.players[1].id").entity(UUID.class).isEqualTo(player)
                 .path("group.players[1].displayName").entity(String.class).isEqualTo("Wojtas")
-                .path("group.players[1].shirtNumber").entity(Integer.class).isEqualTo(7)
                 .path("group.players[1].me").entity(Boolean.class).isEqualTo(true)
                 .path("group.players[1].hasAccount").entity(Boolean.class).isEqualTo(true);
         run(owner, PENDING, group).path("groupInvitations").entityList(Object.class).hasSize(0);
@@ -84,7 +83,7 @@ class InvitationApiTests {
     @Test
     void withoutSigningInOnlyTheGroupsNameIsShown() {
         HttpGraphQlTester owner = as("invite-anonymous-owner");
-        String token = invite(owner, addPlayer(owner, createGroup(owner, "Tylko nazwa"), "Wojtek", null));
+        String token = invite(owner, addPlayer(owner, createGroup(owner, "Tylko nazwa"), "Wojtek"));
 
         preview(graphQl, token)
                 .path("invitation.groupName").entity(String.class).isEqualTo("Tylko nazwa")
@@ -98,7 +97,7 @@ class InvitationApiTests {
     void aNewLinkReplacesTheOldOneAndRevokingStopsIt() {
         HttpGraphQlTester owner = as("invite-replace-owner");
         UUID group = createGroup(owner, "Wymieniająca");
-        UUID player = addPlayer(owner, group, "Wojtek", null);
+        UUID player = addPlayer(owner, group, "Wojtek");
         HttpGraphQlTester guest = as("invite-replace-guest");
         String first = invite(owner, player);
         String second = invite(owner, player);
@@ -115,7 +114,7 @@ class InvitationApiTests {
     void anExpiredLinkStopsWorkingButStaysVisibleToTheAdmins() {
         HttpGraphQlTester owner = as("invite-expired-owner");
         UUID group = createGroup(owner, "Spóźniona");
-        UUID player = addPlayer(owner, group, "Wojtek", null);
+        UUID player = addPlayer(owner, group, "Wojtek");
         String token = invite(owner, player);
         jdbc.sql("UPDATE invitation SET expires_at = now() WHERE player_id = :id").param("id", player).update();
 
@@ -128,7 +127,7 @@ class InvitationApiTests {
     void aMemberCannotTakeASecondProfileAndTheLinkStaysForTheRightPerson() {
         HttpGraphQlTester owner = as("invite-member-owner");
         UUID group = createGroup(owner, "Bez duplikatów");
-        String token = invite(owner, addPlayer(owner, group, "Wojtek", null));
+        String token = invite(owner, addPlayer(owner, group, "Wojtek"));
 
         preview(owner, token).path("invitation.myGroupId").entity(UUID.class).isEqualTo(group);
         expectCode(accept(owner, token, "Ja"), "ALREADY_IN_GROUP");
@@ -139,7 +138,7 @@ class InvitationApiTests {
     @Test
     void removingThePlayerCancelsTheInvitation() {
         HttpGraphQlTester owner = as("invite-removed-owner");
-        UUID player = addPlayer(owner, createGroup(owner, "Usuwająca"), "Wojtek", null);
+        UUID player = addPlayer(owner, createGroup(owner, "Usuwająca"), "Wojtek");
         String token = invite(owner, player);
 
         run(owner, "mutation($id: UUID!) { removePlayer(playerId: $id) { id } }", player)
@@ -150,7 +149,7 @@ class InvitationApiTests {
     @Test
     void refusesAnImproperName() {
         HttpGraphQlTester owner = as("invite-name-owner");
-        String token = invite(owner, addPlayer(owner, createGroup(owner, "Imienna"), "Wojtek", null));
+        String token = invite(owner, addPlayer(owner, createGroup(owner, "Imienna"), "Wojtek"));
         HttpGraphQlTester guest = as("invite-name-guest");
 
         expectCode(accept(guest, token, " "), "INVALID_INPUT");
@@ -164,7 +163,7 @@ class InvitationApiTests {
         HttpGraphQlTester owner = as("invite-guarded-owner");
         UUID group = createGroup(owner, "Strzeżona");
         HttpGraphQlTester member = join(owner, group, "invite-guarded-member");
-        UUID player = addPlayer(owner, group, "Wojtek", null);
+        UUID player = addPlayer(owner, group, "Wojtek");
 
         for (String mutation : List.of(INVITE, REVOKE, DETACH)) {
             expectCode(run(member, mutation, player), "ACCESS_DENIED");
@@ -180,7 +179,7 @@ class InvitationApiTests {
     void detachingGivesTheProfileBackForAnotherInvitation() {
         HttpGraphQlTester owner = as("detach-owner");
         UUID group = createGroup(owner, "Odłączająca");
-        UUID player = addPlayer(owner, group, "Wojtek", null);
+        UUID player = addPlayer(owner, group, "Wojtek");
         String token = invite(owner, player);
         HttpGraphQlTester wrong = as("detach-wrong");
         accept(wrong, token, "Nie ten").path("acceptInvitation").hasValue();
@@ -223,7 +222,7 @@ class InvitationApiTests {
     void ofTwoPeopleUsingTheLinkAtOnceOnlyOneJoins() throws Exception {
         HttpGraphQlTester owner = as("invite-race-owner");
         UUID group = createGroup(owner, "Wyścig");
-        UUID player = addPlayer(owner, group, "Wojtek", null);
+        UUID player = addPlayer(owner, group, "Wojtek");
         HttpGraphQlTester[] guests = {as("invite-race-1"), as("invite-race-2")};
         for (HttpGraphQlTester guest : guests) {
             guest.document("{ me { id } }").execute().path("me.id").hasValue();
@@ -254,9 +253,8 @@ class InvitationApiTests {
                 .path("createGroup.id").entity(UUID.class).get();
     }
 
-    private static UUID addPlayer(HttpGraphQlTester manager, UUID group, String name, Integer number) {
-        Map<String, Object> input = number == null
-                ? Map.of("displayName", name) : Map.of("displayName", name, "shirtNumber", number);
+    private static UUID addPlayer(HttpGraphQlTester manager, UUID group, String name) {
+        Map<String, Object> input = Map.of("displayName", name);
         return manager.document("""
                         mutation($group: UUID!, $input: PlayerInput!) {
                             addPlayer(groupId: $group, input: $input) { players { id } } }""")
@@ -270,7 +268,7 @@ class InvitationApiTests {
 
     private HttpGraphQlTester join(HttpGraphQlTester owner, UUID group, String sub) {
         HttpGraphQlTester guest = as(sub);
-        accept(guest, invite(owner, addPlayer(owner, group, "Gracz", null)), "Gracz").path("acceptInvitation")
+        accept(guest, invite(owner, addPlayer(owner, group, "Gracz")), "Gracz").path("acceptInvitation")
                 .hasValue();
         return guest;
     }

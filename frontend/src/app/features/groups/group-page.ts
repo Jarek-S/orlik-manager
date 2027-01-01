@@ -137,12 +137,6 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
                       />
                     } @else {
                       <div class="flex min-h-8 items-center gap-3">
-                        @if (numbered()) {
-                          <span
-                            class="w-6 shrink-0 text-right text-muted-foreground tabular-nums"
-                            >{{ player.shirtNumber }}</span
-                          >
-                        }
                         <div class="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
                           <p class="wrap-break-word sm:flex-1">
                             {{ player.displayName }}
@@ -273,11 +267,6 @@ export class GroupPage {
         .pipe(map((result): readonly Invitation[] => result.data?.groupInvitations ?? [])),
   });
   protected readonly invitationExpired = expired;
-  /** Room for shirt numbers only when somebody has one. */
-  protected readonly numbered = computed(
-    () =>
-      this.group.hasValue() && !!this.group.value()?.players.some((player) => player.shirtNumber),
-  );
   /** What is open: `new` (a new player's form), a player's id (their form) or `invite <id>` (their invitation). */
   protected readonly open = linkedSignal<string, string | null>({
     source: this.id,

@@ -43,8 +43,6 @@ extend type Mutation {
 input PlayerInput {
     "Name or nickname in this group, up to 40 characters; may repeat."
     displayName: String!
-    "The usual shirt number, 1-99; may repeat. Null: none."
-    shirtNumber: Int
     "Null: unchanged (none for a new player); otherwise replaces all of them."
     details: PlayerDetailsInput
 }
@@ -83,7 +81,6 @@ type Group {
 type FormerPlayer {
     id: UUID!
     displayName: String!
-    shirtNumber: Int
     leftAt: DateTime!
 }
 
@@ -98,8 +95,6 @@ enum GroupRole {
 type GroupPlayer {
     id: UUID!
     displayName: String!
-    "The usual shirt number in this group."
-    shirtNumber: Int
     role: GroupRole!
     "The signed-in user's own profile."
     me: Boolean!

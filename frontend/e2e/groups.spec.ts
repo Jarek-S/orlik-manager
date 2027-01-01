@@ -27,9 +27,8 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   const playerName = page.getByLabel('Imię lub pseudonim');
   await expect(playerName).toBeFocused();
   await page.keyboard.type('Wojtek');
-  await page.getByLabel('Numer', { exact: true }).fill('7');
   await page.keyboard.press('Enter');
-  await expect(players).toHaveText([/Ania/, /7\s*Wojtek\s*bez konta/]);
+  await expect(players).toHaveText([/Ania/, /Wojtek\s*bez konta/]);
   await expect(playerName).toBeFocused();
   await page.keyboard.type('Marek');
   await page.keyboard.press('Enter');
@@ -42,9 +41,9 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await page.getByRole('button', { name: 'Edytuj: Marek' }).click();
   await page.getByRole('button', { name: 'Usuń z grupy' }).click();
   await page.getByRole('button', { name: 'Tak, usuń' }).click();
-  await expect(players).toHaveText([/Ania/, /7\s*Wojtas\s*bez konta/]);
+  await expect(players).toHaveText([/Ania/, /Wojtas\s*bez konta/]);
   await page.reload();
-  await expect(players).toHaveText([/Ania/, /7\s*Wojtas\s*bez konta/]);
+  await expect(players).toHaveText([/Ania/, /Wojtas\s*bez konta/]);
 
   // Pitches to choose from for matches
   const pitches = page.getByTestId('pitches');
@@ -210,7 +209,6 @@ for (const viewport of [
           __typename: 'GroupPlayer',
           id: `p${id}`,
           displayName: `Zawodnik ${id}`,
-          shirtNumber: id || null,
           role: id ? 'PLAYER' : 'OWNER',
           me: !id,
           hasAccount: !id,

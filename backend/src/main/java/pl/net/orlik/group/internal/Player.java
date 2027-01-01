@@ -46,10 +46,6 @@ public class Player {
     @Column(name = "display_name")
     private String displayName;
 
-    /** {@code null}: none; two players may have the same one. */
-    @Column(name = "shirt_number")
-    private Integer shirtNumber;
-
     @Column(name = "birth_year")
     private Integer birthYear;
 
@@ -105,10 +101,8 @@ public class Player {
     }
 
     /** Somebody without an account, added by an admin ({@code addedBy}). */
-    public static Player managed(Group group, String displayName, Integer shirtNumber, UUID addedBy, Instant now) {
-        Player player = new Player(group, displayName, GroupRole.PLAYER, addedBy, now);
-        player.shirtNumber = shirtNumber;
-        return player;
+    public static Player managed(Group group, String displayName, UUID addedBy, Instant now) {
+        return new Player(group, displayName, GroupRole.PLAYER, addedBy, now);
     }
 
     private Player(Group group, String displayName, GroupRole role, UUID createdBy, Instant now) {
@@ -123,9 +117,8 @@ public class Player {
         this.updatedBy = createdBy;
     }
 
-    void change(String displayName, Integer shirtNumber, UUID changedBy, Instant now) {
+    void change(String displayName, UUID changedBy, Instant now) {
         this.displayName = UserText.clean(displayName);
-        this.shirtNumber = shirtNumber;
         this.updatedAt = now;
         this.updatedBy = changedBy;
     }
@@ -194,7 +187,6 @@ public class Player {
         this.status = Status.REMOVED;
         this.leftAt = null;
         this.displayName = null;
-        this.shirtNumber = null;
     }
 
     public UUID getId() {
@@ -207,10 +199,6 @@ public class Player {
 
     public String getDisplayName() {
         return displayName;
-    }
-
-    Integer getShirtNumber() {
-        return shirtNumber;
     }
 
     PlayerDetails getDetails() {

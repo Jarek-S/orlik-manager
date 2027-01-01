@@ -6,7 +6,6 @@ fragment GroupFields on Group {
   players {
     id
     displayName
-    shirtNumber
     role
     me
     hasAccount

@@ -11,7 +11,6 @@ async function invite(page: Page, playerName: string) {
   await page.getByRole('button', { name: 'Załóż grupę' }).click();
   await page.getByRole('button', { name: 'Dodaj zawodnika' }).click();
   await page.getByLabel('Imię lub pseudonim').fill(playerName);
-  await page.getByLabel('Numer', { exact: true }).fill('7');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: `Zaproś: ${playerName}` }).click();
   const link = page.getByRole('textbox', { name: 'Kopiuj link' });
@@ -41,18 +40,17 @@ test('an invited person signs in, comes back and joins the group', async ({ page
   await expect(guest.getByTestId('my-role')).toContainText('zawodnik');
   await expect(guest.getByTestId('players').getByRole('listitem')).toHaveText([
     /Ania/,
-    /7\s*Janek\s*\(Ty\)/,
+    /Janek\s*\(Ty\)/,
   ]);
 
   // Their own profile is theirs to change, nobody else's
   await expect(guest.getByRole('button', { name: 'Edytuj: Ania' })).toHaveCount(0);
   await guest.getByRole('button', { name: 'Edytuj: Janek' }).click();
-  await guest.getByLabel('Numer', { exact: true }).fill('10');
   await guest.getByLabel('Rok urodzenia', { exact: true }).fill('1985');
   await guest.getByLabel('Wzrost (cm)').fill('180');
   await expect(guest.getByLabel('Tylko ja, właściciel i admini')).toBeChecked();
   await guest.getByRole('button', { name: 'Zapisz' }).click();
-  await expect(guest.getByTestId('players')).toContainText(/10\s*Janek\s*\(Ty\)\s*1985 · 180 cm/);
+  await expect(guest.getByTestId('players')).toContainText(/Janek\s*\(Ty\)\s*1985 · 180 cm/);
   await guest.getByRole('button', { name: 'Edytuj: Janek' }).click();
   await guest.getByLabel('Cała grupa').check();
   await guest.getByRole('button', { name: 'Zapisz' }).click();

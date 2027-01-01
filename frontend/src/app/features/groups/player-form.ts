@@ -30,7 +30,6 @@ import { AllowedText, cleanText, letterRequired } from '../../shared/user-text/u
 
 /** The API's limits (`GroupController.PlayerInput`). */
 const MAX_NAME = 40;
-const MAX_NUMBER = 99;
 /** As `GroupController.PlayerDetailsInput`; nobody is born in the future. */
 const LIMITS = {
   birthYear: { min: 1900, max: new Date().getFullYear() },
@@ -47,11 +46,11 @@ type Action = 'remove' | 'detach' | 'grantAdmin' | 'revokeAdmin' | 'handOver';
 export type GroupPlayer = GroupFieldsFragment['players'][number];
 
 /**
- * For whoever runs the group: adds a player without an account, or changes ({@link player}) anybody's name and shirt
- * number, removes a player and detaches the account of somebody who joined by mistake. The owner also decides here who
+ * For whoever runs the group: adds a player without an account, or changes ({@link player}) anybody's name,
+ * removes a player and detaches the account of somebody who joined by mistake. The owner also decides here who
  * is an admin and hands the group over. An ordinary player only changes their own profile. Birth year, height and
  * weight are optional; only the person decides whether the whole group sees them.
- * A repeated name or number is only pointed out. Every change gives the whole group back through {@link changed}.
+ * A repeated name is only pointed out. Every change gives the whole group back through {@link changed}.
  * After adding, the form is empty again and ready for the next player.
  */
 @Component({
@@ -67,50 +66,26 @@ export type GroupPlayer = GroupFieldsFragment['players'][number];
       [formGroup]="form"
       (ngSubmit)="save()"
     >
-      <div class="grid grid-cols-[1fr_5.5rem] gap-3">
-        <div class="flex min-w-0 flex-col gap-1">
-          <label class="text-sm" [for]="id('name')">{{ t('name') }}</label>
-          <input
-            #name
-            class="form-input"
-            formControlName="displayName"
-            appAllowedText="name"
-            autocomplete="off"
-            [id]="id('name')"
-            [maxlength]="maxName"
-            [attr.aria-invalid]="invalid('displayName')"
-            [attr.aria-describedby]="id('notes')"
-          />
-        </div>
-        <div class="flex min-w-0 flex-col gap-1">
-          <label class="text-sm" [for]="id('number')">{{ t('number') }}</label>
-          <input
-            class="form-input"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            formControlName="shirtNumber"
-            [id]="id('number')"
-            [max]="maxNumber"
-            [attr.aria-invalid]="invalid('shirtNumber')"
-            [attr.aria-describedby]="id('notes')"
-          />
-        </div>
+      <div class="flex min-w-0 flex-col gap-1">
+        <label class="text-sm" [for]="id('name')">{{ t('name') }}</label>
+        <input
+          #name
+          class="form-input"
+          formControlName="displayName"
+          appAllowedText="name"
+          autocomplete="off"
+          [id]="id('name')"
+          [maxlength]="maxName"
+          [attr.aria-invalid]="invalid('displayName')"
+          [attr.aria-describedby]="id('notes')"
+        />
       </div>
       <div class="flex flex-col gap-1 text-sm empty:hidden" [id]="id('notes')" aria-live="polite">
         @if (invalid('displayName')) {
           <p class="text-destructive">{{ t('nameRequired') }}</p>
         }
-        @if (invalid('shirtNumber')) {
-          <p class="text-destructive">{{ t('numberRange', { max: maxNumber }) }}</p>
-        }
         @if (sameName(); as name) {
           <p class="text-(--notice-gold)">{{ t('sameName', { name }) }}</p>
-        }
-        @if (sameNumber(); as other) {
-          <p class="text-(--notice-gold)">
-            {{ t('sameNumber', { number: other.shirtNumber, name: other.displayName }) }}
-          </p>
         }
       </div>
       @if (player(); as player) {
@@ -281,7 +256,6 @@ export class PlayerForm implements OnInit {
   readonly closed = output<void>();
 
   protected readonly maxName = MAX_NAME;
-  protected readonly maxNumber = MAX_NUMBER;
   protected readonly limits = LIMITS;
   protected readonly form = new FormGroup({
     displayName: new FormControl('', {
@@ -293,11 +267,6 @@ export class PlayerForm implements OnInit {
         Validators.maxLength(MAX_NAME),
       ],
     }),
-    shirtNumber: new FormControl<number | null>(null, [
-      Validators.min(1),
-      Validators.max(MAX_NUMBER),
-      Validators.pattern(/^\d+$/),
-    ]),
     birthYear: optionalNumber(LIMITS.birthYear),
     heightCm: optionalNumber(LIMITS.heightCm),
     weightKg: optionalNumber(LIMITS.weightKg),
@@ -337,10 +306,6 @@ export class PlayerForm implements OnInit {
       name && this.others().find((other) => comparable(other.displayName) === name)?.displayName
     );
   });
-  protected readonly sameNumber = computed(() => {
-    const number = this.typed().shirtNumber;
-    return number ? this.others().find((other) => other.shirtNumber === number) : undefined;
-  });
 
   constructor() {
     afterNextRender(() => this.nameField()?.nativeElement.focus());
@@ -351,7 +316,6 @@ export class PlayerForm implements OnInit {
     if (player) {
       this.form.setValue({
         displayName: player.displayName,
-        shirtNumber: player.shirtNumber ?? null,
         birthYear: player.details?.birthYear ?? null,
         heightCm: player.details?.heightCm ?? null,
         weightKg: player.details?.weightKg ?? null,
@@ -365,8 +329,8 @@ export class PlayerForm implements OnInit {
     if (this.form.invalid || this.busy()) {
       return;
     }
-    const { displayName, shirtNumber, shared, ...details } = this.form.getRawValue();
-    const values = { displayName: cleanText(displayName), shirtNumber };
+    const { displayName, shared, ...details } = this.form.getRawValue();
+    const values = { displayName: cleanText(displayName) };
     const player = this.player();
     if (player) {
       this.run(
