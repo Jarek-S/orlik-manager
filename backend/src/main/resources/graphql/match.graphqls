@@ -34,7 +34,7 @@ extend type Mutation {
     chooseGroupMatchSelector(matchId: UUID!, playerId: UUID): GroupMatchList!
 }
 
-# The teams: for the selector, the owner and admins (ACCESS_DENIED for others), at any time, also after the match;
+# The teams and the result: for the selector, the owner and admins (ACCESS_DENIED for others), at any time, also after the match;
 # GROUP_CLOSED in a closed group, MATCH_CANCELLED once the match is called off. Whoever leaves the list leaves the team.
 extend type Mutation {
     "Puts a player from the list (not the waiting list: NOT_ON_THE_LIST) into a team, out of the other one; no side: out of the teams."
@@ -47,6 +47,8 @@ extend type Mutation {
     renameGroupMatchTeam(matchId: UUID!, side: TeamSide!, name: String): GroupMatchList!
     "Shows the teams to the whole group (later changes at once) or hides them again."
     publishGroupMatchLineups(matchId: UUID!, published: Boolean!): GroupMatchList!
+    "The result, typed in or corrected; null: takes it back. MATCH_NOT_STARTED before the kick-off. The whole group sees it, also without published teams."
+    setGroupMatchScore(matchId: UUID!, score: GroupMatchScoreInput): GroupMatchList!
 }
 
 # For members, themselves; GROUP_CLOSED in a closed group, MATCH_CANCELLED once the match is called off,
@@ -76,6 +78,14 @@ input GroupMatchInput {
     signupsEndHoursBefore: Int!
     "Up to 500 characters."
     note: String
+}
+
+"Goals, 0–99."
+input GroupMatchScoreInput {
+    "Of the first team."
+    home: Int!
+    "Of the second team."
+    away: Int!
 }
 
 type GroupMatchList {
@@ -112,8 +122,17 @@ type GroupMatch {
     lineupsPublished: Boolean!
     "Both teams, the first one first; until published empty for everybody but the selector, the owner and admins."
     teams: [GroupMatchTeam!]!
+    "null: not typed in."
+    score: GroupMatchScore
     "The list, then the waiting list, each in its order."
     signups: [GroupMatchSignup!]!
+}
+
+type GroupMatchScore {
+    "Goals of the first team."
+    home: Int!
+    "Goals of the second team."
+    away: Int!
 }
 
 type GroupMatchTeam {

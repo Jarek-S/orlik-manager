@@ -251,6 +251,13 @@
       "moveDownName": "Auf die Warteliste setzen: {{name}}",
       "addLabel": "Zum Spiel hinzufügen",
       "add": "Anmelden"
+    },
+    "result": {
+      "title": "Ergebnis",
+      "enter": "Ergebnis eintragen",
+      "change": "Ergebnis ändern",
+      "remove": "Ergebnis entfernen",
+      "invalid": "Gib die Tore beider Teams ein – ganze Zahlen von 0 bis {{max}}."
     }
   },
   "quickList": {
@@ -497,6 +504,7 @@
     "INTERNAL_ERROR": "Auf dem Server ist ein Fehler aufgetreten. Versuche es gleich noch einmal.",
     "SIGNUPS_CLOSED": "Die Anmeldung ist geschlossen.",
     "MATCH_STARTED": "Das Spiel hat schon begonnen – für diese Änderung ist es zu spät.",
+    "MATCH_NOT_STARTED": "Das Spiel hat noch nicht begonnen – das Ergebnis lässt sich erst nach dem Anstoß eintragen.",
     "MATCH_CANCELLED": "Dieses Spiel wurde abgesagt – daran ändert sich nichts mehr.",
     "MATCH_HAS_SIGNUPS": "Für dieses Spiel ist schon jemand angemeldet – sag es ab, statt es zu löschen.",
     "BROWSER_SIGNUP_LIMIT": "Von einem Browser aus kannst du höchstens {{max}} Personen eintragen.",

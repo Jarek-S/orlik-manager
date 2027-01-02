@@ -251,6 +251,13 @@
       "moveDownName": "Move to the waiting list: {{name}}",
       "addLabel": "Add to the match",
       "add": "Sign up"
+    },
+    "result": {
+      "title": "Result",
+      "enter": "Enter the result",
+      "change": "Change the result",
+      "remove": "Remove the result",
+      "invalid": "Enter the goals of both teams — whole numbers from 0 to {{max}}."
     }
   },
   "quickList": {
@@ -497,6 +504,7 @@
     "INTERNAL_ERROR": "Something went wrong on the server. Try again in a moment.",
     "SIGNUPS_CLOSED": "Sign-ups are closed.",
     "MATCH_STARTED": "The match has already started — it is too late for this change.",
+    "MATCH_NOT_STARTED": "The match has not started yet — the result can be entered only after the kick-off.",
     "MATCH_CANCELLED": "This match has been cancelled — nothing in it changes any more.",
     "MATCH_HAS_SIGNUPS": "Somebody has already signed up for this match — cancel it instead of deleting it.",
     "BROWSER_SIGNUP_LIMIT": "One browser can add at most {{max}} people.",

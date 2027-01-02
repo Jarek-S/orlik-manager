@@ -31,6 +31,7 @@ import pl.net.orlik.match.internal.GroupMatchList;
 import pl.net.orlik.match.internal.GroupMatchView;
 import pl.net.orlik.match.internal.GroupMatches;
 import pl.net.orlik.match.internal.NearestMatch;
+import pl.net.orlik.match.internal.Score;
 
 /** {@code match.graphqls}. */
 @Controller
@@ -63,6 +64,9 @@ class GroupMatchController {
             return new GroupMatchDetails(date, time, pitchId, venue, playersPerTeam, withGoalkeeper, signupLimit,
                     signupsEndHoursBefore, note);
         }
+    }
+
+    record GroupMatchScoreInput(@Min(0) @Max(99) int home, @Min(0) @Max(99) int away) {
     }
 
     @QueryMapping
@@ -160,6 +164,12 @@ class GroupMatchController {
     GroupMatchList publishGroupMatchLineups(@Argument UUID matchId, @Argument boolean published,
                                             @AuthenticationPrincipal CurrentAccount account) {
         return matches.publishLineups(matchId, published, account);
+    }
+
+    @MutationMapping
+    GroupMatchList setGroupMatchScore(@Argument UUID matchId, @Argument @Valid GroupMatchScoreInput score,
+                                      @AuthenticationPrincipal CurrentAccount account) {
+        return matches.setScore(matchId, score == null ? null : new Score(score.home(), score.away()), account);
     }
 
     @SchemaMapping(typeName = "GroupMatch")

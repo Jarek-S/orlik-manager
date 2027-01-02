@@ -19,6 +19,7 @@ import {
   SignUpForGroupMatchDocument,
   UpdateGroupMatchDocument,
   WithdrawFromGroupMatchDocument,
+  SetGroupMatchScoreDocument,
 } from './matches.generated';
 import { GroupPitchesDocument } from '../groups/pitches.generated';
 import { GroupMatches } from './group-matches';
@@ -45,6 +46,7 @@ describe('GroupMatches', () => {
     selector: null,
     lineupsPublished: false,
     teams: [],
+    score: null,
     signups: [],
   };
   const pitch = {
@@ -189,7 +191,70 @@ describe('GroupMatches', () => {
 
     const started = { ...match, startsAt: new Date(Date.now() - 60_000).toISOString() };
     const { page } = await open('OWNER', list([started]));
-    expect(buttons(page)).toEqual(['Dodaj mecz', 'Wskaż, kto wybierze składy']);
+    expect(buttons(page)).toEqual(['Dodaj mecz', 'Wpisz wynik', 'Wskaż, kto wybierze składy']);
+  });
+
+  it('shows the result to everybody, with the names of the teams', async () => {
+    const past = {
+      ...match,
+      startsAt: '2025-07-05T20:00:00+02:00',
+      score: { __typename: 'GroupMatchScore' as const, home: 5, away: 3 },
+      teams: [
+        { __typename: 'GroupMatchTeam' as const, side: 'HOME' as const, name: 'Biali' },
+        { __typename: 'GroupMatchTeam' as const, side: 'AWAY' as const, name: null },
+      ],
+    };
+    const { page } = await open('PLAYER', list([], [past]));
+
+    const score = page.querySelector('[data-testid="past"] [data-testid="score"]');
+    expect(score?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Wynik: Biali 5:3 Drużyna 2');
+    expect(page.querySelector('button')).toBeNull();
+  });
+
+  it('lets the selector type the result in, correct it and take it back', async () => {
+    const played = {
+      ...match,
+      startsAt: '2025-07-05T20:00:00+02:00',
+      selector: {
+        __typename: 'GroupMatchSelector' as const,
+        playerId: 'p1',
+        name: 'Ania',
+        me: true,
+      },
+    };
+    const { page, settle } = await open('PLAYER', list([], [played]));
+    const goals = (team: 'home' | 'away', value: string) => {
+      const input = page.querySelector<HTMLInputElement>(`#${team}-m1`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    click(page, 'Wpisz wynik');
+    await settle();
+    goals('home', '5');
+    goals('away', '1.5');
+    click(page, 'Zapisz');
+    await settle();
+    apollo.expectNone(SetGroupMatchScoreDocument);
+    expect(page.textContent).toContain('od 0 do 99');
+
+    goals('away', '0');
+    click(page, 'Zapisz');
+    const saved = apollo.expectOne(SetGroupMatchScoreDocument);
+    expect(saved.operation.variables).toEqual({ matchId: 'm1', score: { home: 5, away: 0 } });
+    const score = { __typename: 'GroupMatchScore' as const, home: 5, away: 0 };
+    saved.flushData({ setGroupMatchScore: list([], [{ ...played, score }]) });
+    await settle();
+    expect(page.querySelector('[data-testid="score"]')?.textContent).toContain('5:0');
+
+    click(page, 'Zmień wynik');
+    await settle();
+    expect(page.querySelector<HTMLInputElement>('#away-m1')!.value).toBe('0');
+    click(page, 'Usuń wynik');
+    const removed = apollo.expectOne(SetGroupMatchScoreDocument);
+    expect(removed.operation.variables).toEqual({ matchId: 'm1', score: null });
+    removed.flushData({ setGroupMatchScore: list([], [played]) });
+    await settle();
+    expect(page.querySelector('[data-testid="score"]')).toBeNull();
   });
 
   it('suggests the first pitch for a new match and needs a day', async () => {

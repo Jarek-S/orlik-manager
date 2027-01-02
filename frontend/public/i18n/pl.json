@@ -251,6 +251,13 @@
       "moveDownName": "Przenieś do oczekujących: {{name}}",
       "addLabel": "Dopisz do meczu",
       "add": "Zapisz"
+    },
+    "result": {
+      "title": "Wynik",
+      "enter": "Wpisz wynik",
+      "change": "Zmień wynik",
+      "remove": "Usuń wynik",
+      "invalid": "Wpisz bramki obu drużyn — liczby całkowite od 0 do {{max}}."
     }
   },
   "quickList": {
@@ -497,6 +504,7 @@
     "INTERNAL_ERROR": "Wystąpił błąd po stronie serwera. Spróbuj ponownie za chwilę.",
     "SIGNUPS_CLOSED": "Zapisy są zamknięte.",
     "MATCH_STARTED": "Mecz już się zaczął — na tę zmianę jest za późno.",
+    "MATCH_NOT_STARTED": "Mecz jeszcze się nie zaczął — wynik można wpisać dopiero po rozpoczęciu.",
     "MATCH_CANCELLED": "Ten mecz został odwołany — nic się już w nim nie zmieni.",
     "MATCH_HAS_SIGNUPS": "Ktoś jest już zapisany na ten mecz — zamiast go usuwać, odwołaj go.",
     "BROWSER_SIGNUP_LIMIT": "Z jednej przeglądarki można dopisać najwyżej {{max}} osoby.",

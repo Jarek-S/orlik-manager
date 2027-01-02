@@ -213,6 +213,11 @@ public class GroupMatches {
         return changeTeams(matchId, account, (match, now) -> match.publishLineups(published, now));
     }
 
+    /** The result; {@code null} takes it back. Who may: {@link #pickedBy}, the same people as the teams. */
+    public GroupMatchList setScore(UUID matchId, Score score, CurrentAccount account) {
+        return changeTeams(matchId, account, (match, now) -> match.setScore(score, account.id(), now));
+    }
+
     private GroupMatchList changeTeams(UUID matchId, CurrentAccount account, BiConsumer<Match, Instant> change) {
         UUID groupId = groupOf(matchId);
         change.accept(pickedBy(account, groupId, matchId), Instant.now(clock));

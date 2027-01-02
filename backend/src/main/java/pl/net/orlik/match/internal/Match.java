@@ -2,6 +2,7 @@ package pl.net.orlik.match.internal;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -123,6 +124,10 @@ public class Match {
      */
     @Column(name = "selector_player_id")
     private UUID selectorPlayerId;
+
+    /** Only in a match of a group that has started; {@code null}: not typed in. */
+    @Embedded
+    private Score score;
 
     /**
      * In a quick list: the entry of the person who picks the teams instead of the organizer; {@code null}: nobody, the organizer does.
@@ -253,6 +258,17 @@ public class Match {
         updatedAt = now;
     }
 
+    /** Typed in or corrected at any time after the kick-off; {@code null} takes it back. */
+    void setScore(Score score, UUID account, Instant now) {
+        requireNotCancelled();
+        if (now.isBefore(startsAt)) {
+            throw new DomainException(MatchErrorCode.MATCH_NOT_STARTED);
+        }
+        this.score = score;
+        updatedBy = account;
+        updatedAt = now;
+    }
+
     /** The player left the group or lost the account: an admin chooses somebody else. Nothing changes for others. */
     void dismissSelector(UUID playerId, Instant now) {
         if (playerId.equals(selectorPlayerId)) {
@@ -362,7 +378,7 @@ public class Match {
                 (int) Duration.between(signupDeadline, startsAt).toHours(), note, cancelledAt, cancellationReason,
                 selectorPlayerId == null ? null : new GroupMatchView.SelectorView(selectorPlayerId,
                         names.get(selectorPlayerId), selectorPlayerId.equals(me)),
-                lineupsPublished, seesTeams ? teamViews() : List.of(), entries);
+                lineupsPublished, seesTeams ? teamViews() : List.of(), score, entries);
     }
 
     private void setDetails(MatchDetails details) {

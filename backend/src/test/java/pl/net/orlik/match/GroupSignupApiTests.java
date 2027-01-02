@@ -427,6 +427,47 @@ class GroupSignupApiTests {
     }
 
     @Test
+    void theSelectorAndAdminsTypeTheResultInAfterTheKickOff() {
+        HttpGraphQlTester owner = as("score-owner");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester selector = member(group, "score-selector", "PLAYER");
+        HttpGraphQlTester member = member(group, "score-member", "PLAYER");
+        UUID match = createMatch(owner, group);
+        choose(owner, match, playerOf(group, "score-selector"));
+        String list = "query($id: UUID!) { result: groupMatches(groupId: $id) "
+                + "{ upcoming { score { home away } } past { score { home away } } } }";
+
+        expectCode(score(selector, match, "{ home: 5, away: 3 }"), "MATCH_NOT_STARTED");
+        startedAgo(match, "1 hour");
+        run(member, list, group).path("result.upcoming[0].score").valueIsNull();
+        score(selector, match, "{ home: 5, away: 3 }").path("result.upcoming[0].score.home").entity(Integer.class)
+                .isEqualTo(5).path("result.upcoming[0].score.away").entity(Integer.class).isEqualTo(3);
+        run(member, list, group).path("result.upcoming[0].score.home").entity(Integer.class).isEqualTo(5);
+
+        expectCode(score(member, match, "{ home: 9, away: 0 }"), "ACCESS_DENIED");
+        expectCode(score(as("score-stranger"), match, "{ home: 9, away: 0 }"), "NOT_FOUND");
+        expectCode(score(owner, match, "{ home: 100, away: 0 }"), "INVALID_INPUT");
+        expectCode(score(owner, match, "{ home: 0, away: -1 }"), "INVALID_INPUT");
+
+        // Corrected also long after, and taken back; 0:0 is a result too
+        startedAgo(match, "30 days");
+        score(owner, match, "{ home: 0, away: 0 }").path("result.past[0].score.home").entity(Integer.class)
+                .isEqualTo(0);
+        score(owner, match, "null").path("result.past[0].score").valueIsNull();
+
+        UUID calledOff = createMatch(owner, group);
+        cancel(owner, calledOff, null);
+        expectCode(score(owner, calledOff, "{ home: 1, away: 0 }"), "MATCH_CANCELLED");
+        run(owner, "mutation($id: UUID!) { closeGroup(groupId: $id) { id } }", group).path("closeGroup.id").hasValue();
+        expectCode(score(owner, match, "{ home: 1, away: 0 }"), "GROUP_CLOSED");
+    }
+
+    private static GraphQlTester.Response score(HttpGraphQlTester user, UUID match, String score) {
+        return run(user, "mutation($id: UUID!) { result: setGroupMatchScore(matchId: $id, score: " + score
+                + ") { upcoming { score { home away } } past { score { home away } } } }", match);
+    }
+
+    @Test
     void theNearestMatchIsFoundAmongAllGroupsAfterThoseCalledOff() {
         String nearest = "{ result: nearestMatches "
                 + "{ groupId groupName match { id cancelledAt signups { name me } } } }";

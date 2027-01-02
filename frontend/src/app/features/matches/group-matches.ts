@@ -16,6 +16,7 @@ import { ApiError } from '../../shared/api-error/api-error';
 import { formatMatchDate } from '../../shared/match-time/match-date';
 import { MatchForm } from './match-form';
 import { MatchInfo } from './match-info';
+import { MatchResult } from './match-result';
 import { MatchSelector } from './match-selector';
 import { MatchSignups } from './match-signups';
 import { MatchTeams } from './match-teams';
@@ -31,6 +32,7 @@ import { MatchTeams } from './match-teams';
     ApiError,
     MatchForm,
     MatchInfo,
+    MatchResult,
     MatchSelector,
     MatchSignups,
     MatchTeams,
@@ -109,6 +111,14 @@ import { MatchTeams } from './match-teams';
                       }
                     </div>
                     @if (!match.cancelledAt) {
+                      @if (match.score || entersResult(match)) {
+                        <app-match-result
+                          class="mt-2"
+                          [match]="match"
+                          [enters]="entersResult(match)"
+                          (changed)="show($event)"
+                        />
+                      }
                       <app-match-selector
                         class="mt-2"
                         [match]="match"
@@ -161,6 +171,14 @@ import { MatchTeams } from './match-teams';
                         }
                       </p>
                       <p class="text-sm text-muted-foreground">{{ match.venue }}</p>
+                      @if (match.score || entersResult(match)) {
+                        <app-match-result
+                          class="my-1"
+                          [match]="match"
+                          [enters]="entersResult(match)"
+                          (changed)="show($event)"
+                        />
+                      }
                       @if (match.lineupsPublished && !match.cancelledAt) {
                         <app-match-teams
                           class="mt-1"
@@ -230,6 +248,15 @@ export class GroupMatches {
   protected picksTeams(match: GroupMatchFieldsFragment): boolean {
     const group = this.page.hasValue() ? this.page.value()?.group : null;
     return this.manages() || (!group?.closedAt && !!match.selector?.me);
+  }
+
+  /** The same people as the teams, once the match has started. */
+  protected entersResult(match: GroupMatchFieldsFragment): boolean {
+    return (
+      this.picksTeams(match) &&
+      !match.cancelledAt &&
+      new Date(match.startsAt).getTime() <= Date.now()
+    );
   }
 
   /** Those on the list, not the ones who only waited; nobody in a match called off. */

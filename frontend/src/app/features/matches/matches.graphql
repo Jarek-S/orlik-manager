@@ -24,6 +24,10 @@ fragment GroupMatchFields on GroupMatch {
     side
     name
   }
+  score {
+    home
+    away
+  }
   signups {
     playerId
     name
@@ -157,5 +161,11 @@ query NearestMatches {
     match {
       ...GroupMatchFields
     }
+  }
+}
+
+mutation SetGroupMatchScore($matchId: UUID!, $score: GroupMatchScoreInput) {
+  setGroupMatchScore(matchId: $matchId, score: $score) {
+    ...GroupMatchListFields
   }
 }

@@ -7,6 +7,7 @@ import { map } from 'rxjs';
 import { type GroupMatchListFieldsFragment, NearestMatchesDocument } from './matches.generated';
 import { ApiError } from '../../shared/api-error/api-error';
 import { MatchInfo } from './match-info';
+import { MatchResult } from './match-result';
 import { MatchSelector } from './match-selector';
 import { MatchSignups } from './match-signups';
 import { MatchTeams } from './match-teams';
@@ -22,6 +23,7 @@ import { MatchTeams } from './match-teams';
     RouterLink,
     ApiError,
     MatchInfo,
+    MatchResult,
     MatchSelector,
     MatchSignups,
     MatchTeams,
@@ -49,6 +51,9 @@ import { MatchTeams } from './match-teams';
                 >
                 <app-match-info [match]="item.match" />
                 @if (!item.match.cancelledAt) {
+                  @if (item.match.score) {
+                    <app-match-result [match]="item.match" />
+                  }
                   @if (item.match.selector) {
                     <app-match-selector [match]="item.match" />
                   }

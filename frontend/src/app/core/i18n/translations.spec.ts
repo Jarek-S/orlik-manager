@@ -38,6 +38,7 @@ describe('translations', () => {
       // match.MatchErrorCode
       'SIGNUPS_CLOSED',
       'MATCH_STARTED',
+      'MATCH_NOT_STARTED',
       'MATCH_CANCELLED',
       'MATCH_HAS_SIGNUPS',
       'TOO_FEW_PLACES',

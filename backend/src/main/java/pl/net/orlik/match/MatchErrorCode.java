@@ -10,6 +10,8 @@ public enum MatchErrorCode implements ErrorCode {
     SIGNUPS_CLOSED(ErrorCategory.INVALID),
     /** The match has started (or is over): no more signing up or withdrawing. */
     MATCH_STARTED(ErrorCategory.INVALID),
+    /** There is no result before the kick-off. */
+    MATCH_NOT_STARTED(ErrorCategory.INVALID),
     /** The match has been called off: nothing in it changes any more. */
     MATCH_CANCELLED(ErrorCategory.INVALID),
     /** Somebody is signed up: the match is called off, so that they see it, instead of deleted. */
