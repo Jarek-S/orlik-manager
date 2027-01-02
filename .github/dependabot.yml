@@ -13,8 +13,10 @@ updates:
         patterns: ['@angular/*', '@angular-devkit/*', 'angular-eslint']
         update-types: [minor, patch]
       storybook:
+        # Majors too: the packages work only in the same version
         patterns: ['storybook', '@storybook/*', 'eslint-plugin-storybook']
-        update-types: [minor, patch]
+      ng-icons:
+        patterns: ['@ng-icons/*']
       npm-minor-and-patch:
         update-types: [minor, patch]
     ignore:
@@ -51,6 +53,12 @@ updates:
     groups:
       base-images:
         update-types: [minor, patch]
+    ignore:
+      # Java stays on the LTS version of pom.xml, Node on the one of .nvmrc: a new major is changed everywhere by hand
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
 
   # Production compose (Caddy, PostgreSQL — the same versions as in docker-compose.yml and the Dockerfiles)
   - package-ecosystem: docker-compose

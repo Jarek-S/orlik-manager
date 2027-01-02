@@ -33,7 +33,7 @@ public final class Mailpit implements AutoCloseable {
 
     @SuppressWarnings("resource")
     Mailpit(Network network) {
-        container = new GenericContainer<>("axllent/mailpit:v1.34.0")
+        container = new GenericContainer<>("axllent/mailpit:v1.35.1")
                 .withNetwork(network)
                 .withNetworkAliases(NETWORK_ALIAS)
                 .withExposedPorts(API_PORT, SMTP_PORT)

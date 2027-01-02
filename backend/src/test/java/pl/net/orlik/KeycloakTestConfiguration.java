@@ -36,7 +36,7 @@ public class KeycloakTestConfiguration {
 
     @Bean
     KeycloakContainer keycloakContainer(Network keycloakNetwork, Mailpit mailpit) {
-        KeycloakContainer keycloak = new KeycloakContainer("quay.io/keycloak/keycloak:26.8.2")
+        KeycloakContainer keycloak = new KeycloakContainer("quay.io/keycloak/keycloak:26.8.4-2")
                 .withNetwork(keycloakNetwork)
                 // Placeholders in the realm file (docker-compose.yml passes them the same way)
                 .withEnv("ORLIK_WEB_URL", WEB_URL)

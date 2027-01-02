@@ -97,4 +97,4 @@ Angular 22 (`@angular/build`, bez webpacka), Tailwind 4 jako jedyny system styl�
 
 ## Wersje infrastruktury
 
-PostgreSQL `postgres:18.7-alpine`, Keycloak `quay.io/keycloak/keycloak:26.8.2`, Mailpit `axllent/mailpit:v1.34.0` (tylko dev i testy) — obrazy zawsze przypięte do wersji poprawkowej, nigdy `latest`.
+PostgreSQL `postgres:18.7-alpine`, Keycloak `quay.io/keycloak/keycloak:26.8.4-2`, Mailpit `axllent/mailpit:v1.35.1` (tylko dev i testy) — obrazy zawsze przypięte do wersji poprawkowej, nigdy `latest`.
