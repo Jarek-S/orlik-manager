@@ -24,11 +24,11 @@ extend type Mutation {
     cancelGroupMatch(matchId: UUID!, reason: String): GroupMatchList!
     "Deletes the match for good; MATCH_HAS_SIGNUPS when somebody is signed up (it can only be called off), MATCH_STARTED after the kick-off."
     deleteGroupMatch(matchId: UUID!): GroupMatchList!
-    "Signs up any player of the group, also after the deadline; MATCH_STARTED after the kick-off."
+    "Signs up any player of the group, also after the deadline. After the kick-off, when somebody else played: always on the list, also above the limit."
     addToGroupMatch(matchId: UUID!, playerId: UUID!): GroupMatchList!
-    "Takes anybody out of the match; the first who waits takes the place. MATCH_STARTED after the kick-off."
+    "Takes anybody out of the match; the first who waits takes the place. After the kick-off, when somebody did not come: nobody takes the place, and PLAYER_HAS_GOALS for whoever scored or assisted."
     removeFromGroupMatch(matchId: UUID!, playerId: UUID!): GroupMatchList!
-    "Moves a waiting person onto the list as its last one (whoever was last waits first, if it is full), or a person from the list to the top of the waiting list (the first who waited takes the place)."
+    "Moves a waiting person onto the list as its last one (whoever was last waits first, if it is full), or a person from the list to the top of the waiting list (the first who waited takes the place). After the kick-off only onto the list, also above the limit (MATCH_STARTED the other way)."
     moveInGroupMatch(matchId: UUID!, playerId: UUID!, ontoList: Boolean!): GroupMatchList!
     "Who picks the teams: any player of the group with an account (PLAYER_WITHOUT_ACCOUNT), signed up or not; null: nobody, the owner and admins do. Also after the kick-off."
     chooseGroupMatchSelector(matchId: UUID!, playerId: UUID): GroupMatchList!

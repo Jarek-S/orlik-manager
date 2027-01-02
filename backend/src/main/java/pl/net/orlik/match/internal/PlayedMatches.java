@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 import pl.net.orlik.group.PlayerHistory;
 
-/** A player's history: the matches they were on the list of when it started. */
+/** A player's history: the matches that have started with them on the list, as admins corrected it. */
 @Component
 class PlayedMatches implements PlayerHistory {
 

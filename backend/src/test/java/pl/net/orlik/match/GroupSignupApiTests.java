@@ -118,7 +118,7 @@ class GroupSignupApiTests {
     }
 
     @Test
-    void afterTheDeadlineOnlyAdminsAddButAnybodyWithdrawsAndNothingChangesAfterTheKickOff() {
+    void afterTheDeadlineOnlyAdminsAddButAnybodyWithdrawsUntilTheKickOff() {
         HttpGraphQlTester owner = as("signup-deadline");
         UUID group = createGroup(owner);
         HttpGraphQlTester member = member(group, "signup-late", "PLAYER");
@@ -141,9 +141,57 @@ class GroupSignupApiTests {
         startedAgo(match, "1 minute");
         expectCode(run(member, SIGN_UP, match), "MATCH_STARTED");
         expectCode(run(member, WITHDRAW, match), "MATCH_STARTED");
-        for (String change : List.of(ADD, REMOVE, UP)) {
-            expectCode(run(owner, change, match, player), "MATCH_STARTED");
-        }
+        expectCode(run(owner, DOWN, match, player), "MATCH_STARTED");
+    }
+
+    @Test
+    void afterTheKickOffAdminsCorrectWhoPlayed() {
+        HttpGraphQlTester owner = as("played-owner");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester member = member(group, "played-member", "PLAYER");
+        UUID match = createMatch(owner, group);
+        List<UUID> players = fill(owner, group, match);
+        run(member, SIGN_UP, match);
+        UUID memberId = playerOf(group, "played-member");
+        UUID tenth = addPlayer(owner, group, "P10");
+        run(owner, ADD, match, tenth);
+        UUID late = addPlayer(owner, group, "Late");
+        UUID absent = players.getFirst();
+        teams(owner, "drawGroupMatchTeams(matchId: $id)", match);
+        startedAgo(match, "1 hour");
+
+        // Did not come: out of the teams too, and nobody who waited takes the place
+        run(owner, REMOVE, match, absent).path(NAMES).entityList(String.class)
+                .isEqualTo(List.of("P2", "P3", "P4", "P5", "P6", "P7", "P8", "played-member", "P10"))
+                .path(STATUSES).entityList(String.class).satisfies(statuses -> assertThat(statuses)
+                        .endsWith("CONFIRMED", "WAITLIST", "WAITLIST"));
+        assertThat(jdbc.sql("SELECT count(*) FROM lineup_entry WHERE match_id = :id").param("id", match)
+                .query(Integer.class).single()).isEqualTo(7);
+        // Came at the last moment, or waited and played: on the list, also above the eight places
+        run(owner, ADD, match, late).path(NAMES).entityList(String.class)
+                .isEqualTo(List.of("P2", "P3", "P4", "P5", "P6", "P7", "P8", "Late", "played-member", "P10"));
+        run(owner, UP, match, tenth).path(NAMES).entityList(String.class)
+                .isEqualTo(List.of("P2", "P3", "P4", "P5", "P6", "P7", "P8", "Late", "P10", "played-member"))
+                .path(STATUSES).entityList(String.class).satisfies(statuses -> assertThat(statuses)
+                        .endsWith("CONFIRMED", "WAITLIST"));
+        run(owner, ADD, match, absent).path("result.upcoming[0].signups[9].name").entity(String.class).isEqualTo("P1")
+                .path("result.upcoming[0].signups[9].status").entity(String.class).isEqualTo("CONFIRMED");
+        // Adding somebody who waited is the same as moving them
+        run(owner, ADD, match, memberId).path(STATUSES).entityList(String.class)
+                .satisfies(statuses -> assertThat(statuses).hasSize(11).containsOnly("CONFIRMED"));
+
+        goal(owner, match, "HOME", late, tenth, false).path("result.upcoming[0].goals").hasValue();
+        startedAgo(match, "30 days");
+        expectCode(run(owner, REMOVE, match, late), "PLAYER_HAS_GOALS");
+        expectCode(run(owner, REMOVE, match, tenth), "PLAYER_HAS_GOALS");
+        run(owner, REMOVE, match, absent).path("result.past[0].signups").entityList(Object.class).hasSize(10);
+        expectCode(run(owner, DOWN, match, late), "MATCH_STARTED");
+        expectCode(run(member, REMOVE, match, absent), "ACCESS_DENIED");
+        expectCode(run(member, WITHDRAW, match), "MATCH_STARTED");
+
+        // Without any match played the profile is deleted for good
+        run(owner, "mutation($id: UUID!) { removePlayer(playerId: $id) { formerPlayers { id } } }", absent)
+                .path("removePlayer.formerPlayers").entityList(Object.class).hasSize(0);
     }
 
     @Test

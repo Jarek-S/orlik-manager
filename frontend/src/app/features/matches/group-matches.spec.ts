@@ -188,13 +188,19 @@ describe('GroupMatches', () => {
     expect(buttons(page)).toEqual(['Zapisz się']);
   });
 
-  it('changes nothing in a closed group, nor a match that has started', async () => {
+  it('changes nothing in a closed group, nor the plan of a match that has started', async () => {
     const closed = await open('OWNER', list([match]), '2026-12-01T12:00:00+01:00');
     expect(closed.page.querySelector('button')).toBeNull();
 
     const started = { ...match, startsAt: new Date(Date.now() - 60_000).toISOString() };
     const { page } = await open('OWNER', list([started]));
-    expect(buttons(page)).toEqual(['Dodaj mecz', 'Wpisz wynik', 'Wskaż, kto wybierze składy']);
+    // Only who played is corrected
+    expect(buttons(page)).toEqual([
+      'Dodaj mecz',
+      'Wpisz wynik',
+      'Wskaż, kto wybierze składy',
+      'Zapisz',
+    ]);
   });
 
   it('shows the result to everybody, with the names of the teams', async () => {
@@ -704,6 +710,50 @@ describe('GroupMatches', () => {
       await settle();
       expect(names(page, 'confirmed')).toEqual(['Zenek']);
       expect([...page.querySelector('select')!.options]).toHaveLength(2);
+    });
+
+    it('lets an admin correct who played in a past match, and the teams', async () => {
+      const past = {
+        ...match,
+        startsAt: '2025-07-05T20:00:00+02:00',
+        signups: [signup('p1', 'Ania'), signup('p2', 'Wojtek', 1)],
+      };
+      const { page, settle } = await open('ADMIN', list([], [past]));
+      click(page, 'Popraw listę i składy');
+      await settle();
+      expect(page.textContent).toContain('Na liście: 1');
+      expect(page.textContent).toContain('Oczekujący nie wchodzą już sami');
+      expect(buttons(page)).toContain('Ułóż składy');
+      // Only onto the list
+      expect(page.querySelector('[aria-label^="Przenieś do oczekujących"]')).toBeNull();
+      click(page, 'Przenieś na listę: Wojtek');
+      const moved = apollo.expectOne(MoveInGroupMatchDocument);
+      moved.flushData({
+        moveInGroupMatch: list(
+          [],
+          [{ ...past, signups: [signup('p1', 'Ania'), signup('p2', 'Wojtek')] }],
+        ),
+      });
+      await settle();
+      click(page, 'Wypisz: Ania');
+      await settle();
+      click(page, 'Tak, wypisz: Ania');
+      apollo
+        .expectOne(RemoveFromGroupMatchDocument)
+        .graphqlErrors([{ message: 'x', extensions: { code: 'PLAYER_HAS_GOALS' } }]);
+      await settle();
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('ma w tym meczu gola');
+      click(page, 'Zapisz');
+      expect(apollo.expectOne(AddToGroupMatchDocument).operation.variables).toEqual({
+        matchId: 'm1',
+        playerId: 'p3',
+      });
+      click(page, 'Gotowe');
+      await settle();
+      expect(names(page, 'confirmed')).toEqual([]);
+
+      const member = await open('PLAYER', list([], [past]));
+      expect(member.page.querySelector('button')).toBeNull();
     });
 
     it('lets an admin move people and take them out after a confirmation', async () => {

@@ -197,7 +197,23 @@ import { MatchTeams } from './match-teams';
                           (changed)="show($event)"
                         />
                       }
-                      @if (match.lineupsPublished && !match.cancelledAt) {
+                      @if (manages() && correcting() === match.id) {
+                        <app-match-signups
+                          class="mt-1"
+                          [match]="match"
+                          [players]="data.group.players"
+                          [manages]="true"
+                          [expanded]="true"
+                          (changed)="show($event)"
+                        />
+                        <app-match-teams
+                          class="my-2"
+                          [match]="match"
+                          [formerPlayer]="t('signups.formerPlayer')"
+                          [picks]="true"
+                          (changed)="show($event)"
+                        />
+                      } @else if (match.lineupsPublished && !match.cancelledAt) {
                         <app-match-teams
                           class="mt-1"
                           [match]="match"
@@ -209,6 +225,18 @@ import { MatchTeams } from './match-teams';
                             {{ signup.name ?? t('signups.formerPlayer') }}{{ $last ? '' : ', ' }}
                           }
                         </p>
+                      }
+                      @if (manages() && !match.cancelledAt) {
+                        <button
+                          hlmBtn
+                          [variant]="correcting() === match.id ? 'ghost' : 'outline'"
+                          size="sm"
+                          type="button"
+                          class="mt-1"
+                          (click)="correcting.set(correcting() === match.id ? null : match.id)"
+                        >
+                          {{ t(correcting() === match.id ? 'corrected' : 'correct') }}
+                        </button>
                       }
                     </li>
                   }
@@ -246,6 +274,12 @@ export class GroupMatches {
   });
   /** Whose form is open: a match's id or `new`. */
   protected readonly open = linkedSignal<string, string | null>({
+    source: this.id,
+    computation: () => null,
+  });
+
+  /** The past match whose list and teams are being corrected. */
+  protected readonly correcting = linkedSignal<string, string | null>({
     source: this.id,
     computation: () => null,
   });

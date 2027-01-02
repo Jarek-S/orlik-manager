@@ -85,6 +85,11 @@ class MatchEvent {
         return side;
     }
 
+    /** The player scored or assisted. */
+    boolean involves(UUID player) {
+        return player.equals(playerId) || player.equals(assistPlayerId);
+    }
+
     /** @param names by player id; none for somebody whose name has been removed */
     GroupMatchView.GoalView toGoalView(Map<UUID, String> names) {
         return new GroupMatchView.GoalView(id, side, new GroupMatchView.PersonView(playerId, names.get(playerId)),

@@ -30,6 +30,8 @@ public enum MatchErrorCode implements ErrorCode {
     MATCH_DATE_OUT_OF_RANGE(ErrorCategory.INVALID),
     /** Fewer places than two full teams need: at least {@code min}. */
     TOO_FEW_PLACES(ErrorCategory.INVALID),
+    /** Whoever has a goal or an assist recorded played in the match: the goal is taken back first. */
+    PLAYER_HAS_GOALS(ErrorCategory.INVALID),
     /** A team may have at most {@code max} goals recorded. */
     GOAL_LIMIT(ErrorCategory.INVALID),
     /** A group may have at most {@code max} matches ahead. */

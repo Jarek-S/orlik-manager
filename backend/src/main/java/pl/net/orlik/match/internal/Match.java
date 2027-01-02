@@ -326,14 +326,44 @@ public class Match {
         enter(playerId, account, false, now);
     }
 
-    /** An admin signs a player up: also after the deadline, until the kick-off. */
+    /**
+     * An admin signs a player up, also after the deadline. Once the match has started the list says who played:
+     * whoever is added is on it, however many there are.
+     */
     void addByAdmin(UUID playerId, UUID admin, Instant now) {
-        requireOpen(now);
+        requireNotCancelled();
+        boolean onTheList = activeOf(playerId).filter(Signup::confirmed).isPresent();
         enter(playerId, admin, true, now);
+        if (started(now) && !onTheList) {
+            confirmAsLast(activeOf(playerId).orElseThrow());
+            updatedBy = admin;
+            updatedAt = now;
+        }
     }
 
     /**
-     * A player withdraws or an admin takes them out, until the kick-off; the first who waits takes a freed place.
+     * An admin takes a player out. Once the match has started they did not play: nobody who waits takes the place,
+     * and whoever has a goal or an assist stays until it is taken back.
+     */
+    void removeByAdmin(UUID playerId, UUID admin, Instant now) {
+        requireNotCancelled();
+        if (!started(now)) {
+            withdraw(playerId, now);
+            return;
+        }
+        activeOf(playerId).ifPresent(signup -> {
+            if (events.stream().anyMatch(event -> event.involves(playerId))) {
+                throw new DomainException(MatchErrorCode.PLAYER_HAS_GOALS);
+            }
+            signup.withdraw(now);
+            lineup.removeIf(entry -> entry.signup().equals(signup));
+            updatedBy = admin;
+            updatedAt = now;
+        });
+    }
+
+    /**
+     * A player withdraws, until the kick-off; the first who waits takes a freed place.
      * Nothing changes for one not signed up.
      */
     void withdraw(UUID playerId, Instant now) {
@@ -344,20 +374,42 @@ public class Match {
     /**
      * An admin moves somebody who waits onto the list, as its last one, or somebody from the list to the top of the
      * waiting list. The place taken or freed moves the neighbour across: the last on the list or the first who waits.
+     * Once the match has started only onto the list, and nobody else moves.
      */
     void move(UUID playerId, boolean ontoList, Instant now) {
-        requireOpen(now);
+        requireNotCancelled();
+        if (!ontoList) {
+            requireOpen(now);
+        }
         Signup moved = activeOf(playerId).orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND));
         if (moved.confirmed() == ontoList) {
+            return;
+        }
+        if (started(now)) {
+            confirmAsLast(moved);
+            updatedAt = now;
             return;
         }
         List<Signup> queue = new ArrayList<>(active().sorted(QUEUE_ORDER).toList());
         queue.remove(moved);
         queue.add(Math.min(ontoList ? signupLimit - 1 : signupLimit, queue.size()), moved);
+        renumber(queue);
+        assignPlaces();
+    }
+
+    /** On the list as its last one, before everybody who waits; also above the limit. */
+    private void confirmAsLast(Signup signup) {
+        List<Signup> queue = new ArrayList<>(active().sorted(QUEUE_ORDER).toList());
+        queue.remove(signup);
+        queue.add((int) queue.stream().filter(Signup::confirmed).count(), signup);
+        renumber(queue);
+        signup.place(true);
+    }
+
+    private static void renumber(List<Signup> queue) {
         for (int i = 0; i < queue.size(); i++) {
             queue.get(i).moveTo(i + 1);
         }
-        assignPlaces();
     }
 
     private void enter(UUID playerId, UUID addedBy, boolean byAdmin, Instant now) {
@@ -405,7 +457,7 @@ public class Match {
         boolean seesTeams = lineupsPublished || manages || selectedByPlayer(me);
         List<GroupMatchView.SignupView> entries = new ArrayList<>();
         int waitlistPosition = 0;
-        // Everybody confirmed comes before everybody who waits: assignPlaces and nextStatus keep it so
+        // Everybody confirmed comes before everybody who waits: assignPlaces, nextStatus and confirmAsLast keep it so
         for (Signup signup : active().sorted(QUEUE_ORDER).toList()) {
             entries.add(new GroupMatchView.SignupView(signup.playerId(), names.get(signup.playerId()),
                     signup.confirmed() ? SignupStatus.CONFIRMED : SignupStatus.WAITLIST,
@@ -664,14 +716,18 @@ public class Match {
     /** Still ahead and not called off. */
     void requireOpen(Instant now) {
         requireNotCancelled();
-        if (!now.isBefore(startsAt)) {
+        if (started(now)) {
             throw new DomainException(MatchErrorCode.MATCH_STARTED);
         }
     }
 
+    private boolean started(Instant now) {
+        return !now.isBefore(startsAt);
+    }
+
     private void requireStarted(Instant now) {
         requireNotCancelled();
-        if (now.isBefore(startsAt)) {
+        if (!started(now)) {
             throw new DomainException(MatchErrorCode.MATCH_NOT_STARTED);
         }
     }

@@ -42,6 +42,7 @@ describe('translations', () => {
       'MATCH_CANCELLED',
       'MATCH_HAS_SIGNUPS',
       'GOAL_LIMIT',
+      'PLAYER_HAS_GOALS',
       'TOO_FEW_PLACES',
       'MATCH_LIMIT',
       'BROWSER_SIGNUP_LIMIT',

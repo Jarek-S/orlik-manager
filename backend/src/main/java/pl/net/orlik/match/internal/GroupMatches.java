@@ -152,7 +152,7 @@ public class GroupMatches {
         return saved(groupId, account);
     }
 
-    /** An admin signs up anybody on the group's list, also after the deadline. */
+    /** An admin signs up anybody on the group's list, also after the deadline and the match. */
     public GroupMatchList addPlayer(UUID matchId, UUID playerId, CurrentAccount account) {
         UUID groupId = groupOf(matchId);
         access.requireManage(groupId, account);
@@ -162,10 +162,10 @@ public class GroupMatches {
         return saved(groupId, account);
     }
 
-    /** An admin takes anybody out of the match. */
+    /** An admin takes anybody out of the match, also after it: see {@link Match#removeByAdmin}. */
     public GroupMatchList removePlayer(UUID matchId, UUID playerId, CurrentAccount account) {
         UUID groupId = groupOf(matchId);
-        managedBy(account, groupId, matchId).withdraw(playerId, Instant.now(clock));
+        managedBy(account, groupId, matchId).removeByAdmin(playerId, account.id(), Instant.now(clock));
         return saved(groupId, account);
     }
 

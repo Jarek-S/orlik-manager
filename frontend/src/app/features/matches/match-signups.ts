@@ -24,9 +24,9 @@ interface GroupMember {
 }
 
 /**
- * Who plays in a match still ahead and who waits. Members sign up and withdraw; whoever runs the group also signs up
- * others, takes people out and moves them between the list and the waiting list. Every change gives
- * the group's matches back through {@link changed}.
+ * Who plays in a match and who waits. Members sign up and withdraw; whoever runs the group also signs up others, takes
+ * people out and moves them between the list and the waiting list, and after the kick-off corrects who played. Every
+ * change gives the group's matches back through {@link changed}.
  */
 @Component({
   selector: 'app-match-signups',
@@ -95,11 +95,18 @@ interface GroupMember {
       }
       <details [open]="expanded()">
         <summary class="min-h-8 cursor-pointer content-center text-sm text-muted-foreground">
-          {{ t('count', { count: confirmed().length, limit: match().signupLimit }) }}
+          {{
+            started()
+              ? t('countPlayed', { count: confirmed().length })
+              : t('count', { count: confirmed().length, limit: match().signupLimit })
+          }}
           @if (waiting().length) {
             · {{ t('waitingCount', { count: waiting().length }) }}
           }
         </summary>
+        @if (manages() && started()) {
+          <p class="text-sm text-muted-foreground">{{ t('correctHint') }}</p>
+        }
         @for (group of groups(); track group.key) {
           @if (group.signups.length) {
             @if (group.key === 'waiting') {
@@ -118,7 +125,7 @@ interface GroupMember {
                       <span class="text-sm text-muted-foreground">({{ t('me') }})</span>
                     }
                   </span>
-                  @if (manages() && !started()) {
+                  @if (manages()) {
                     @if (removing() === signup.playerId) {
                       <button
                         hlmBtn
@@ -141,7 +148,7 @@ interface GroupMember {
                         {{ t('no') }}
                       </button>
                     } @else {
-                      @if (waiting().length) {
+                      @if (started() ? group.key === 'waiting' : waiting().length) {
                         <button
                           hlmBtn
                           variant="ghost"
@@ -182,7 +189,7 @@ interface GroupMember {
         @if (!match().signups.length) {
           <p class="text-sm text-muted-foreground">{{ t('nobody') }}</p>
         }
-        @if (manages() && !started() && addable().length) {
+        @if (manages() && addable().length) {
           <div class="mt-2 flex items-end gap-2">
             <div class="flex min-w-0 flex-1 flex-col gap-1">
               <label class="text-sm" [for]="'add-' + match().id">{{ t('addLabel') }}</label>
