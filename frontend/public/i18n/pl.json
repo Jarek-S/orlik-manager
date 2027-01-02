@@ -258,6 +258,27 @@
       "change": "Zmień wynik",
       "remove": "Usuń wynik",
       "invalid": "Wpisz bramki obu drużyn — liczby całkowite od 0 do {{max}}."
+    },
+    "goals": {
+      "title": "Gole i asysty",
+      "enter": "Wpisz gole",
+      "change": "Zmień gole",
+      "scorer": "Strzelec",
+      "team": "Gol dla drużyny",
+      "assist": "Asysta",
+      "noAssist": "Bez asysty",
+      "choose": "Wybierz…",
+      "ownGoal": "Gol samobójczy",
+      "own": "samobój",
+      "assisted": "asysta: {{name}}",
+      "add": "Dodaj gola",
+      "done": "Gotowe",
+      "remove": "Usuń gola: {{name}}",
+      "invalid": "Wybierz strzelca i drużynę.",
+      "fewer": "Wpisane gole: {{count}} z {{total}}.",
+      "different": "Gole na liście nie zgadzają się z wynikiem.",
+      "noScore": "Wynik nie jest jeszcze wpisany.",
+      "setScore": "Ustaw wynik {{home}}:{{away}}"
     }
   },
   "quickList": {
@@ -505,6 +526,7 @@
     "SIGNUPS_CLOSED": "Zapisy są zamknięte.",
     "MATCH_STARTED": "Mecz już się zaczął — na tę zmianę jest za późno.",
     "MATCH_NOT_STARTED": "Mecz jeszcze się nie zaczął — wynik można wpisać dopiero po rozpoczęciu.",
+    "GOAL_LIMIT": "Jedna drużyna może mieć najwyżej {{max}} goli.",
     "MATCH_CANCELLED": "Ten mecz został odwołany — nic się już w nim nie zmieni.",
     "MATCH_HAS_SIGNUPS": "Ktoś jest już zapisany na ten mecz — zamiast go usuwać, odwołaj go.",
     "BROWSER_SIGNUP_LIMIT": "Z jednej przeglądarki można dopisać najwyżej {{max}} osoby.",

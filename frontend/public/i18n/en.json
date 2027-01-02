@@ -258,6 +258,27 @@
       "change": "Change the result",
       "remove": "Remove the result",
       "invalid": "Enter the goals of both teams — whole numbers from 0 to {{max}}."
+    },
+    "goals": {
+      "title": "Goals and assists",
+      "enter": "Enter the goals",
+      "change": "Change the goals",
+      "scorer": "Scorer",
+      "team": "Goal for",
+      "assist": "Assist",
+      "noAssist": "No assist",
+      "choose": "Choose…",
+      "ownGoal": "Own goal",
+      "own": "own goal",
+      "assisted": "assist: {{name}}",
+      "add": "Add the goal",
+      "done": "Done",
+      "remove": "Remove the goal: {{name}}",
+      "invalid": "Choose the scorer and the team.",
+      "fewer": "Goals entered: {{count}} of {{total}}.",
+      "different": "The goals listed do not match the result.",
+      "noScore": "The result has not been entered yet.",
+      "setScore": "Set the result to {{home}}:{{away}}"
     }
   },
   "quickList": {
@@ -505,6 +526,7 @@
     "SIGNUPS_CLOSED": "Sign-ups are closed.",
     "MATCH_STARTED": "The match has already started — it is too late for this change.",
     "MATCH_NOT_STARTED": "The match has not started yet — the result can be entered only after the kick-off.",
+    "GOAL_LIMIT": "A team can have at most {{max}} goals.",
     "MATCH_CANCELLED": "This match has been cancelled — nothing in it changes any more.",
     "MATCH_HAS_SIGNUPS": "Somebody has already signed up for this match — cancel it instead of deleting it.",
     "BROWSER_SIGNUP_LIMIT": "One browser can add at most {{max}} people.",

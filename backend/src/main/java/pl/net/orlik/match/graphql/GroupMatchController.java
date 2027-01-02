@@ -26,6 +26,7 @@ import pl.net.orlik.account.CurrentAccount;
 import pl.net.orlik.common.AllowedText;
 import pl.net.orlik.common.PlatformTime;
 import pl.net.orlik.match.TeamSide;
+import pl.net.orlik.match.internal.GoalDetails;
 import pl.net.orlik.match.internal.GroupMatchDetails;
 import pl.net.orlik.match.internal.GroupMatchList;
 import pl.net.orlik.match.internal.GroupMatchView;
@@ -67,6 +68,14 @@ class GroupMatchController {
     }
 
     record GroupMatchScoreInput(@Min(0) @Max(99) int home, @Min(0) @Max(99) int away) {
+    }
+
+    record GroupMatchGoalInput(@NotNull TeamSide side, @NotNull UUID scorerId, UUID assistId, boolean ownGoal) {
+
+        @AssertTrue
+        boolean isAssistPossible() {
+            return assistId == null || (!ownGoal && !assistId.equals(scorerId));
+        }
     }
 
     @QueryMapping
@@ -170,6 +179,19 @@ class GroupMatchController {
     GroupMatchList setGroupMatchScore(@Argument UUID matchId, @Argument @Valid GroupMatchScoreInput score,
                                       @AuthenticationPrincipal CurrentAccount account) {
         return matches.setScore(matchId, score == null ? null : new Score(score.home(), score.away()), account);
+    }
+
+    @MutationMapping
+    GroupMatchList addGroupMatchGoal(@Argument UUID matchId, @Argument @Valid GroupMatchGoalInput goal,
+                                     @AuthenticationPrincipal CurrentAccount account) {
+        return matches.addGoal(matchId, new GoalDetails(goal.side(), goal.scorerId(), goal.assistId(),
+                goal.ownGoal()), account);
+    }
+
+    @MutationMapping
+    GroupMatchList removeGroupMatchGoal(@Argument UUID matchId, @Argument UUID goalId,
+                                        @AuthenticationPrincipal CurrentAccount account) {
+        return matches.removeGoal(matchId, goalId, account);
     }
 
     @SchemaMapping(typeName = "GroupMatch")

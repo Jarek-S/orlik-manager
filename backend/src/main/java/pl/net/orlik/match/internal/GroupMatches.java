@@ -218,6 +218,15 @@ public class GroupMatches {
         return changeTeams(matchId, account, (match, now) -> match.setScore(score, account.id(), now));
     }
 
+    /** Who may: {@link #pickedBy}, as the result. */
+    public GroupMatchList addGoal(UUID matchId, GoalDetails goal, CurrentAccount account) {
+        return changeTeams(matchId, account, (match, now) -> match.addGoal(goal, account.id(), now));
+    }
+
+    public GroupMatchList removeGoal(UUID matchId, UUID goalId, CurrentAccount account) {
+        return changeTeams(matchId, account, (match, now) -> match.removeGoal(goalId, account.id(), now));
+    }
+
     private GroupMatchList changeTeams(UUID matchId, CurrentAccount account, BiConsumer<Match, Instant> change) {
         UUID groupId = groupOf(matchId);
         change.accept(pickedBy(account, groupId, matchId), Instant.now(clock));

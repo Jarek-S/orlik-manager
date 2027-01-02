@@ -21,13 +21,25 @@ import pl.net.orlik.match.TeamSide;
  * @param lineupsPublished   the whole group sees the teams
  * @param teams              both, the first one first; empty when the viewer does not see them
  * @param score   {@code null}: not typed in
+ * @param goals   in the order of the match; they need not add up to the score
  * @param signups the list, then the waiting list, each in its order
  */
 public record GroupMatchView(UUID id, LocalDate date, LocalTime time, Instant startsAt, UUID pitchId, String venue,
         String address, int playersPerTeam, boolean withGoalkeeper, int signupLimit, Instant signupDeadline,
         int signupsEndHoursBefore, String note, Instant cancelledAt, String cancellationReason,
         SelectorView selector, boolean lineupsPublished, List<MatchView.TeamView> teams,
-        Score score, List<SignupView> signups) {
+        Score score, List<GoalView> goals, List<SignupView> signups) {
+
+    /**
+     * @param side   the team it counts for, also an own goal
+     * @param assist {@code null}: nobody
+     */
+    public record GoalView(UUID id, TeamSide side, PersonView scorer, PersonView assist, boolean ownGoal) {
+    }
+
+    /** @param name {@code null}: a former player whose name has been removed */
+    public record PersonView(UUID playerId, String name) {
+    }
 
     /**
      * Who picks the teams, signed up or not.

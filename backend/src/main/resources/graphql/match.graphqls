@@ -49,6 +49,10 @@ extend type Mutation {
     publishGroupMatchLineups(matchId: UUID!, published: Boolean!): GroupMatchList!
     "The result, typed in or corrected; null: takes it back. MATCH_NOT_STARTED before the kick-off. The whole group sees it, also without published teams."
     setGroupMatchScore(matchId: UUID!, score: GroupMatchScoreInput): GroupMatchList!
+    "A goal, as the last one so far; the result stays as it is. MATCH_NOT_STARTED before the kick-off, NOT_ON_THE_LIST for somebody who only waited, GOAL_LIMIT above 99 for a team."
+    addGroupMatchGoal(matchId: UUID!, goal: GroupMatchGoalInput!): GroupMatchList!
+    "Takes a goal back; nothing changes when it is already gone."
+    removeGroupMatchGoal(matchId: UUID!, goalId: UUID!): GroupMatchList!
 }
 
 # For members, themselves; GROUP_CLOSED in a closed group, MATCH_CANCELLED once the match is called off,
@@ -81,6 +85,16 @@ input GroupMatchInput {
 }
 
 "Goals, 0–99."
+input GroupMatchGoalInput {
+    "The team the goal counts for, also an own goal."
+    side: TeamSide!
+    "Somebody on the match's list."
+    scorerId: UUID!
+    "Somebody else on the list; no value: nobody. Not for an own goal."
+    assistId: UUID
+    ownGoal: Boolean!
+}
+
 input GroupMatchScoreInput {
     "Of the first team."
     home: Int!
@@ -124,8 +138,26 @@ type GroupMatch {
     teams: [GroupMatchTeam!]!
     "null: not typed in."
     score: GroupMatchScore
+    "In the order of the match; the whole group sees them. They need not add up to the score."
+    goals: [GroupMatchGoal!]!
     "The list, then the waiting list, each in its order."
     signups: [GroupMatchSignup!]!
+}
+
+type GroupMatchGoal {
+    id: UUID!
+    "The team it counts for, also an own goal."
+    side: TeamSide!
+    scorer: GroupMatchPerson!
+    "null: nobody."
+    assist: GroupMatchPerson
+    ownGoal: Boolean!
+}
+
+type GroupMatchPerson {
+    playerId: UUID!
+    "null: a former player whose name has been removed."
+    name: String
 }
 
 type GroupMatchScore {

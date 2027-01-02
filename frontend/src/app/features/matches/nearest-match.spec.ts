@@ -33,6 +33,7 @@ describe('NearestMatch', () => {
     lineupsPublished: false,
     teams: [],
     score: null,
+    goals: [],
     signups: [],
   };
   const cancelled = {

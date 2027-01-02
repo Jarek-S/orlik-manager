@@ -50,6 +50,9 @@ public class Match {
     /** One browser: oneself and up to two friends. */
     static final int MAX_ENTRIES_PER_BROWSER = 3;
 
+    /** For one team, as many as a result may have. */
+    static final int MAX_GOALS = 99;
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
@@ -166,6 +169,11 @@ public class Match {
     @BatchSize(size = 100)
     private List<LineupEntry> lineup = new ArrayList<>();
 
+    /** Only in a match of a group that has started. */
+    @OneToMany(mappedBy = "match", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 100)
+    private List<MatchEvent> events = new ArrayList<>();
+
     protected Match() {
     }
 
@@ -260,13 +268,45 @@ public class Match {
 
     /** Typed in or corrected at any time after the kick-off; {@code null} takes it back. */
     void setScore(Score score, UUID account, Instant now) {
-        requireNotCancelled();
-        if (now.isBefore(startsAt)) {
-            throw new DomainException(MatchErrorCode.MATCH_NOT_STARTED);
-        }
+        requireStarted(now);
         this.score = score;
         updatedBy = account;
         updatedAt = now;
+    }
+
+    /**
+     * A goal, as the last one so far; at any time after the kick-off. The scorer and whoever assisted were on the
+     * list. Neither the result nor the teams change: the result may be typed in without goals, and teams picked in
+     * the app may differ from those at the pitch.
+     */
+    void addGoal(GoalDetails goal, UUID account, Instant now) {
+        requireStarted(now);
+        requireOnTheList(goal.scorerId());
+        if (goal.assistId() != null) {
+            requireOnTheList(goal.assistId());
+        }
+        if (events.stream().filter(event -> event.side() == goal.side()).count() >= MAX_GOALS) {
+            throw new DomainException(MatchErrorCode.GOAL_LIMIT, Map.of("max", MAX_GOALS));
+        }
+        int seq = events.stream().mapToInt(MatchEvent::seq).max().orElse(0) + 1;
+        events.add(MatchEvent.goal(this, seq, goal, account, now));
+        updatedBy = account;
+        updatedAt = now;
+    }
+
+    /** Takes a goal back; nothing changes when it is already gone. */
+    void removeGoal(UUID goalId, UUID account, Instant now) {
+        requireStarted(now);
+        if (events.removeIf(event -> event.id().equals(goalId))) {
+            updatedBy = account;
+            updatedAt = now;
+        }
+    }
+
+    private void requireOnTheList(UUID playerId) {
+        if (!activeOf(playerId).orElseThrow(() -> new DomainException(CommonErrorCode.NOT_FOUND)).confirmed()) {
+            throw new DomainException(MatchErrorCode.NOT_ON_THE_LIST);
+        }
     }
 
     /** The player left the group or lost the account: an admin chooses somebody else. Nothing changes for others. */
@@ -378,7 +418,10 @@ public class Match {
                 (int) Duration.between(signupDeadline, startsAt).toHours(), note, cancelledAt, cancellationReason,
                 selectorPlayerId == null ? null : new GroupMatchView.SelectorView(selectorPlayerId,
                         names.get(selectorPlayerId), selectorPlayerId.equals(me)),
-                lineupsPublished, seesTeams ? teamViews() : List.of(), score, entries);
+                lineupsPublished, seesTeams ? teamViews() : List.of(), score,
+                events.stream().sorted(Comparator.comparingInt(MatchEvent::seq))
+                        .map(event -> event.toGoalView(names)).toList(),
+                entries);
     }
 
     private void setDetails(MatchDetails details) {
@@ -623,6 +666,13 @@ public class Match {
         requireNotCancelled();
         if (!now.isBefore(startsAt)) {
             throw new DomainException(MatchErrorCode.MATCH_STARTED);
+        }
+    }
+
+    private void requireStarted(Instant now) {
+        requireNotCancelled();
+        if (now.isBefore(startsAt)) {
+            throw new DomainException(MatchErrorCode.MATCH_NOT_STARTED);
         }
     }
 

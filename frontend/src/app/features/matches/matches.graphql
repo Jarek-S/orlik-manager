@@ -28,6 +28,19 @@ fragment GroupMatchFields on GroupMatch {
     home
     away
   }
+  goals {
+    id
+    side
+    ownGoal
+    scorer {
+      playerId
+      name
+    }
+    assist {
+      playerId
+      name
+    }
+  }
   signups {
     playerId
     name
@@ -166,6 +179,18 @@ query NearestMatches {
 
 mutation SetGroupMatchScore($matchId: UUID!, $score: GroupMatchScoreInput) {
   setGroupMatchScore(matchId: $matchId, score: $score) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation AddGroupMatchGoal($matchId: UUID!, $goal: GroupMatchGoalInput!) {
+  addGroupMatchGoal(matchId: $matchId, goal: $goal) {
+    ...GroupMatchListFields
+  }
+}
+
+mutation RemoveGroupMatchGoal($matchId: UUID!, $goalId: UUID!) {
+  removeGroupMatchGoal(matchId: $matchId, goalId: $goalId) {
     ...GroupMatchListFields
   }
 }

@@ -15,6 +15,7 @@ import {
 import { ApiError } from '../../shared/api-error/api-error';
 import { formatMatchDate } from '../../shared/match-time/match-date';
 import { MatchForm } from './match-form';
+import { MatchGoals } from './match-goals';
 import { MatchInfo } from './match-info';
 import { MatchResult } from './match-result';
 import { MatchSelector } from './match-selector';
@@ -31,6 +32,7 @@ import { MatchTeams } from './match-teams';
     NgIcon,
     ApiError,
     MatchForm,
+    MatchGoals,
     MatchInfo,
     MatchResult,
     MatchSelector,
@@ -119,6 +121,14 @@ import { MatchTeams } from './match-teams';
                           (changed)="show($event)"
                         />
                       }
+                      @if (match.goals.length || entersResult(match)) {
+                        <app-match-goals
+                          class="mt-2"
+                          [match]="match"
+                          [enters]="entersResult(match)"
+                          (changed)="show($event)"
+                        />
+                      }
                       <app-match-selector
                         class="mt-2"
                         [match]="match"
@@ -173,6 +183,14 @@ import { MatchTeams } from './match-teams';
                       <p class="text-sm text-muted-foreground">{{ match.venue }}</p>
                       @if (match.score || entersResult(match)) {
                         <app-match-result
+                          class="my-1"
+                          [match]="match"
+                          [enters]="entersResult(match)"
+                          (changed)="show($event)"
+                        />
+                      }
+                      @if (match.goals.length || entersResult(match)) {
+                        <app-match-goals
                           class="my-1"
                           [match]="match"
                           [enters]="entersResult(match)"

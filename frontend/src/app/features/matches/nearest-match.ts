@@ -6,6 +6,7 @@ import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
 import { type GroupMatchListFieldsFragment, NearestMatchesDocument } from './matches.generated';
 import { ApiError } from '../../shared/api-error/api-error';
+import { MatchGoals } from './match-goals';
 import { MatchInfo } from './match-info';
 import { MatchResult } from './match-result';
 import { MatchSelector } from './match-selector';
@@ -22,6 +23,7 @@ import { MatchTeams } from './match-teams';
     TranslocoDirective,
     RouterLink,
     ApiError,
+    MatchGoals,
     MatchInfo,
     MatchResult,
     MatchSelector,
@@ -53,6 +55,9 @@ import { MatchTeams } from './match-teams';
                 @if (!item.match.cancelledAt) {
                   @if (item.match.score) {
                     <app-match-result [match]="item.match" />
+                  }
+                  @if (item.match.goals.length) {
+                    <app-match-goals [match]="item.match" />
                   }
                   @if (item.match.selector) {
                     <app-match-selector [match]="item.match" />

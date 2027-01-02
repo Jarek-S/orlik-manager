@@ -38,6 +38,9 @@ class GroupSignupApiTests {
     private static final String LIST_SELECTOR = "query($id: UUID!) { result: groupMatches(groupId: $id) "
             + SELECTORS + " }";
     private static final String TEAMS = "{ upcoming { lineupsPublished teams { side name } signups { name team } } }";
+    private static final String GOALS = "{ upcoming { score { home } goals { id side ownGoal scorer { name } "
+            + "assist { name } } } past { goals { id side ownGoal scorer { name } assist { name } } } }";
+    private static final String LIST_GOALS = "query($id: UUID!) { result: groupMatches(groupId: $id) " + GOALS + " }";
     private static final String LIST_TEAMS = "query($id: UUID!) { result: groupMatches(groupId: $id) " + TEAMS + " }";
     private static final String NAMES = "result.upcoming[0].signups[*].name";
     private static final String STATUSES = "result.upcoming[0].signups[*].status";
@@ -460,6 +463,102 @@ class GroupSignupApiTests {
         expectCode(score(owner, calledOff, "{ home: 1, away: 0 }"), "MATCH_CANCELLED");
         run(owner, "mutation($id: UUID!) { closeGroup(groupId: $id) { id } }", group).path("closeGroup.id").hasValue();
         expectCode(score(owner, match, "{ home: 1, away: 0 }"), "GROUP_CLOSED");
+    }
+
+    @Test
+    void theSelectorAndAdminsRecordGoalsAfterTheKickOff() {
+        HttpGraphQlTester owner = as("goal-owner");
+        UUID group = createGroup(owner);
+        HttpGraphQlTester selector = member(group, "goal-selector", "PLAYER");
+        HttpGraphQlTester member = member(group, "goal-member", "PLAYER");
+        UUID match = createMatch(owner, group);
+        choose(owner, match, playerOf(group, "goal-selector"));
+        List<UUID> players = fill(owner, group, match);
+        UUID waiting = playerOf(group, "goal-member");
+        run(member, SIGN_UP, match).path("result.upcoming").hasValue();
+        UUID outside = playerOf(group, "goal-selector");
+        UUID ania = players.get(0);
+        UUID wojtek = players.get(1);
+
+        expectCode(goal(selector, match, "HOME", ania, wojtek, false), "MATCH_NOT_STARTED");
+        startedAgo(match, "1 hour");
+        goal(selector, match, "HOME", ania, wojtek, false).path("result.upcoming[0].goals[0].scorer.name")
+                .entity(String.class).isEqualTo("P1");
+        goal(selector, match, "HOME", wojtek, null, true);
+        goal(owner, match, "AWAY", wojtek, null, false);
+        GraphQlTester.Response seen = run(member, LIST_GOALS, group);
+        seen.path("result.upcoming[0].goals[*].side").entityList(String.class)
+                .isEqualTo(List.of("HOME", "HOME", "AWAY"));
+        seen.path("result.upcoming[0].goals[0].assist.name").entity(String.class).isEqualTo("P2");
+        seen.path("result.upcoming[0].goals[1].assist").valueIsNull();
+        seen.path("result.upcoming[0].goals[*].ownGoal").entityList(Boolean.class)
+                .isEqualTo(List.of(false, true, false));
+        seen.path("result.upcoming[0].score").valueIsNull();
+
+        expectCode(goal(owner, match, "HOME", waiting, null, false), "NOT_ON_THE_LIST");
+        expectCode(goal(owner, match, "HOME", ania, waiting, false), "NOT_ON_THE_LIST");
+        expectCode(goal(owner, match, "HOME", outside, null, false), "NOT_FOUND");
+        expectCode(goal(owner, match, "HOME", ania, ania, false), "INVALID_INPUT");
+        expectCode(goal(owner, match, "HOME", ania, wojtek, true), "INVALID_INPUT");
+        expectCode(goal(member, match, "HOME", ania, null, false), "ACCESS_DENIED");
+        expectCode(goal(as("goal-stranger"), match, "HOME", ania, null, false), "NOT_FOUND");
+
+        // Long after too; a goal of another match is not taken back through this one
+        startedAgo(match, "30 days");
+        UUID own = seen.path("result.upcoming[0].goals[1].id").entity(UUID.class).get();
+        UUID other = createMatch(owner, group);
+        startedAgo(other, "40 days");
+        removeGoal(owner, other, own);
+        run(member, LIST_GOALS, group).path("result.past[0].goals").entityList(Object.class).hasSize(3);
+        expectCode(removeGoal(member, match, own), "ACCESS_DENIED");
+        removeGoal(selector, match, own).path("result.past[0].goals[*].side").entityList(String.class)
+                .isEqualTo(List.of("HOME", "AWAY"));
+        removeGoal(selector, match, own).path("result.past[0].goals").entityList(Object.class).hasSize(2);
+
+        // Whoever scored is deleted for good: the goal stays, without the name
+        run(owner, "mutation($id: UUID!) { removePlayer(playerId: $id) { id } }", ania);
+        run(owner, "mutation($id: UUID!) { deleteFormerPlayer(playerId: $id) { id } }", ania);
+        run(member, LIST_GOALS, group).path("result.past[0].goals").entityList(Object.class).hasSize(2)
+                .path("result.past[0].goals[0].scorer.name").valueIsNull();
+
+        run(owner, "mutation($id: UUID!) { closeGroup(groupId: $id) { id } }", group).path("closeGroup.id").hasValue();
+        expectCode(goal(owner, match, "HOME", ania, null, false), "GROUP_CLOSED");
+        expectCode(removeGoal(owner, match, own), "GROUP_CLOSED");
+        run(owner, "mutation($id: UUID!) { deleteGroup(groupId: $id) }", group)
+                .path("deleteGroup").entity(Boolean.class).isEqualTo(true);
+    }
+
+    @Test
+    void aTeamHasAtMostAsManyGoalsAsAResultMayHave() {
+        HttpGraphQlTester owner = as("goal-limit-owner");
+        UUID group = createGroup(owner);
+        UUID match = createMatch(owner, group);
+        UUID scorer = fill(owner, group, match).getFirst();
+        startedAgo(match, "1 hour");
+        jdbc.sql("""
+                INSERT INTO match_event (id, match_id, seq, type, side, player_id, own_goal, created_at, created_by)
+                SELECT gen_random_uuid(), m.id, n, 'GOAL', 'HOME', :scorer, FALSE, now(), m.created_by
+                FROM match m, generate_series(1, 99) n WHERE m.id = :match""")
+                .param("scorer", scorer).param("match", match).update();
+
+        expectCode(goal(owner, match, "HOME", scorer, null, false), "GOAL_LIMIT");
+        goal(owner, match, "AWAY", scorer, null, false).path("result.upcoming[0].goals").entityList(Object.class)
+                .hasSize(100);
+    }
+
+    private static GraphQlTester.Response goal(HttpGraphQlTester user, UUID match, String side, UUID scorer,
+            UUID assist, boolean ownGoal) {
+        return user.document("mutation($id: UUID!, $side: TeamSide!, $scorer: UUID!, $assist: UUID, $own: Boolean!) "
+                        + "{ result: addGroupMatchGoal(matchId: $id, goal: {side: $side, scorerId: $scorer, "
+                        + "assistId: $assist, ownGoal: $own}) " + GOALS + " }")
+                .variable("id", match).variable("side", side).variable("scorer", scorer).variable("assist", assist)
+                .variable("own", ownGoal).execute();
+    }
+
+    private static GraphQlTester.Response removeGoal(HttpGraphQlTester user, UUID match, UUID goal) {
+        return user.document("mutation($id: UUID!, $goal: UUID!) "
+                        + "{ result: removeGroupMatchGoal(matchId: $id, goalId: $goal) " + GOALS + " }")
+                .variable("id", match).variable("goal", goal).execute();
     }
 
     private static GraphQlTester.Response score(HttpGraphQlTester user, UUID match, String score) {

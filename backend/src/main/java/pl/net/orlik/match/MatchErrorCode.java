@@ -10,7 +10,7 @@ public enum MatchErrorCode implements ErrorCode {
     SIGNUPS_CLOSED(ErrorCategory.INVALID),
     /** The match has started (or is over): no more signing up or withdrawing. */
     MATCH_STARTED(ErrorCategory.INVALID),
-    /** There is no result before the kick-off. */
+    /** There is no result and there are no goals before the kick-off. */
     MATCH_NOT_STARTED(ErrorCategory.INVALID),
     /** The match has been called off: nothing in it changes any more. */
     MATCH_CANCELLED(ErrorCategory.INVALID),
@@ -22,7 +22,7 @@ public enum MatchErrorCode implements ErrorCode {
     NAME_TAKEN(ErrorCategory.INVALID),
     /** Teams are picked only once the sign-ups are closed (or the match has started). */
     SIGNUPS_OPEN(ErrorCategory.INVALID),
-    /** Only a person on the list (not on the waiting list) plays in a team. */
+    /** Only a person on the list (not on the waiting list) plays in a team, scores and assists. */
     NOT_ON_THE_LIST(ErrorCategory.INVALID),
     /** A selector link needs a selector: the organizer chooses who picks the teams first. */
     NO_SELECTOR(ErrorCategory.INVALID),
@@ -30,6 +30,8 @@ public enum MatchErrorCode implements ErrorCode {
     MATCH_DATE_OUT_OF_RANGE(ErrorCategory.INVALID),
     /** Fewer places than two full teams need: at least {@code min}. */
     TOO_FEW_PLACES(ErrorCategory.INVALID),
+    /** A team may have at most {@code max} goals recorded. */
+    GOAL_LIMIT(ErrorCategory.INVALID),
     /** A group may have at most {@code max} matches ahead. */
     MATCH_LIMIT(ErrorCategory.INVALID);
 

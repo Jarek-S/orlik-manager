@@ -258,6 +258,27 @@
       "change": "Ergebnis ändern",
       "remove": "Ergebnis entfernen",
       "invalid": "Gib die Tore beider Teams ein – ganze Zahlen von 0 bis {{max}}."
+    },
+    "goals": {
+      "title": "Tore und Vorlagen",
+      "enter": "Tore eintragen",
+      "change": "Tore ändern",
+      "scorer": "Torschütze",
+      "team": "Tor für",
+      "assist": "Vorlage",
+      "noAssist": "Ohne Vorlage",
+      "choose": "Auswählen…",
+      "ownGoal": "Eigentor",
+      "own": "Eigentor",
+      "assisted": "Vorlage: {{name}}",
+      "add": "Tor hinzufügen",
+      "done": "Fertig",
+      "remove": "Tor entfernen: {{name}}",
+      "invalid": "Wähle den Torschützen und das Team.",
+      "fewer": "Eingetragene Tore: {{count}} von {{total}}.",
+      "different": "Die eingetragenen Tore passen nicht zum Ergebnis.",
+      "noScore": "Das Ergebnis ist noch nicht eingetragen.",
+      "setScore": "Ergebnis auf {{home}}:{{away}} setzen"
     }
   },
   "quickList": {
@@ -505,6 +526,7 @@
     "SIGNUPS_CLOSED": "Die Anmeldung ist geschlossen.",
     "MATCH_STARTED": "Das Spiel hat schon begonnen – für diese Änderung ist es zu spät.",
     "MATCH_NOT_STARTED": "Das Spiel hat noch nicht begonnen – das Ergebnis lässt sich erst nach dem Anstoß eintragen.",
+    "GOAL_LIMIT": "Ein Team kann höchstens {{max}} Tore haben.",
     "MATCH_CANCELLED": "Dieses Spiel wurde abgesagt – daran ändert sich nichts mehr.",
     "MATCH_HAS_SIGNUPS": "Für dieses Spiel ist schon jemand angemeldet – sag es ab, statt es zu löschen.",
     "BROWSER_SIGNUP_LIMIT": "Von einem Browser aus kannst du höchstens {{max}} Personen eintragen.",

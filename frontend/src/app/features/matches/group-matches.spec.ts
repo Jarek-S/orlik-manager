@@ -4,6 +4,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
 import pl from '../../../../public/i18n/pl.json';
 import {
+  AddGroupMatchGoalDocument,
   AddToGroupMatchDocument,
   AssignToGroupMatchTeamDocument,
   CancelGroupMatchDocument,
@@ -16,10 +17,11 @@ import {
   MoveInGroupMatchDocument,
   PublishGroupMatchLineupsDocument,
   RemoveFromGroupMatchDocument,
+  RemoveGroupMatchGoalDocument,
+  SetGroupMatchScoreDocument,
   SignUpForGroupMatchDocument,
   UpdateGroupMatchDocument,
   WithdrawFromGroupMatchDocument,
-  SetGroupMatchScoreDocument,
 } from './matches.generated';
 import { GroupPitchesDocument } from '../groups/pitches.generated';
 import { GroupMatches } from './group-matches';
@@ -47,6 +49,7 @@ describe('GroupMatches', () => {
     lineupsPublished: false,
     teams: [],
     score: null,
+    goals: [],
     signups: [],
   };
   const pitch = {
@@ -255,6 +258,134 @@ describe('GroupMatches', () => {
     removed.flushData({ setGroupMatchScore: list([], [played]) });
     await settle();
     expect(page.querySelector('[data-testid="score"]')).toBeNull();
+  });
+
+  describe('goals', () => {
+    const person = (playerId: string, name: string | null) => ({
+      __typename: 'GroupMatchPerson' as const,
+      playerId,
+      name,
+    });
+    const goal = (
+      id: string,
+      side: 'HOME' | 'AWAY',
+      scorer: ReturnType<typeof person>,
+      assist: ReturnType<typeof person> | null = null,
+      ownGoal = false,
+    ) => ({ __typename: 'GroupMatchGoal' as const, id, side, scorer, assist, ownGoal });
+    const ania = person('p1', 'Ania');
+    const wojtek = person('p2', 'Wojtek');
+    const played = {
+      ...match,
+      startsAt: '2025-07-05T20:00:00+02:00',
+      signups: [
+        { ...signup('p1', 'Ania'), team: 'HOME' as const },
+        { ...signup('p2', 'Wojtek'), team: 'AWAY' as const },
+        signup('p3', 'Zenek', 1),
+      ],
+    };
+    const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim();
+    const select = (page: HTMLElement, name: string) =>
+      page.querySelector<HTMLSelectElement>(`#${name}-m1`)!;
+
+    it('are shown to everybody by team, with assists and own goals', async () => {
+      const goals = [
+        goal('e1', 'HOME', ania, wojtek),
+        goal('e2', 'AWAY', wojtek),
+        goal('e3', 'HOME', person('p4', null), null, true),
+      ];
+      const { page } = await open('PLAYER', list([], [{ ...played, goals }]));
+
+      expect(text(page.querySelector('[data-testid="goals"]'))).toBe(
+        'Drużyna 1: Ania (asysta: Wojtek), Były zawodnik (samobój) Drużyna 2: Wojtek',
+      );
+      expect(page.querySelector('button')).toBeNull();
+      expect(page.textContent).not.toContain('Wynik nie jest');
+    });
+
+    it('are added with the team of the scorer, the other one for an own goal', async () => {
+      const { page, settle } = await open('ADMIN', list([], [played]));
+      click(page, 'Wpisz gole');
+      await settle();
+      click(page, 'Dodaj gola');
+      await settle();
+      apollo.expectNone(AddGroupMatchGoalDocument);
+      expect(page.textContent).toContain('Wybierz strzelca i drużynę.');
+      // Whoever only waited did not play
+      expect([...select(page, 'scorer').options].map((option) => option.text.trim())).toEqual([
+        'Wybierz…',
+        'Ania',
+        'Wojtek',
+      ]);
+
+      pick(page, 'assistId', 'Ania');
+      pick(page, 'scorerId', 'Ania');
+      await settle();
+      expect(select(page, 'side').value).toBe('HOME');
+      expect(select(page, 'assist').value).toBe('');
+      pick(page, 'assistId', 'Wojtek');
+      click(page, 'Dodaj gola');
+      const added = apollo.expectOne(AddGroupMatchGoalDocument);
+      expect(added.operation.variables).toEqual({
+        matchId: 'm1',
+        goal: { side: 'HOME', scorerId: 'p1', assistId: 'p2', ownGoal: false },
+      });
+      const goals = [goal('e1', 'HOME', ania, wojtek)];
+      added.flushData({ addGroupMatchGoal: list([], [{ ...played, goals }]) });
+      await settle();
+      expect(text(page.querySelector('[data-testid="goals-edited"]'))).toBe(
+        'Drużyna 1: Ania (asysta: Wojtek)',
+      );
+      expect(select(page, 'scorer').value).toBe('');
+
+      pick(page, 'scorerId', 'Ania');
+      pick(page, 'assistId', 'Wojtek');
+      page.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+      await settle();
+      expect(select(page, 'assist')).toBeNull();
+      click(page, 'Dodaj gola');
+      const own = apollo.expectOne(AddGroupMatchGoalDocument);
+      expect(own.operation.variables['goal']).toEqual({
+        side: 'AWAY',
+        scorerId: 'p1',
+        assistId: null,
+        ownGoal: true,
+      });
+      own.flushData({ addGroupMatchGoal: list([], [{ ...played, goals }]) });
+      await settle();
+
+      click(page, 'Usuń gola: Ania');
+      const removed = apollo.expectOne(RemoveGroupMatchGoalDocument);
+      expect(removed.operation.variables).toEqual({ matchId: 'm1', goalId: 'e1' });
+      removed.flushData({ removeGroupMatchGoal: list([], [played]) });
+      await settle();
+      expect(page.querySelector('[data-testid="goals-edited"]')).toBeNull();
+    });
+
+    it('give the result when it is missing or lower, and may be fewer', async () => {
+      const goals = [goal('e1', 'HOME', ania), goal('e2', 'HOME', ania)];
+      const score = (home: number, away: number) => ({
+        __typename: 'GroupMatchScore' as const,
+        home,
+        away,
+      });
+      const { page, settle } = await open('ADMIN', list([], [{ ...played, goals }]));
+      expect(page.textContent).toContain('Wynik nie jest jeszcze wpisany.');
+      click(page, 'Ustaw wynik 2:0');
+      const saved = apollo.expectOne(SetGroupMatchScoreDocument);
+      expect(saved.operation.variables).toEqual({ matchId: 'm1', score: { home: 2, away: 0 } });
+      saved.flushData({
+        setGroupMatchScore: list([], [{ ...played, goals, score: score(2, 0) }]),
+      });
+      await settle();
+      expect(page.textContent).not.toContain('Ustaw wynik');
+
+      const lower = await open('ADMIN', list([], [{ ...played, goals, score: score(1, 5) }]));
+      expect(lower.page.textContent).toContain('nie zgadzają się z wynikiem');
+      const fewer = await open('ADMIN', list([], [{ ...played, goals, score: score(3, 5) }]));
+      expect(fewer.page.textContent).toContain('Wpisane gole: 2 z 8.');
+      expect(fewer.page.textContent).not.toContain('Ustaw wynik');
+    });
   });
 
   it('suggests the first pitch for a new match and needs a day', async () => {
