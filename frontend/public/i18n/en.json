@@ -42,7 +42,8 @@
       "closed": "This group was closed on {{date}}.",
       "closedOwner": "Nothing in it changes until you open it again.",
       "closedMember": "Nothing in it changes until the owner opens it again.",
-      "matches": "Matches"
+      "matches": "Matches",
+      "scorers": "Top scorers"
     },
     "role": {
       "OWNER": "owner",
@@ -284,6 +285,22 @@
       "noScore": "The result has not been entered yet.",
       "setScore": "Set the result to {{home}}:{{away}}"
     }
+  },
+  "scorers": {
+    "title": "Top scorers",
+    "loading": "Loading the table…",
+    "error": "The table of scorers could not be loaded.",
+    "home": "Your groups",
+    "played": "Matches played: {{count}}.",
+    "hint": "Goals and assists entered with the matches count, own goals do not.",
+    "empty": "The table will appear after the first match.",
+    "place": "Place",
+    "player": "Player",
+    "goals": "Goals",
+    "assists": "Assists",
+    "matches": "Matches",
+    "me": "(you)",
+    "formerPlayer": "Former player"
   },
   "quickList": {
     "form": {

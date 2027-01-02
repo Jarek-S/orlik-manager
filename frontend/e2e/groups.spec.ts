@@ -62,6 +62,11 @@ test('creates a group as its owner and finds it among their groups', async ({ pa
   await pitches.getByText('Boiska').click();
   await expect(pitches.getByRole('listitem')).toHaveText(/Orlik Północ\s*Piasek/);
 
+  // Nobody has played yet
+  await page.getByRole('link', { name: 'Strzelcy' }).click();
+  await expect(page.getByText('Tabela pojawi się po pierwszym meczu.')).toBeVisible();
+  await page.getByRole('link', { name }).click();
+
   // A match on that pitch, then moved somewhere else
   await page.getByRole('link', { name: 'Mecze' }).click();
   await page.getByRole('button', { name: 'Dodaj mecz' }).click();

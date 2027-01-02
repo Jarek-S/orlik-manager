@@ -42,7 +42,8 @@
       "closed": "Grupa zamknięta {{date}}.",
       "closedOwner": "Nic się w niej nie zmieni, dopóki nie otworzysz jej ponownie.",
       "closedMember": "Nic się w niej nie zmieni, dopóki właściciel nie otworzy jej ponownie.",
-      "matches": "Mecze"
+      "matches": "Mecze",
+      "scorers": "Strzelcy"
     },
     "role": {
       "OWNER": "właściciel",
@@ -284,6 +285,22 @@
       "noScore": "Wynik nie jest jeszcze wpisany.",
       "setScore": "Ustaw wynik {{home}}:{{away}}"
     }
+  },
+  "scorers": {
+    "title": "Strzelcy",
+    "loading": "Wczytywanie tabeli…",
+    "error": "Nie udało się pobrać tabeli strzelców.",
+    "home": "Twoje grupy",
+    "played": "Rozegrane mecze: {{count}}.",
+    "hint": "Liczą się gole i asysty wpisane przy meczach, bez goli samobójczych.",
+    "empty": "Tabela pojawi się po pierwszym meczu.",
+    "place": "Miejsce",
+    "player": "Zawodnik",
+    "goals": "Gole",
+    "assists": "Asysty",
+    "matches": "Mecze",
+    "me": "(Ty)",
+    "formerPlayer": "Były zawodnik"
   },
   "quickList": {
     "form": {

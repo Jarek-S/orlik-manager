@@ -42,7 +42,8 @@
       "closed": "Diese Gruppe wurde am {{date}} geschlossen.",
       "closedOwner": "Nichts ändert sich darin, bis du sie wieder öffnest.",
       "closedMember": "Nichts ändert sich darin, bis der Inhaber sie wieder öffnet.",
-      "matches": "Spiele"
+      "matches": "Spiele",
+      "scorers": "Torschützen"
     },
     "role": {
       "OWNER": "Inhaber",
@@ -284,6 +285,22 @@
       "noScore": "Das Ergebnis ist noch nicht eingetragen.",
       "setScore": "Ergebnis auf {{home}}:{{away}} setzen"
     }
+  },
+  "scorers": {
+    "title": "Torschützen",
+    "loading": "Tabelle wird geladen…",
+    "error": "Die Torschützentabelle konnte nicht geladen werden.",
+    "home": "Deine Gruppen",
+    "played": "Gespielte Spiele: {{count}}.",
+    "hint": "Es zählen die bei den Spielen eingetragenen Tore und Vorlagen, Eigentore nicht.",
+    "empty": "Die Tabelle erscheint nach dem ersten Spiel.",
+    "place": "Platz",
+    "player": "Spieler",
+    "goals": "Tore",
+    "assists": "Vorlagen",
+    "matches": "Spiele",
+    "me": "(du)",
+    "formerPlayer": "Ehemaliger Spieler"
   },
   "quickList": {
     "form": {

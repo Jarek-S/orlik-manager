@@ -1,0 +1,18 @@
+query GroupScorers($groupId: UUID!) {
+  group(id: $groupId) {
+    id
+    name
+  }
+  groupScorers(groupId: $groupId) {
+    matches
+    players {
+      place
+      playerId
+      name
+      me
+      matches
+      goals
+      assists
+    }
+  }
+}

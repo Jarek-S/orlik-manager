@@ -80,14 +80,22 @@ import { expired, type Invitation, PlayerInvitation } from './player-invitation'
                 {{ group.myRole === 'OWNER' ? t('page.closedOwner') : t('page.closedMember') }}
               </p>
             }
-            <a
-              hlmBtn
-              variant="outline"
-              size="sm"
-              class="my-2 self-start"
-              [routerLink]="['/groups', group.id, 'matches']"
-              >{{ t('page.matches') }}</a
-            >
+            <div class="my-2 flex flex-wrap gap-2">
+              <a
+                hlmBtn
+                variant="outline"
+                size="sm"
+                [routerLink]="['/groups', group.id, 'matches']"
+                >{{ t('page.matches') }}</a
+              >
+              <a
+                hlmBtn
+                variant="outline"
+                size="sm"
+                [routerLink]="['/groups', group.id, 'scorers']"
+                >{{ t('page.scorers') }}</a
+              >
+            </div>
             @if (group.myRole === 'OWNER') {
               <app-close-group [group]="group" (changed)="show($event)" />
             } @else if (group.myRole) {
